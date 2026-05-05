@@ -56,6 +56,139 @@
   transition: color var(--trans); display: block;
 }
 .navLinkExternal:hover { color: var(--gold-dark); }
+
+/* Detalle de Cliente */
+.backLink {
+  display: inline-block;
+  font-size: 0.85rem;
+  color: var(--text-soft);
+  margin-bottom: 8px;
+}
+
+.detailGrid {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 24px;
+}
+
+.detailCard {
+  background: white;
+  padding: 24px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.detailCardTitle {
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  color: var(--text);
+  margin-bottom: 16px;
+}
+
+.detailCardDesc {
+  font-size: 0.9rem;
+  color: var(--text-mid);
+  margin-bottom: 24px;
+}
+
+.infoList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.infoItem {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+}
+
+.infoLabel {
+  color: var(--text-soft);
+}
+
+.infoValue {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.infoValueLink {
+  color: var(--gold-dark);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* Upload Zone */
+.uploadContainer {
+  margin-top: 16px;
+}
+
+.dropzone {
+  display: block;
+  border: 2px dashed var(--gold);
+  border-radius: 12px;
+  padding: 40px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: var(--cream);
+}
+
+.dropzone:hover {
+  background: #fdfaf5;
+  border-color: var(--gold-dark);
+}
+
+.fileInput {
+  display: none;
+}
+
+.dropzoneIcon {
+  font-size: 2.5rem;
+  display: block;
+  margin-bottom: 12px;
+}
+
+.dropzoneText {
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.dropzoneSub {
+  color: var(--text-soft);
+  font-size: 0.8rem;
+}
+
+.uploadStatus {
+  margin-top: 16px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--gold-dark);
+  text-align: center;
+}
+
+.clientLink {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.clientLink:hover {
+  color: var(--gold-dark);
+}
+
+.actionBtnPrimary {
+  display: inline-block;
+  background: var(--gold);
+  color: white;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  text-decoration: none;
+  font-weight: 500;
+}
+
 .sidebarFooter { border-top: 1px solid var(--border); padding-top: 16px; }
 .adminEmail { font-size: 0.72rem; color: var(--text-soft); margin-bottom: 8px; word-break: break-all; }
 .userEmail  { font-size: 0.72rem; color: var(--text-soft); margin-bottom: 8px; word-break: break-all; }

@@ -1,19 +1,20 @@
-import type { NextConfig } from "next";
-
-const nextConfig: NextConfig = {
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   async rewrites() {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, '');
+    
     return [
-      // /inv/naza-gaby  →  public/invitaciones/naza-gaby/index.html
+      // 1. Mapear la raíz de la invitación al index.html en Supabase Storage
       {
         source: '/inv/:slug',
-        destination: '/invitaciones/:slug/index.html',
+        destination: `${supabaseUrl}/storage/v1/object/public/invitaciones/:slug/index.html`,
       },
-      // /inv/naza-gaby/regalos  →  public/invitaciones/naza-gaby/regalos/index.html
+      // 2. Mapear todos los archivos (css, js, imágenes) a su carpeta en Supabase Storage
       {
-        source: '/inv/:slug/regalos',
-        destination: '/invitaciones/:slug/regalos/index.html',
+        source: '/inv/:slug/:path*',
+        destination: `${supabaseUrl}/storage/v1/object/public/invitaciones/:slug/:path*`,
       },
-    ]
+    ];
   },
 };
 

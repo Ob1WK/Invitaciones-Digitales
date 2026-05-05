@@ -1,6 +1,5 @@
-'use client'
-
 import { useState } from 'react'
+import Link from 'next/link'
 import styles from '../admin.module.css'
 
 type Client = {
@@ -63,7 +62,11 @@ export default function ClientsTable({ clients }: { clients: Client[] }) {
             const event = client.events?.[0]
             return (
               <tr key={client.id}>
-                <td>{client.full_name || '—'}</td>
+                <td>
+                  <Link href={`/admin/clientes/${client.id}`} className={styles.clientLink}>
+                    {client.full_name || '—'}
+                  </Link>
+                </td>
                 <td className={styles.tdEmail}>{client.email}</td>
                 <td>{event?.event_name || '—'}</td>
                 <td>
@@ -90,9 +93,9 @@ export default function ClientsTable({ clients }: { clients: Client[] }) {
                   >
                     {client.is_active ? 'Desactivar' : 'Activar'}
                   </button>
-                  <button className={styles.actionBtnGhost} onClick={() => resendLink(client.email)}>
-                    Reenviar link
-                  </button>
+                  <Link href={`/admin/clientes/${client.id}`} className={styles.actionBtnPrimary}>
+                    Gestionar
+                  </Link>
                 </td>
               </tr>
             )
