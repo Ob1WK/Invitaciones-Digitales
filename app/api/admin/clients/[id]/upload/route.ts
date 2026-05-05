@@ -31,9 +31,20 @@ export async function POST(
       // Mapeo manual de content-type para asegurar renderizado
       let contentType = file.type
       const name = file.name.toLowerCase()
-      if (name.endsWith('.html') || name.endsWith('.htm')) contentType = 'text/html'
-      if (name.endsWith('.css')) contentType = 'text/css'
-      if (name.endsWith('.js')) contentType = 'application/javascript'
+      
+      if (name.endsWith('.html') || name.endsWith('.htm')) {
+        contentType = 'text/html'
+      } else if (name.endsWith('.css')) {
+        contentType = 'text/css'
+      } else if (name.endsWith('.js')) {
+        contentType = 'application/javascript'
+      } else if (name.endsWith('.png')) {
+        contentType = 'image/png'
+      } else if (name.endsWith('.jpg') || name.endsWith('.jpeg')) {
+        contentType = 'image/jpeg'
+      }
+
+      console.log(`Subiendo ${file.name} como ${contentType}`)
       
       const { error } = await supabase.storage
         .from('invitaciones')
