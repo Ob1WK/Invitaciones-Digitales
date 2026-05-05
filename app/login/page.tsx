@@ -22,7 +22,8 @@ export default function LoginPage() {
     })
 
     if (error) {
-      setError('No pudimos enviar el link. Verificá que el email sea correcto.')
+      console.error(error)
+      setError(error.message)
     } else {
       setSent(true)
     }
