@@ -1,0 +1,2361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Naza & Gaby — 7 de Noviembre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@200;300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #f7f3ed;
+    --cream-dark: #ede8df;
+    --olive: #7a8c5e;
+    --olive-dark: #5a6845;
+    --olive-light: #a3b080;
+    --earth: #9c7a5b;
+    --earth-light: #c4a882;
+    --earth-dark: #7a5c40;
+    --charcoal: #2d2d2a;
+    --text-light: #6b6860;
+    --white: #ffffff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Jost', sans-serif;
+    background: var(--cream);
+    color: var(--charcoal);
+    overflow-x: hidden;
+  }
+
+  /* ─────────────── ENVELOPE SCREEN ─────────────── */
+  #envelope-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--cream);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    transition: opacity 0.8s ease, visibility 0.8s ease;
+  }
+
+  #envelope-screen.fade-out {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .envelope-hint {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--text-light);
+    margin-bottom: 3rem;
+    animation: float-in 1.2s ease forwards;
+    opacity: 0;
+    animation-delay: 0.8s;
+  }
+
+  /* ─── SVG Envelope ─── */
+  .envelope-wrapper {
+    cursor: pointer;
+    animation: float-in 1s ease forwards;
+    opacity: 0;
+    animation-delay: 0.2s;
+    position: relative;
+  }
+
+  .envelope-wrapper:hover .env-shadow {
+    transform: translateX(-50%) scaleX(0.85);
+    opacity: 0.18;
+  }
+
+  .env-shadow {
+    position: absolute;
+    bottom: -18px;
+    left: 50%;
+    transform: translateX(-50%) scaleX(0.75);
+    width: 280px;
+    height: 18px;
+    background: var(--earth);
+    border-radius: 50%;
+    opacity: 0.1;
+    filter: blur(10px);
+    transition: all 0.4s ease;
+    pointer-events: none;
+  }
+
+  .envelope-svg {
+    width: 300px;
+    display: block;
+    filter: drop-shadow(0 8px 28px rgba(100,80,55,0.18));
+    transition: transform 0.3s ease, filter 0.3s ease;
+  }
+
+  .envelope-wrapper:hover .envelope-svg {
+    transform: translateY(-5px);
+    filter: drop-shadow(0 18px 36px rgba(100,80,55,0.24));
+  }
+
+  /*
+   * The flap is a separate SVG element that rotates around its TOP edge.
+   * We use a CSS transform with a fixed transform-origin in SVG user-units
+   * by wrapping it in a <g> and setting transform-box + transform-origin.
+   */
+  .env-flap {
+    transform-box: fill-box;
+    transform-origin: center top;   /* rotate from the top edge of the flap */
+    transform-style: preserve-3d;
+  }
+
+  /* On hover: hint — slightly lifts the flap */
+  .envelope-wrapper:hover .env-flap {
+    transform: rotateX(-15deg);
+    transition: transform 0.3s ease;
+  }
+
+  /* On opening: flap rotates fully open (180° = folds back behind the envelope) */
+  .envelope-wrapper.opening .env-flap {
+    animation: flap-open 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+
+  @keyframes flap-open {
+    0%   { transform: rotateX(0deg);    }
+    100% { transform: rotateX(-180deg); }
+  }
+
+  /* Whole envelope gently rises after flap opens, then fades via the screen overlay */
+  .envelope-wrapper.opening .envelope-svg {
+    animation: env-rise 0.5s ease 0.55s forwards;
+  }
+
+  @keyframes env-rise {
+    0%   { transform: translateY(0);   }
+    100% { transform: translateY(-12px); }
+  }
+
+  @keyframes float-in {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* White flash overlay */
+  #white-flash {
+    position: fixed;
+    inset: 0;
+    background: white;
+    z-index: 999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+  }
+
+  #white-flash.flash-in {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* ─────────────── MAIN INVITATION ─────────────── */
+  #invitation {
+    opacity: 0;
+    transition: opacity 0.8s ease;
+    min-height: 100vh;
+  }
+
+  #invitation.visible {
+    opacity: 1;
+  }
+
+  /* ─── SECTION: Versículo ─── */
+  .section-verse {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .section-verse::before {
+    content: '';
+    position: absolute;
+    top: -100px;
+    right: -100px;
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(163,176,128,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .section-verse::after {
+    content: '';
+    position: absolute;
+    bottom: -80px;
+    left: -80px;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(196,168,130,0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .verse-ornament {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 5rem;
+    color: var(--olive-light);
+    opacity: 0.3;
+    line-height: 1;
+    margin-bottom: 1.5rem;
+    font-weight: 300;
+  }
+
+  .verse-ref {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--olive);
+    margin-bottom: 2rem;
+  }
+
+  .verse-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: clamp(1.2rem, 2.5vw, 1.6rem);
+    line-height: 1.8;
+    color: var(--charcoal);
+    max-width: 560px;
+    text-align: center;
+    font-weight: 300;
+  }
+
+  .verse-divider {
+    width: 1px;
+    height: 60px;
+    background: linear-gradient(to bottom, var(--olive-light), transparent);
+    margin: 2.5rem auto 0;
+  }
+
+  /* ─── SECTION: Hero ─── */
+  .section-hero {
+    padding: 6rem 2rem 4rem;
+    text-align: center;
+    position: relative;
+  }
+
+  .hero-label {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.72rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--text-light);
+    margin-bottom: 1.5rem;
+  }
+
+  .hero-names {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(3.5rem, 10vw, 7rem);
+    font-weight: 300;
+    color: var(--charcoal);
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+
+  .hero-names .ampersand {
+    color: var(--olive);
+    font-style: italic;
+    font-size: 0.85em;
+  }
+
+  .hero-date {
+    margin-top: 1.5rem;
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.85rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--earth);
+  }
+
+  .hero-date-number {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1rem, 3vw, 1.4rem);
+    font-weight: 400;
+    color: var(--charcoal);
+    letter-spacing: 0.08em;
+    margin-top: 0.4rem;
+  }
+
+  .leaf-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin: 3rem auto;
+    max-width: 300px;
+  }
+
+  .leaf-divider::before, .leaf-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--earth-light));
+  }
+  .leaf-divider::after {
+    background: linear-gradient(to left, transparent, var(--earth-light));
+  }
+
+  .leaf-icon {
+    color: var(--olive);
+    font-size: 1rem;
+    opacity: 0.7;
+  }
+
+  /* ─── GUEST SECTION ─── */
+  .section-guest {
+    padding: 0 2rem 4rem;
+    text-align: center;
+  }
+
+  .guest-card {
+    display: inline-block;
+    background: white;
+    border: 1px solid var(--cream-dark);
+    border-radius: 2px;
+    padding: 1.8rem 3rem;
+    position: relative;
+  }
+
+  .guest-card::before {
+    content: '';
+    position: absolute;
+    top: 6px; left: 6px; right: -6px; bottom: -6px;
+    border: 1px solid var(--olive-light);
+    border-radius: 2px;
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  .guest-label {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.68rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--text-light);
+    margin-bottom: 0.6rem;
+  }
+
+  .guest-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.3rem, 4vw, 1.8rem);
+    font-weight: 400;
+    color: var(--charcoal);
+    font-style: italic;
+  }
+
+  .guest-pax {
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.78rem;
+    color: var(--olive);
+    letter-spacing: 0.1em;
+    margin-top: 0.4rem;
+  }
+
+  /* ─── COUNTDOWN ─── */
+  .section-countdown {
+    padding: 5rem 2rem;
+    text-align: center;
+    background: var(--olive);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .section-countdown::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 30% 50%, rgba(255,255,255,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse at 70% 50%, rgba(0,0,0,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .countdown-label {
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.75rem;
+    letter-spacing: 0.45em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.75);
+    margin-bottom: 2.5rem;
+    position: relative;
+  }
+
+  /* Date header row: VIERNES | 14 | 2026 */
+  .countdown-date-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    margin-bottom: 2.5rem;
+    position: relative;
+  }
+
+  .countdown-date-month {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.72rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.8);
+    margin-bottom: 0.6rem;
+  }
+
+  .countdown-date-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 2rem;
+  }
+
+  .countdown-date-pills {
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+
+  .countdown-pill {
+    border: 1px solid rgba(255,255,255,0.35);
+    padding: 0.4rem 1.2rem;
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.9);
+  }
+
+  .countdown-pill-day {
+    font-size: clamp(2.8rem, 9vw, 5rem);
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-style: italic;
+    color: white;
+    padding: 0.2rem 1rem;
+    border-left: none;
+    border-right: none;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  /* The 4-number timer */
+  .countdown-grid {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0;
+    position: relative;
+  }
+
+  .countdown-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: clamp(56px, 14vw, 90px);
+  }
+
+  .countdown-number {
+    font-family: 'Jost', sans-serif;
+    font-size: clamp(2.6rem, 9vw, 5.5rem);
+    font-weight: 300;
+    color: white;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .countdown-number.pulse {
+    animation: num-pulse 0.35s ease;
+  }
+
+  @keyframes num-pulse {
+    0%   { transform: scale(1);    }
+    40%  { transform: scale(1.06); }
+    100% { transform: scale(1);    }
+  }
+
+  .countdown-unit {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.58rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.65);
+    margin-top: 0.4rem;
+  }
+
+  .countdown-sep {
+    font-family: 'Jost', sans-serif;
+    font-size: clamp(2rem, 6vw, 4rem);
+    color: rgba(255,255,255,0.5);
+    font-weight: 200;
+    align-self: flex-start;
+    padding-top: 0.1rem;
+    line-height: 1;
+    margin: 0 2px;
+  }
+
+  /* Calendar inside countdown */
+  .countdown-calendar {
+    margin-top: 3rem;
+    position: relative;
+  }
+
+  .cal-header {
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.72rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 1.2rem;
+  }
+
+  .cal-table {
+    border-collapse: collapse;
+    margin: 0 auto;
+    width: min(320px, 90vw);
+  }
+
+  .cal-table th {
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.5);
+    padding: 0 0 0.7rem;
+    text-align: center;
+    width: calc(100% / 7);
+  }
+
+  .cal-table td {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.78rem;
+    color: rgba(255,255,255,0.65);
+    text-align: center;
+    padding: 0.45rem 0;
+    width: calc(100% / 7);
+  }
+
+  .cal-today {
+    position: relative;
+  }
+
+  .cal-today .cal-day-num {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.6);
+    color: white;
+    font-weight: 300;
+    font-size: 0.82rem;
+  }
+
+  .cal-heart {
+    display: block;
+    font-size: 0.65rem;
+    color: rgba(255,255,255,0.8);
+    margin-bottom: 1px;
+    line-height: 1;
+  }
+
+  /* ─── DRESSCODE gradient bar ─── */
+  .dresscode-gradient-bar {
+    width: min(320px, 85vw);
+    height: 52px;
+    border-radius: 100px;
+    margin: 0 auto 1.2rem;
+    background: linear-gradient(
+      to right,
+      #3d5228,
+      #5a6e3a,
+      #7a8c5e,
+      #a3b080,
+      #c4b99a,
+      #9c7a5b,
+      #7a5c40,
+      #2d2d2a
+    );
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  }
+
+  .dresscode-gradient-labels {
+    display: flex;
+    justify-content: space-between;
+    width: min(320px, 85vw);
+    margin: 0 auto;
+    padding: 0 4px;
+  }
+
+  .dresscode-gradient-labels span {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.55rem;
+    letter-spacing: 0.05em;
+    color: var(--text-light);
+    text-align: center;
+  }
+
+  /* ─── DRESSCODE overlapping circles (new) ─── */
+  .dresscode-overlap-circles {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    max-width: 340px;
+    margin: 0.5rem auto 0;
+    row-gap: 6px;
+  }
+
+  .dresscode-overlap-circles .doc {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    margin-left: -14px;
+    box-shadow: 2px 2px 8px rgba(0,0,0,0.13);
+    flex-shrink: 0;
+  }
+
+  .dresscode-overlap-circles .doc:first-child {
+    margin-left: 0;
+  }
+
+  /* ─── LOCATION ─── */
+  .section-location {
+    padding: 6rem 2rem;
+    text-align: center;
+  }
+
+  .section-title {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.7rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--text-light);
+    margin-bottom: 1rem;
+  }
+
+  .section-heading {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 300;
+    color: var(--charcoal);
+    margin-bottom: 2.5rem;
+  }
+
+  .map-container {
+    max-width: 700px;
+    margin: 0 auto;
+    border-radius: 2px;
+    overflow: hidden;
+    box-shadow: 0 4px 30px rgba(0,0,0,0.08);
+    position: relative;
+  }
+
+  .map-container iframe {
+    width: 100%;
+    height: 380px;
+    border: none;
+    display: block;
+  }
+
+  .map-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 1.5rem;
+    padding: 0.8rem 2rem;
+    border: 1px solid var(--olive);
+    color: var(--olive-dark);
+    text-decoration: none;
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.78rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    border-radius: 1px;
+    transition: all 0.3s ease;
+  }
+
+  .map-btn:hover {
+    background: var(--olive);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(90,104,69,0.25);
+  }
+
+  /* ─── TIMELINE ─── */
+  .section-timeline {
+    padding: 6rem 2rem;
+    background: linear-gradient(to bottom, var(--cream-dark), var(--cream));
+  }
+
+  .timeline-container {
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  .timeline-inner {
+    position: relative;
+    padding-left: 2.5rem;
+  }
+
+  .timeline-inner::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    background: linear-gradient(to bottom, var(--olive-light), var(--earth-light), transparent);
+  }
+
+  .timeline-item {
+    position: relative;
+    padding: 0 0 2.5rem 1.5rem;
+  }
+
+  .timeline-item:last-child {
+    padding-bottom: 0;
+  }
+
+  .timeline-dot {
+    position: absolute;
+    left: -2.5rem;
+    top: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--olive);
+    border: 2px solid var(--cream);
+    box-shadow: 0 0 0 2px var(--olive-light);
+    transform: translateX(50%);
+  }
+
+  .timeline-time {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem;
+    font-weight: 400;
+    color: var(--earth);
+    line-height: 1;
+    margin-bottom: 0.3rem;
+  }
+
+  .timeline-event {
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    color: var(--charcoal);
+  }
+
+  .timeline-sub {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.72rem;
+    color: var(--text-light);
+    margin-top: 0.2rem;
+    letter-spacing: 0.05em;
+  }
+
+  /* ─── DRESSCODE ─── */
+  .section-dresscode {
+    padding: 6rem 2rem;
+    text-align: center;
+    position: relative;
+  }
+
+  .dresscode-icon {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+    opacity: 0.6;
+  }
+
+  .dresscode-main {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    font-weight: 300;
+    color: var(--charcoal);
+    font-style: italic;
+    margin-bottom: 0.4rem;
+  }
+
+  .dresscode-subtitle {
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.82rem;
+    color: var(--text-light);
+    letter-spacing: 0.08em;
+    margin-bottom: 2.5rem;
+  }
+
+  .dresscode-desc {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1rem, 2.2vw, 1.25rem);
+    font-weight: 300;
+    color: var(--charcoal);
+    line-height: 1.85;
+    max-width: 420px;
+    margin: 0 auto 2rem;
+    text-align: center;
+  }
+
+  .dresscode-desc em {
+    color: var(--olive-dark);
+    font-style: italic;
+  }
+
+  .dresscode-note {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    color: var(--text-light);
+    font-style: italic;
+  }
+
+  .dresscode-swatches {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2rem;
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+  }
+
+  .dresscode-swatch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .dresscode-swatch-circle {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+    position: relative;
+  }
+
+  .dresscode-swatch-label {
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    color: var(--text-light);
+    text-transform: capitalize;
+  }
+
+  /* White swatch gets a dashed border and "novia" note */
+  .dresscode-swatch.swatch-white .dresscode-swatch-circle {
+    border: 1.5px dashed #c8bfb0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+
+  .swatch-note {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.6rem;
+    letter-spacing: 0.05em;
+    color: var(--earth);
+    font-style: italic;
+    margin-top: -0.3rem;
+    max-width: 72px;
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  /* Dresscode bottom notes */
+  .dresscode-notes {
+    margin-top: 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .dresscode-note-white {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    font-style: italic;
+    font-weight: 300;
+    color: var(--charcoal);
+  }
+
+  .swatch-circle-inline {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  .dresscode-note-avoid {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    color: var(--text-light);
+    margin-top: 0.2rem;
+  }
+
+  /* ─── GIFTS ─── */
+  .section-gifts {
+    padding: 6rem 2rem;
+    background: var(--cream-dark);
+    text-align: center;
+  }
+
+  .gifts-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+    font-weight: 300;
+    font-style: italic;
+    color: var(--charcoal);
+    max-width: 520px;
+    margin: 0 auto 2.5rem;
+    line-height: 1.8;
+  }
+
+  .bank-card {
+    background: white;
+    border: 1px solid var(--cream-dark);
+    border-radius: 2px;
+    padding: 1.5rem 2.5rem;
+    max-width: 380px;
+    margin: 0 auto 2rem;
+    text-align: left;
+    position: relative;
+  }
+
+  .bank-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(to right, var(--olive-light), var(--earth-light));
+  }
+
+  .bank-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--cream-dark);
+  }
+
+  .bank-row:last-child { border-bottom: none; }
+
+  .bank-key {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-light);
+  }
+
+  .bank-val {
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.82rem;
+    color: var(--charcoal);
+  }
+
+  .copy-btn {
+    background: none;
+    border: 1px solid var(--cream-dark);
+    border-radius: 1px;
+    padding: 0.15rem 0.4rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    color: var(--text-light);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+  }
+  .copy-btn:hover { border-color: var(--olive); color: var(--olive); }
+  .copy-btn.copied { color: var(--olive); border-color: var(--olive); }
+
+  .gift-list-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 1rem 2.5rem;
+    background: var(--charcoal);
+    color: var(--cream);
+    border: none;
+    cursor: pointer;
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    border-radius: 1px;
+    transition: all 0.3s ease;
+  }
+
+  .gift-list-btn:hover {
+    background: var(--olive-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+  }
+
+  /* ─── GIFT MODAL ─── */
+  #gift-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    background: var(--cream);
+    overflow-y: auto;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(30px);
+    transition: all 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  #gift-modal.open {
+    opacity: 1;
+    pointer-events: all;
+    transform: translateY(0);
+  }
+
+  .modal-header {
+    position: sticky;
+    top: 0;
+    background: var(--cream);
+    border-bottom: 1px solid var(--cream-dark);
+    padding: 1.2rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 1;
+  }
+
+  .modal-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem;
+    font-weight: 300;
+    color: var(--charcoal);
+  }
+
+  .modal-close {
+    background: none;
+    border: 1px solid var(--cream-dark);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1.1rem;
+    color: var(--text-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .modal-close:hover { border-color: var(--charcoal); color: var(--charcoal); }
+
+  .modal-body {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 3rem 2rem;
+  }
+
+  .gifts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .gift-card {
+    background: white;
+    border: 1px solid var(--cream-dark);
+    border-radius: 2px;
+    overflow: hidden;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .gift-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+  }
+
+  .gift-img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    background: var(--cream-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+  }
+
+  .gift-info {
+    padding: 1.2rem;
+  }
+
+  .gift-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-weight: 400;
+    color: var(--charcoal);
+    margin-bottom: 0.3rem;
+  }
+
+  .gift-desc {
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.82rem;
+    color: var(--text-light);
+    margin-bottom: 1rem;
+    line-height: 1.65;
+  }
+
+  .gift-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 1rem;
+    background: var(--olive);
+    color: white;
+    text-decoration: none;
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    border-radius: 1px;
+    transition: all 0.2s;
+  }
+  .gift-link:hover { background: var(--olive-dark); }
+
+  .gift-link-disabled {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.5rem 1rem;
+    background: var(--cream-dark);
+    color: var(--text-light);
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    border-radius: 1px;
+    font-style: italic;
+  }
+
+  /* RSVP deadline notice */
+  .rsvp-deadline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #f0ece5;
+    border: 1px solid var(--earth-light);
+    border-left: 3px solid var(--olive);
+    border-radius: 2px;
+    padding: 0.65rem 1.2rem;
+    margin-bottom: 2rem;
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.8rem;
+    color: var(--charcoal);
+    letter-spacing: 0.02em;
+  }
+
+  .rsvp-deadline strong {
+    font-weight: 400;
+    color: var(--olive-dark);
+  }
+
+  .deadline-icon {
+    font-size: 0.9rem;
+    opacity: 0.8;
+  }
+
+  /* ─── RSVP ─── */
+  .section-rsvp {
+    padding: 6rem 2rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .section-rsvp::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(163,176,128,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .rsvp-form {
+    max-width: 480px;
+    margin: 2rem auto 0;
+    text-align: left;
+  }
+
+  .form-group {
+    margin-bottom: 1.2rem;
+  }
+
+  .form-label {
+    display: block;
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.68rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--text-light);
+    margin-bottom: 0.5rem;
+  }
+
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--cream-dark);
+    border-radius: 1px;
+    background: white;
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.85rem;
+    color: var(--charcoal);
+    transition: border-color 0.2s;
+    outline: none;
+    appearance: none;
+  }
+
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--olive);
+  }
+
+  .form-textarea {
+    resize: vertical;
+    min-height: 80px;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .submit-btn {
+    width: 100%;
+    padding: 1.1rem;
+    background: var(--olive);
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.82rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    border-radius: 1px;
+    transition: all 0.3s ease;
+    margin-top: 0.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .submit-btn:hover:not(:disabled) {
+    background: var(--olive-dark);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(90,104,69,0.3);
+  }
+
+  .submit-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .submit-btn .btn-loading {
+    display: none;
+  }
+
+  .submit-btn.loading .btn-text { display: none; }
+  .submit-btn.loading .btn-loading { display: inline; }
+
+  /* Success state */
+  .rsvp-success {
+    display: none;
+    text-align: center;
+    padding: 3rem 2rem;
+  }
+
+  .rsvp-success.show { display: block; }
+
+  .success-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+  }
+
+  .success-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2rem;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--charcoal);
+    margin-bottom: 0.5rem;
+  }
+
+  .success-sub {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.82rem;
+    color: var(--text-light);
+    margin-bottom: 2rem;
+  }
+
+  .whatsapp-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.9rem 2rem;
+    background: #25D366;
+    color: white;
+    text-decoration: none;
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.8rem;
+    letter-spacing: 0.15em;
+    border-radius: 1px;
+    transition: all 0.3s;
+  }
+  .whatsapp-btn:hover {
+    background: #1aab53;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(37,211,102,0.3);
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    padding: 3rem 2rem;
+    text-align: center;
+    border-top: 1px solid var(--cream-dark);
+  }
+
+  .footer-names {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--charcoal);
+    margin-bottom: 0.5rem;
+  }
+
+  .footer-date {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.68rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--text-light);
+  }
+
+  /* ─── SCROLL ANIMATIONS ─── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+
+  /* ─── FOTOSBODAPP ─── */
+  .section-fotos {
+    padding: 6rem 2rem;
+    text-align: center;
+    background: var(--charcoal);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .section-fotos::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(122,140,94,0.12) 0%, transparent 65%);
+    pointer-events: none;
+  }
+
+  .fotos-eyebrow {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.68rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--olive-light);
+    margin-bottom: 0.8rem;
+    position: relative;
+  }
+
+  .fotos-heading {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 300;
+    font-style: italic;
+    color: var(--cream);
+    margin-bottom: 1.8rem;
+    position: relative;
+  }
+
+  .fotos-desc {
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.88rem;
+    color: rgba(247,243,237,0.75);
+    line-height: 1.85;
+    max-width: 480px;
+    margin: 0 auto 0.8rem;
+    position: relative;
+  }
+
+  .fotos-highlight {
+    display: inline-block;
+    background: rgba(122,140,94,0.18);
+    border: 1px solid rgba(122,140,94,0.35);
+    border-radius: 2px;
+    padding: 0.9rem 1.6rem;
+    margin: 1.4rem auto;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.05rem;
+    font-style: italic;
+    color: var(--cream);
+    max-width: 420px;
+    line-height: 1.7;
+    position: relative;
+  }
+
+  .fotos-highlight strong {
+    color: #a3b080;
+    font-style: normal;
+    font-weight: 400;
+  }
+
+  .fotos-warning {
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    color: rgba(247,243,237,0.45);
+    margin: 0 auto 2.5rem;
+    max-width: 360px;
+    font-style: italic;
+    position: relative;
+  }
+
+  .fotos-qr-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.4rem;
+    position: relative;
+  }
+
+  .fotos-qr-img {
+    width: 160px;
+    height: 160px;
+    border-radius: 4px;
+    padding: 10px;
+    background: white;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+  }
+
+  .fotos-qr-label {
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    color: rgba(247,243,237,0.45);
+    text-transform: uppercase;
+  }
+
+  .fotos-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.8rem;
+    border: 1px solid rgba(163,176,128,0.5);
+    color: #a3b080;
+    text-decoration: none;
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    border-radius: 1px;
+    transition: all 0.3s ease;
+  }
+
+  .fotos-link:hover {
+    background: rgba(122,140,94,0.15);
+    border-color: rgba(163,176,128,0.8);
+    color: var(--cream);
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 480px) {
+    .form-row { grid-template-columns: 1fr; }
+    .countdown-sep { display: none; }
+    .bank-card { padding: 1.2rem 1.5rem; }
+    .guest-card { padding: 1.5rem 1.8rem; }
+  }
+
+  /* ─────────────── MUSIC PLAYER ─────────────── */
+  #music-btn {
+    position: fixed;
+    bottom: 1.8rem;
+    left: 1.8rem;
+    z-index: 500;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--charcoal);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.22);
+    transition: transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  #music-btn.ready {
+    opacity: 1;
+    pointer-events: all;
+    animation: music-btn-in 0.5s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  }
+
+  @keyframes music-btn-in {
+    from { transform: scale(0); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+
+  #music-btn:hover {
+    background: var(--olive-dark);
+    transform: scale(1.1);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.28);
+  }
+
+  #music-btn:active { transform: scale(0.95); }
+
+  /* Animated bars (playing) */
+  .music-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 18px;
+  }
+
+  .music-bars span {
+    display: block;
+    width: 3px;
+    background: var(--cream);
+    border-radius: 2px;
+    animation: bar-bounce 1.1s ease-in-out infinite;
+  }
+
+  .music-bars span:nth-child(1) { height: 8px;  animation-delay: 0s;    }
+  .music-bars span:nth-child(2) { height: 14px; animation-delay: 0.18s; }
+  .music-bars span:nth-child(3) { height: 10px; animation-delay: 0.36s; }
+  .music-bars span:nth-child(4) { height: 16px; animation-delay: 0.12s; }
+
+  @keyframes bar-bounce {
+    0%, 100% { transform: scaleY(0.4); }
+    50%       { transform: scaleY(1);   }
+  }
+
+  /* Muted — bars static and dim */
+  #music-btn.muted .music-bars span {
+    animation: none;
+    transform: scaleY(0.35);
+    opacity: 0.4;
+  }
+
+  /* Tooltip */
+  #music-btn::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: calc(100% + 10px);
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--charcoal);
+    color: var(--cream);
+    font-family: 'Jost', sans-serif;
+    font-weight: 200;
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+    padding: 0.35rem 0.75rem;
+    border-radius: 2px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  #music-btn:hover::after { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- ═══ BACKGROUND MUSIC ═══ -->
+<audio id="bg-music" loop preload="auto">
+  <source src="musica.m4a" type="audio/mp4">
+</audio>
+
+<!-- Floating music control -->
+<button id="music-btn" data-tooltip="Silenciar música" onclick="toggleMusic()" aria-label="Controlar música">
+  <div class="music-bars">
+    <span></span><span></span><span></span><span></span>
+  </div>
+</button>
+
+<!-- ═══ ENVELOPE SCREEN ═══ -->
+<div id="envelope-screen">
+  <div class="envelope-hint">Toca para abrir</div>
+  <div class="envelope-wrapper" id="envelopeWrapper" onclick="openEnvelope()">
+    <div class="env-shadow"></div>
+    <!--
+      Clean envelope — no letter inside.
+      Draw order: body → inside-shadow triangles → flap (animates open).
+      The flap <g> uses perspective on parent + rotateX so it folds back realistically.
+    -->
+    <svg class="envelope-svg" viewBox="0 0 300 190" xmlns="http://www.w3.org/2000/svg" style="perspective: 600px;">
+
+      <!-- ── 1. Envelope body (the rectangle) ── -->
+      <rect x="2" y="2" width="296" height="186" rx="4" fill="#e8e0d4" stroke="#c5bbb0" stroke-width="1.2"/>
+
+      <!-- ── 2. Inside: bottom V shadow (visible when open) ── -->
+      <path d="M2 188 L150 118 L298 188 Z" fill="#d4c9bc"/>
+
+      <!-- ── 3. Inside: left and right triangle shadows ── -->
+      <path d="M2 2   L2 188  L150 118 Z" fill="#ddd5ca"/>
+      <path d="M298 2 L298 188 L150 118 Z" fill="#ddd5ca"/>
+
+      <!-- ── 4. Flap — rotates open around its top edge ── -->
+      <g class="env-flap">
+        <!-- Main flap triangle -->
+        <path d="M2 2 L150 118 L298 2 Z" fill="#e0d8ce" stroke="#c5bbb0" stroke-width="1"/>
+        <!-- Subtle highlight crease -->
+        <path d="M2 2 L150 114 L298 2" fill="none" stroke="#ece6de" stroke-width="1.5" opacity="0.7"/>
+        <!-- Wax seal — centered at the flap's closing point -->
+        <circle cx="150" cy="113" r="22" fill="#5a6845" opacity="0.2"/>
+        <circle cx="150" cy="112" r="20" fill="#6b7d50"/>
+        <circle cx="150" cy="112" r="17.5" fill="none" stroke="#a3b080" stroke-width="1" stroke-dasharray="2.5,2"/>
+        <circle cx="150" cy="112" r="13" fill="none" stroke="#c2cf9e" stroke-width="0.7" opacity="0.6"/>
+        <text x="150" y="118" text-anchor="middle" font-size="15" fill="#f7f3ed"
+              font-family="Georgia,serif" font-style="italic" font-weight="400" letter-spacing="0.5">N&amp;G</text>
+      </g>
+
+    </svg>
+  </div>
+</div>
+
+<!-- White flash overlay -->
+<div id="white-flash"></div>
+
+<!-- ═══ INVITATION CONTENT ═══ -->
+<div id="invitation">
+
+  <!-- ─── Versículo ─── -->
+  <section class="section-verse">
+    <div class="verse-ornament reveal">"</div>
+    <p class="verse-ref reveal reveal-delay-1">1 Pedro 4:8</p>
+    <p class="verse-text reveal reveal-delay-2">
+      Y ante todo, tened entre vosotros ferviente amor;<br>
+      porque el amor cubrirá multitud de pecados.
+    </p>
+    <div class="verse-divider reveal reveal-delay-3"></div>
+  </section>
+
+  <!-- ─── Hero ─── -->
+  <section class="section-hero">
+    <p class="hero-label reveal">Nos casamos</p>
+    <h1 class="hero-names reveal reveal-delay-1">
+      Naza <span class="ampersand">&</span> Gaby
+    </h1>
+    <div class="leaf-divider reveal reveal-delay-2">
+      <span class="leaf-icon">✦</span>
+    </div>
+    <p class="hero-date reveal reveal-delay-3">Sábado</p>
+    <p class="hero-date-number reveal reveal-delay-4">7 de Noviembre · 2026</p>
+  </section>
+
+  <!-- ─── Guest ─── -->
+  <section class="section-guest">
+    <div class="guest-card reveal" id="guestCard">
+      <p class="guest-label">Invitación especial para</p>
+      <p class="guest-name" id="guestName">Querido Invitado</p>
+      <p class="guest-pax" id="guestPax"></p>
+    </div>
+  </section>
+
+  <!-- ─── Countdown ─── -->
+  <section class="section-countdown">
+    <p class="countdown-label">Faltan</p>
+
+    <!-- Live timer -->
+    <div class="countdown-grid">
+      <div class="countdown-item">
+        <span class="countdown-number" id="cd-days">00</span>
+        <span class="countdown-unit">Días</span>
+      </div>
+      <span class="countdown-sep">:</span>
+      <div class="countdown-item">
+        <span class="countdown-number" id="cd-hours">00</span>
+        <span class="countdown-unit">Horas</span>
+      </div>
+      <span class="countdown-sep">:</span>
+      <div class="countdown-item">
+        <span class="countdown-number" id="cd-mins">00</span>
+        <span class="countdown-unit">Min</span>
+      </div>
+      <span class="countdown-sep">:</span>
+      <div class="countdown-item">
+        <span class="countdown-number" id="cd-secs">00</span>
+        <span class="countdown-unit">Seg</span>
+      </div>
+    </div>
+
+    <!-- Calendar -->
+    <div class="countdown-calendar">
+      <p class="cal-header">El Gran Día · Noviembre 2026</p>
+      <table class="cal-table">
+        <thead>
+          <tr>
+            <th>Lun</th><th>Mar</th><th>Mié</th><th>Jue</th><th>Vie</th><th>Sáb</th><th>Dom</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td>1</td>
+          </tr>
+          <tr>
+            <td>2</td><td>3</td><td>4</td><td>5</td><td>6</td>
+            <td class="cal-today"><span class="cal-day-num">7</span></td>
+            <td>8</td>
+          </tr>
+          <tr>
+            <td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td>14</td><td>15</td>
+          </tr>
+          <tr>
+            <td>16</td><td>17</td><td>18</td><td>19</td><td>20</td><td>21</td><td>22</td>
+          </tr>
+          <tr>
+            <td>23</td><td>24</td><td>25</td><td>26</td><td>27</td><td>28</td><td>29</td>
+          </tr>
+          <tr>
+            <td>30</td><td></td><td></td><td></td><td></td><td></td><td></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ─── Location ─── -->
+  <section class="section-location">
+    <p class="section-title reveal">Dónde celebramos</p>
+    <h2 class="section-heading reveal reveal-delay-1">Lugar del Evento</h2>
+    <div class="map-container reveal reveal-delay-2">
+      <iframe
+        src="https://maps.google.com/maps?q=-34.593361,-58.774528&z=16&output=embed"
+        allowfullscreen
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"
+        title="Lugar de la boda">
+      </iframe>
+    </div>
+    <a href="https://maps.app.goo.gl/3PhnxqUBsiw52efz8" target="_blank" class="map-btn reveal reveal-delay-3">
+      <span>↗</span> Abrir en Google Maps
+    </a>
+  </section>
+
+  <!-- ─── Timeline ─── -->
+  <section class="section-timeline">
+    <div class="timeline-container">
+      <p class="section-title reveal" style="text-align:center">El gran día</p>
+      <h2 class="section-heading reveal reveal-delay-1" style="text-align:center;margin-bottom:3rem">Itinerario</h2>
+      <div class="timeline-inner">
+        <div class="timeline-item reveal">
+          <div class="timeline-dot"></div>
+          <p class="timeline-time">15:30</p>
+          <p class="timeline-event">Ingreso de los invitados</p>
+          <p class="timeline-sub">Bienvenida y recepción</p>
+        </div>
+        <div class="timeline-item reveal reveal-delay-1">
+          <div class="timeline-dot"></div>
+          <p class="timeline-time">16:00</p>
+          <p class="timeline-event">Ceremonia</p>
+          <p class="timeline-sub">El momento más especial</p>
+        </div>
+        <div class="timeline-item reveal reveal-delay-2">
+          <div class="timeline-dot"></div>
+          <p class="timeline-time">17:00</p>
+          <p class="timeline-event">Merienda & Fotos</p>
+          <p class="timeline-sub">Compartir y celebrar juntos</p>
+        </div>
+        <div class="timeline-item reveal reveal-delay-3">
+          <div class="timeline-dot"></div>
+          <p class="timeline-time">19:30</p>
+          <p class="timeline-event">Cierre</p>
+          <p class="timeline-sub">Hasta pronto 🌿</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Dress Code ─── -->
+  <section class="section-dresscode">
+    <p class="section-title reveal">Vestimenta</p>
+    <h2 class="section-heading reveal reveal-delay-1">Dress Code</h2>
+
+    <p class="dresscode-main reveal reveal-delay-2">Natural & Elegante</p>
+
+    <p class="dresscode-desc reveal reveal-delay-3">
+      La idea es que te sientas cómodo/a y genuino/a.<br>
+      Pensá en texturas naturales — lino, algodón, cáñamo —<br>
+      y en los colores que encontrás en un bosque o en la tierra.<br>
+      <em>Nada demasiado formal, nada demasiado casual.</em>
+    </p>
+
+    <div class="dresscode-swatches reveal reveal-delay-4">
+      <div class="dresscode-overlap-circles">
+        <div class="doc" style="background:#5a6e3a;" title="Oliva"></div>
+        <div class="doc" style="background:#a3b080;" title="Salvia"></div>
+        <div class="doc" style="background:#c4b99a;" title="Arena"></div>
+        <div class="doc" style="background:#9c7a5b;" title="Tierra"></div>
+        <div class="doc" style="background:#2d2d2a;" title="Carbón"></div>
+      </div>
+    </div>
+
+    <p class="dresscode-note reveal" style="margin-top:1.4rem;">
+      El blanco en mujeres queda reservado para la novia
+    </p>
+  </section>
+
+  <!-- ─── Mesa de Regalos ─── -->
+  <section class="section-gifts">
+    <p class="section-title reveal">Mesa de regalos</p>
+    <h2 class="section-heading reveal reveal-delay-1">Con todo nuestro amor</h2>
+    <p class="gifts-text reveal reveal-delay-2">
+      Tu presencia es nuestro mayor regalo. Sin embargo, si deseás ayudarnos a construir nuestro nuevo hogar, podés hacerlo de la siguiente manera:
+    </p>
+
+    <div class="bank-card reveal reveal-delay-3">
+      <div class="bank-row">
+        <span class="bank-key">Titular</span>
+        <span class="bank-val">Naza y Gaby</span>
+      </div>
+      <div class="bank-row">
+        <span class="bank-key">Alias</span>
+        <span class="bank-val" id="alias-val">AGOTE.GULA.SABLE</span>
+        <button class="copy-btn" onclick="copyText('alias-val', this)">copiar</button>
+      </div>
+      <div class="bank-row">
+        <span class="bank-key">CBU</span>
+        <span class="bank-val" id="cbu-val">19100384-55003850553546</span>
+        <button class="copy-btn" onclick="copyText('cbu-val', this)">copiar</button>
+      </div>
+    </div>
+
+    <button class="gift-list-btn reveal reveal-delay-4" onclick="openGiftModal()">
+      <span>🎁</span> Ver lista de regalos
+    </button>
+  </section>
+
+  <!-- ─── RSVP ─── -->
+  <section class="section-rsvp">
+    <p class="section-title reveal">¿Nos acompañás?</p>
+    <h2 class="section-heading reveal reveal-delay-1">Confirmá tu asistencia</h2>
+    <div class="rsvp-deadline reveal reveal-delay-2">
+      <span class="deadline-icon">📅</span>
+      <span>Confirmá <strong>antes del 1 de agosto</strong></span>
+    </div>
+
+    <div id="rsvp-form-container" class="rsvp-form">
+      <form id="rsvp-form" onsubmit="submitRSVP(event)">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Nombre</label>
+            <input type="text" class="form-input" id="rsvp-name" placeholder="Tu nombre" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Apellido</label>
+            <input type="text" class="form-input" id="rsvp-lastname" placeholder="Tu apellido" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">¿Asistís?</label>
+          <select class="form-select" id="rsvp-attendance" required>
+            <option value="">Seleccioná</option>
+            <option value="Si">✓ Sí, voy a estar</option>
+            <option value="No">✗ No voy a poder</option>
+          </select>
+        </div>
+        <div class="form-group" id="pax-group" style="display:none">
+          <label class="form-label">Cantidad de personas</label>
+          <select class="form-select" id="rsvp-pax">
+            <option value="1">1 persona</option>
+            <option value="2">2 personas</option>
+            <option value="3">3 personas</option>
+            <option value="4">4 personas</option>
+            <option value="5">5 personas</option>
+            <option value="6">6 personas</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mensaje (opcional)</label>
+          <textarea class="form-textarea" id="rsvp-msg" placeholder="¡Un mensajito para los novios!"></textarea>
+        </div>
+        <button type="submit" class="submit-btn" id="submit-btn">
+          <span class="btn-text">Confirmar asistencia</span>
+          <span class="btn-loading">Enviando…</span>
+        </button>
+        <p id="form-error" style="color:#c0392b;font-size:0.75rem;margin-top:0.8rem;font-family:'Jost',sans-serif;font-weight:200;display:none;text-align:center;"></p>
+      </form>
+    </div>
+
+    <div class="rsvp-success" id="rsvp-success">
+      <div class="success-icon">🌿</div>
+      <h3 class="success-title">¡Gracias!</h3>
+      <p class="success-sub">Se abrió WhatsApp con tu confirmación. Si no se abrió automáticamente, tocá el botón.</p>
+      <a id="whatsapp-btn" href="#" target="_blank" class="whatsapp-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        Avisar por WhatsApp
+      </a>
+    </div>
+  </section>
+
+
+  <!-- ─── FotosBodApp ─── -->
+  <section class="section-fotos">
+    <p class="fotos-eyebrow reveal">📸 Un recuerdo compartido</p>
+    <h2 class="fotos-heading reveal reveal-delay-1">FotosBodApp</h2>
+
+    <p class="fotos-desc reveal reveal-delay-2">
+      Queremos que este día quede guardado desde todos los ángulos y con la mirada de cada uno de ustedes.
+      Por eso vamos a usar <strong style="color:#a3b080;">FotosBodApp</strong>, una app para que todos puedan subir sus fotos y videos de la boda en un álbum compartido.
+    </p>
+
+    <div class="fotos-highlight reveal reveal-delay-3">
+      🏆 La app tiene <strong>misiones fotográficas</strong> durante el evento —
+      pequeños desafíos para capturar momentos únicos.
+      El invitado que quede <strong>primero en el ranking</strong> se lleva un premio sorpresa. 🎁
+    </div>
+
+    <p class="fotos-warning reveal reveal-delay-4">
+      ⚠️ Las fotos se suben el día de la boda — por favor no subas nada antes del evento.
+    </p>
+
+    <p class="fotos-warning reveal reveal-delay-4" style="margin-top:0.8rem; opacity:0.85;">
+      📲 El QR para acceder a la app lo vamos a estar entregando en la boda.
+    </p>
+
+            <div class="fotos-qr-wrap reveal reveal-delay-4">
+      <!-- QR y link se agregan después -->
+    </div>
+  </section>
+
+  <!-- ─── Footer ─── -->
+  <footer>
+    <p class="footer-names">Naza & Gaby</p>
+    <p class="footer-date">7 · XI · 2026</p>
+  </footer>
+
+</div><!-- /invitation -->
+
+<!-- ═══ GIFT MODAL ═══ -->
+<div id="gift-modal">
+  <div class="modal-header">
+    <h2 class="modal-title">Lista de Regalos</h2>
+    <button class="modal-close" onclick="closeGiftModal()">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="gifts-grid" id="gifts-grid">
+      <!-- Filled by JS -->
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════
+//  CONFIGURACIÓN — EDITAR AQUÍ
+// ═══════════════════════════════════
+const CONFIG = {
+  // ─── CONFIGURACIÓN ───────────────────────────────────────
+  weddingDate: new Date(2026, 10, 7, 15, 30, 0),  // 7 noviembre 2026 15:30hs
+
+  // Google Apps Script Web App URL (configurar después)
+  SHEETS_URL: 'TU_GOOGLE_APPS_SCRIPT_URL_AQUI',
+
+  // WhatsApp número (sin + ni espacios, código de país incluido)
+  WA_NUMBER: '541169724950',
+
+  // Alias / CBU (reemplazar con los reales)
+  ALIAS: 'AGOTE.GULA.SABLE',
+  CBU:   '19100384-55003850553546',
+};
+
+// ═══════════════════════════════════
+//  LISTA DE REGALOS (datos de prueba)
+// ═══════════════════════════════════
+const GIFTS = [
+  { emoji: '♨️', name: 'Microondas negro', desc: 'Para calentar nuestras comidas de todos los días con mucho estilo.', link: 'https://www.mercadolibre.com.ar/microondas-samsung-ms23k3513ak-negro-23l/p/MLA19148888#reviews' },
+    { emoji: '🥣', name: 'Mixer negro', desc: 'Súper práctico para sopas, salsas y preparaciones rápidas.', link: 'https://www.mercadolibre.com.ar/mixer-ultracomb-lm-2555-minipimer-vaso-800ml-bowl-picador-color-negro/p/MLA29205496#reviews' },
+  { emoji: '🍷', name: 'Vasos copones', desc: 'Para brindar y celebrar con familia y amigos.', link: 'https://www.mercadolibre.com.ar/set-x-6-vasos-vidrio-copon-pinot-vino-o-agua--hermosos-/up/MLAU208224547#polycard_client=search-desktop&search_layout=grid&position=19&type=product&tracking_id=cec84727-061c-49d4-977c-1539fa0d9da6&wid=MLA667747787&sid=search' },
+  { emoji: '🛏️', name: 'Juego de sábanas', desc: 'Suavidad y confort color blanco para vestir nuestra cama.', link: 'https://www.mercadolibre.com.ar/juego-sabanas-2-plazas-600-hilos-extra-suave-premium-color-blanco-kl-portofino-knn-livet/p/MLA56463650?pdp_filters=item_id:MLA2392167128#is_advertising=true&searchVariation=MLA56463650&backend_model=search-backend&position=1&search_layout=grid&type=pad&tracking_id=30110568-b7fa-429b-80f8-1419fea7c0f8&ad_domain=VQCATCORE_LST&ad_position=1&ad_click_id=ZjE4NTI1ZjgtYjY5OC00MWQ4LTg0MDAtOWI2NzAyMGIzZGNi' },
+  { emoji: '🤎', name: 'Cubrecama edredón', desc: 'En tono marrón para darle calidez y textura a nuestro dormitorio.', link: '' },
+  { emoji: '🪑', name: 'Mesita de luz', desc: 'El detalle perfecto en blanco y madera para el lado de la cama.', link: 'https://www.mercadolibre.com.ar/mesa-de-luz-flotante-murano-ricchezze-1-cajon-45x32-cm-blanco-pino/p/MLA40689991#polycard_client=search-desktop&search_layout=grid&position=8&type=product&tracking_id=cb19260d-9e4f-4975-acbe-a51abc493e1b&wid=MLA1915916806&sid=search' },
+  { emoji: '🛁', name: 'Set de toallas y toallones', desc: 'Para equipar nuestro baño con los colores que nos gustan.', link: '' },
+  { emoji: '🍽️', name: 'Secaplatos negro', desc: 'Diseño moderno y mucha practicidad para la mesada.', link: 'https://www.mercadolibre.com.ar/secaplatos-escurridor-de-platos-para-mesada-con-cubiertero-escurridor-cubiertos-agarradera-de-madera-secaplatos-moderno-seca-platos-vajilla-con-bandeja-color-negro-levys-bazar/p/MLA47727165#polycard_client=search-desktop&search_layout=grid&position=3&type=product&tracking_id=0bd38687-6561-49f7-97dc-b3ce720ef0eb&wid=MLA2470741478&sid=search' },
+  { emoji: '🧼', name: 'Set de baño', desc: 'Accesorios en negro y marrón que suman muchísimo estilo al baño.', link: 'https://articulo.mercadolibre.com.ar/MLA-1663075959-set-de-bano-city-blanco-bambu-6-piezas-rayado-_JM?searchVariation=196491017349#is_advertising=true&searchVariation=196491017349&backend_model=search-backend&position=4&search_layout=grid&type=pad&tracking_id=084e2746-4294-4752-94fa-8aebdd028d10&ad_domain=VQCATCORE_LST&ad_position=4&ad_click_id=MzEzMTAwM2QtMWFhMi00ZDlmLTgyNTQtNGM2NGNmM2Y1MjIw' },
+  { emoji: '🗑️', name: 'Set de tachos de metal', desc: 'Combos a pedal para mantener el orden y la limpieza a raya.', link: 'https://www.mercadolibre.com.ar/tacho-de-basura-acero-cesto-pack-x2-unideades-7-litro-sufin/up/MLAU3218434588#polycard_client=search-desktop&search_layout=grid&position=5&type=product&tracking_id=b3122f7a-162a-4004-860a-5cbd745fc918&wid=MLA1502281317&sid=search' },
+  { emoji: '🍳', name: 'Batería de cocina', desc: 'Set completo de 12 piezas en gris oscuro para inspirarnos cocinando juntos.', link: 'https://www.mercadolibre.com.ar/bateria-cocina-tramontina-linz-de-aluminio-x7-piezas-gris/up/MLAU3238213004#polycard_client=search-desktop&search_layout=grid&position=27&type=product&tracking_id=184bb83d-3fca-4067-9560-7ef4547231b3&wid=MLA2112559178&sid=search' },
+  { emoji: '🥄', name: 'Utensilios de silicona', desc: 'Herramientas ideales para cocinar sin rayar nuestras ollas nuevas.', link: 'https://www.mercadolibre.com.ar/set-x12-kit-utensilios-de-cocina-mango-madera-punta-silicona/up/MLAU3121899412?pdp_filters=item_id:MLA2050580048#is_advertising=true&searchVariation=MLAU3121899412&backend_model=search-backend&position=2&search_layout=grid&type=pad&tracking_id=7b433b41-8882-4c3f-8c7e-150c13463338&ad_domain=VQCATCORE_LST&ad_position=2&ad_click_id=NDU1MzVlMWYtOTQwMi00ZWNlLThjMWMtZTFkYjM2M2JkMzUw' },
+  { emoji: '🔪', name: 'Set de cuchillos', desc: 'Cuatro cuchillos de acero inoxidable para cortar y preparar como verdaderos profesionales.', link: 'https://www.mercadolibre.com.ar/hudson-basic-bsset04-4-cuchillos-acero-inoxidable-con-taco-soporte-color-negro/p/MLA35275468#polycard_client=search-desktop&search_layout=grid&position=41&type=product&tracking_id=49b0502d-8a62-4fa6-8a40-98406ff7738f&wid=MLA1532220609&sid=search' },
+  { emoji: '🫙', name: 'Set de frascos herméticos', desc: 'Para organizar la alacena y que quede tan linda como funcional.', link: 'https://www.mercadolibre.com.ar/set-de-7-contenedores-para-cocina-gadnic-tapa-hermetica-libre-bpa/p/MLA38523425?pdp_filters=item_id:MLA1491323967#is_advertising=true&searchVariation=MLA38523425&backend_model=search-backend&position=4&search_layout=grid&type=pad&tracking_id=c3d5a723-7349-4b9f-b84e-8ea03175a42a&ad_domain=VQCATCORE_LST&ad_position=4&ad_click_id=OTcyZTg2NmMtOGE4NC00OTViLWFkNDctYWQxZDlmY2IyZTQ1' },
+  { emoji: '👕', name: 'Tender plegable', desc: 'El clásico vertical con rueditas, infaltable para el día a día.', link: 'https://www.mercadolibre.com.ar/tender-de-ropa-vertical-3-niveles-plegable-con-ruedas/up/MLAU3867080267?pdp_filters=item_id:MLA3122089378#is_advertising=true&searchVariation=MLAU3867080267&backend_model=search-backend&position=26&search_layout=grid&type=pad&tracking_id=cb899367-35ef-4c12-9776-c0dc47fdb8b7&ad_domain=VQCATCORE_LST&ad_position=26&ad_click_id=MzdlMTRkYzEtYzc2ZC00YTU4LWJjNWQtNDNjNzk4YWJhNzlh' },
+    { emoji: '🔊', name: 'Barra de sonido', desc: 'Para que el living suene como un verdadero cine en casa.', link: 'https://www.mercadolibre.com.ar/barra-de-sonido-gadnic-bs1000-2en1-aux-bt-optical-80w-multi-conexion-aux-microsd-led-display/p/MLA16639317?pdp_filters=item_id:MLA933700744#reviews' },
+  { emoji: '❄️', name: 'Aire acondicionado', desc: 'Portátil frío/calor, para estar cómodos en cualquier estación del año.', link: 'https://www.mercadolibre.com.ar/aire-acondicionado-split-philco-inverter-3750w-frio-calor-a-phin37ha2an/p/MLA63226247#polycard_client=search-desktop&search_layout=grid&position=2&type=product&tracking_id=1930d44b-1049-4e3c-bfa2-89c13de2c01b&wid=MLA2794605308&sid=search' },
+  { emoji: '🪞', name: 'Espejo redondo con luz LED', desc: 'Espejo decorativo con luz, ideal para darle amplitud y onda a nuestras paredes.', link: 'https://articulo.mercadolibre.com.ar/MLA-1150525163-espejo-led-pared-apto-bano-decorativo-redondo-moderno-80-cm-_JM' },
+    { emoji: '🧺', name: 'Cesto de mimbre', desc: 'Un canasto de bambú para mantener el diseño natural hasta en el lavadero.', link: 'https://www.mercadolibre.com.ar/cesto-plegable-bambu-marron-doble-con-tapa-60x40x63cm-divisiones/p/MLA47805980#polycard_client=search-desktop&search_layout=grid&position=2&type=product&tracking_id=19bccfce-6f72-4c9d-a217-ee51acd35364&wid=MLA1517922873&sid=search' },
+  { emoji: '💨', name: 'Ventilador de piso turbo', desc: 'Potente y silencioso, el salvavidas absoluto para los días de verano.', link: 'https://www.mercadolibre.com.ar/ventilador-de-piso-5-aspas-magiclick-turbo-chico-14-estructura-color-negro-3-velocidades/p/MLA60359524?pdp_filters=item_id:MLA2506605292#is_advertising=true&searchVariation=MLA60359524&backend_model=search-backend&position=3&search_layout=grid&type=pad&tracking_id=034372c9-3393-4fff-8a02-9f681f0ab544&ad_domain=VQCATCORE_LST&ad_position=3&ad_click_id=N2JhYmI1MDMtNDEzMS00ZDZjLWE0ODItMmVjMTQyNzAxZjk1' },
+  { emoji: '🌈', name: 'Luz LED inteligente', desc: 'Barra magnética para darle distintas atmósferas y colores a nuestro setup.', link: 'https://www.mercadolibre.com.ar/barra-luz-led-30-cm-usb-aluminio-recargable-con-sensor-de-movimiento-bajo-alacena-cocina-veoquiero/p/MLA46037227?pdp_filters=item_id:MLA2046748448#is_advertising=true&searchVariation=MLA46037227&backend_model=search-backend&position=2&search_layout=grid&type=pad&tracking_id=13b78dc0-941a-4921-9efa-6201c1033dde&ad_domain=VQCATCORE_LST&ad_position=2&ad_click_id=YTIyODY3MGYtNzM4OC00NDU0LThlZWEtNzJlODdlN2EyMGNi' },
+  { emoji: '🍲', name: 'Fuente de vidrio', desc: 'Set de asaderas de vidrio templado, perfectas para las comidas al horno.', link: 'https://www.mercadolibre.com.ar/set-juego-3-fuentes-asaderas-marinex-vidrio-rectangulares/up/MLAU363745996?pdp_filters=item_id:MLA2638147000#is_advertising=true&searchVariation=MLAU363745996&backend_model=search-backend&position=2&search_layout=grid&type=pad&tracking_id=f8c035e2-d86e-444e-8984-41674b048e2a&ad_domain=VQCATCORE_LST&ad_position=2&ad_click_id=ODAxZmNjMDAtMTg4OS00Yjg3LTgxZWUtYWQ2YjhmYTg4NmJh' },
+      { emoji: '🍴', name: 'Set de cubiertos', desc: 'Box de 24 cubiertos Volf Focus para vestir nuestra mesa con estilo.', link: 'https://www.gamingcity.com.ar/bazar-box-24-cubiertos-volf-focus--det--16134' },
+];
+
+// ═══════════════════════════════════
+//  LECTURA DE URL PARAMS
+// ═══════════════════════════════════
+function getURLParams() {
+  const params = new URLSearchParams(window.location.search);
+  return {
+    names: params.get('nombres') || null,
+    pax:   parseInt(params.get('pax')) || null,
+  };
+}
+
+function setupGuestSection() {
+  const { names, pax } = getURLParams();
+  const nameEl = document.getElementById('guestName');
+  const paxEl  = document.getElementById('guestPax');
+
+  if (names) {
+    nameEl.textContent = decodeURIComponent(names);
+  }
+
+  if (pax) {
+    paxEl.textContent = `Invitación válida para ${pax} ${pax === 1 ? 'persona' : 'personas'}`;
+    // Pre-fill RSVP pax
+    const paxSelect = document.getElementById('rsvp-pax');
+    if (paxSelect) paxSelect.value = Math.min(pax, 6);
+  }
+
+  if (!names && !pax) {
+    document.getElementById('guestCard').style.display = 'none';
+  }
+}
+
+// ═══════════════════════════════════
+//  ENVELOPE ANIMATION
+// ═══════════════════════════════════
+function openEnvelope() {
+  const wrapper = document.getElementById('envelopeWrapper');
+  const screen  = document.getElementById('envelope-screen');
+  const flash   = document.getElementById('white-flash');
+  const invite  = document.getElementById('invitation');
+
+  wrapper.classList.add('opening');
+  wrapper.onclick = null; // disable second click
+
+  // ── Arrancar música AQUÍ, dentro del click (sin setTimeout) ──
+  // El browser solo permite audio si viene de interacción directa del usuario
+  const audio   = document.getElementById('bg-music');
+  const musicBtn = document.getElementById('music-btn');
+  audio.volume = 0;
+  audio.play().then(() => {
+    musicBtn.classList.add('ready');
+    // Fade in volumen suavemente
+    let vol = 0;
+    const fadeIn = setInterval(() => {
+      vol = Math.min(vol + 0.015, 0.42);
+      audio.volume = vol;
+      if (vol >= 0.42) clearInterval(fadeIn);
+    }, 80);
+  }).catch((err) => {
+    console.warn('Audio bloqueado:', err);
+    // Igual mostrar el botón para que el usuario pueda activar manualmente
+    musicBtn.classList.add('ready');
+    musicBtn.classList.add('muted');
+    musicBtn.dataset.tooltip = 'Reproducir música';
+  });
+
+  setTimeout(() => {
+    flash.classList.add('flash-in');
+  }, 900);
+
+  setTimeout(() => {
+    screen.classList.add('fade-out');
+    invite.classList.add('visible');
+    window.scrollTo(0, 0);
+  }, 1400);
+
+  setTimeout(() => {
+    flash.style.transition = 'opacity 1s ease';
+    flash.classList.remove('flash-in');
+  }, 1700);
+
+  setTimeout(() => {
+    screen.style.display = 'none';
+    flash.style.display = 'none';
+    initReveal();
+  }, 2200);
+}
+
+// ═══════════════════════════════════
+//  COUNTDOWN
+// ═══════════════════════════════════
+function updateCountdown() {
+  const now   = new Date();
+  const diff  = CONFIG.weddingDate - now;
+
+  if (diff <= 0) {
+    document.getElementById('cd-days').textContent  = '00';
+    document.getElementById('cd-hours').textContent = '00';
+    document.getElementById('cd-mins').textContent  = '00';
+    document.getElementById('cd-secs').textContent  = '00';
+    return;
+  }
+
+  const days  = Math.floor(diff / 86400000);
+  const hours = Math.floor((diff % 86400000) / 3600000);
+  const mins  = Math.floor((diff % 3600000)  / 60000);
+  const secs  = Math.floor((diff % 60000)    / 1000);
+
+  const fmt = (n) => String(n).padStart(2, '0');
+
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el.textContent !== fmt(val)) {
+      el.classList.remove('pulse');
+      void el.offsetWidth; // reflow
+      el.classList.add('pulse');
+      el.textContent = fmt(val);
+    }
+  };
+
+  setVal('cd-days',  days);
+  setVal('cd-hours', hours);
+  setVal('cd-mins',  mins);
+  setVal('cd-secs',  secs);
+}
+
+// ═══════════════════════════════════
+//  SCROLL REVEAL
+// ═══════════════════════════════════
+function initReveal() {
+  const els = document.querySelectorAll('.reveal');
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.12 });
+
+  els.forEach(el => obs.observe(el));
+}
+
+// ═══════════════════════════════════
+//  COPY TO CLIPBOARD
+// ═══════════════════════════════════
+function copyText(id, btn) {
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = 'copiar';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+
+// ═══════════════════════════════════
+//  GIFT MODAL
+// ═══════════════════════════════════
+function buildGiftGrid() {
+  const grid = document.getElementById('gifts-grid');
+
+  function renderGifts(list) {
+    grid.innerHTML = list.map(g => `
+      <div class="gift-card">
+        <div class="gift-img" style="font-size:3.5rem;background:var(--cream-dark);">
+          <span style="line-height:1">${g.emoji}</span>
+        </div>
+        <div class="gift-info">
+          <h3 class="gift-name">${g.name}</h3>
+          <p class="gift-desc">${g.desc}</p>
+          ${g.link
+            ? `<a href="${g.link}" target="_blank" class="gift-link">Ver en tienda →</a>`
+            : `<span class="gift-link-disabled">Próximamente</span>`
+          }
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // Try loading from MongoDB API, fallback to hardcoded GIFTS
+  fetch('/api/gifts')
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok && data.gifts && data.gifts.length > 0) {
+        renderGifts(data.gifts);
+      } else {
+        renderGifts(GIFTS);
+      }
+    })
+    .catch(() => renderGifts(GIFTS));
+}
+
+function openGiftModal() {
+  document.getElementById('gift-modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeGiftModal() {
+  document.getElementById('gift-modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// ═══════════════════════════════════
+//  RSVP ATTENDANCE TOGGLE
+// ═══════════════════════════════════
+document.getElementById('rsvp-attendance').addEventListener('change', function() {
+  const paxGroup = document.getElementById('pax-group');
+  paxGroup.style.display = this.value === 'Si' ? 'block' : 'none';
+});
+
+// ═══════════════════════════════════
+//  MUSIC TOGGLE
+// ═══════════════════════════════════
+function toggleMusic() {
+  const audio    = document.getElementById('bg-music');
+  const musicBtn = document.getElementById('music-btn');
+
+  if (audio.paused) {
+    audio.play();
+    audio.muted = false;
+    musicBtn.classList.remove('muted');
+    musicBtn.dataset.tooltip = 'Silenciar música';
+  } else if (audio.muted) {
+    audio.muted = false;
+    musicBtn.classList.remove('muted');
+    musicBtn.dataset.tooltip = 'Silenciar música';
+  } else {
+    audio.muted = true;
+    musicBtn.classList.add('muted');
+    musicBtn.dataset.tooltip = 'Reproducir música';
+  }
+}
+
+// ═══════════════════════════════════
+// ═══════════════════════════════════
+function submitRSVP(e) {
+  e.preventDefault();
+
+  const name       = document.getElementById('rsvp-name').value.trim();
+  const lastname   = document.getElementById('rsvp-lastname').value.trim();
+  const attendance = document.getElementById('rsvp-attendance').value;
+  const pax        = document.getElementById('rsvp-pax').value;
+  const msg        = document.getElementById('rsvp-msg').value.trim();
+
+  // Armar líneas del mensaje
+  const asistenciaTexto = attendance === 'Si' ? '✅ Sí, voy a estar' : '❌ No voy a poder';
+  const personasLinea   = attendance === 'Si' ? `\n👥 Personas: ${pax}` : '';
+  const mensajeLinea    = msg ? `\n💬 Mensaje: ${msg}` : '';
+
+  const waText = [
+    `¡Hola! Les confirmo mi asistencia a la boda de Naza & Gaby 🌿`,
+    ``,
+    `👤 Nombre: ${name} ${lastname}`,
+    `📋 Asistencia: ${asistenciaTexto}${personasLinea}${mensajeLinea}`,
+  ].join('\n');
+
+  const waUrl = `https://wa.me/${CONFIG.WA_NUMBER}?text=${encodeURIComponent(waText)}`;
+
+  // Mostrar pantalla de éxito
+  document.getElementById('rsvp-form-container').style.display = 'none';
+  const successEl = document.getElementById('rsvp-success');
+  successEl.classList.add('show');
+
+  // Asignar el link al botón y abrir WA automáticamente
+  const waBtn = document.getElementById('whatsapp-btn');
+  waBtn.href = waUrl;
+  window.open(waUrl, '_blank');
+}
+
+// ═══════════════════════════════════
+//  INIT
+// ═══════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  setupGuestSection();
+  buildGiftGrid();
+  // Countdown runs immediately and keeps ticking
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+
+  // Populate real bank data
+  document.getElementById('alias-val').textContent = CONFIG.ALIAS;
+  document.getElementById('cbu-val').textContent   = CONFIG.CBU;
+});
+</script>
+</body>
+</html>
