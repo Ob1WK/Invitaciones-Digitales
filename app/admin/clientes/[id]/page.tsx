@@ -4,9 +4,9 @@ import Link from 'next/link'
 import styles from '../../admin.module.css'
 import UploadZone from './UploadZone'
 
-export default async function ClientDetailPage({ params }: { params: { id: string } }) {
+export default async function ClientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const supabase = createAdminClient()
-  const { id } = params
+  const { id } = await params
 
   const { data: client } = await supabase
     .from('clients')
