@@ -6,7 +6,7 @@ import styles from './login.module.css'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
-  const [sent, setSent] = useState(false)
+  const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -16,18 +16,21 @@ export default function LoginPage() {
     setError('')
 
     const supabase = createClient()
-    const { error } = await supabase.auth.signInWithOtp({
+    const { error } = await supabase.auth.signInWithPassword({
       email,
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      password,
     })
 
     if (error) {
       console.error(error)
-      setError(error.message)
+      setError(error.message === 'Invalid login credentials' 
+        ? 'Email o contraseña incorrectos.' 
+        : error.message)
+      setLoading(false)
     } else {
-      setSent(true)
+      // El middleware se encarga de redireccionar al admin o dashboard
+      window.location.href = '/admin'
     }
-    setLoading(false)
   }
 
   return (
@@ -41,37 +44,42 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {sent ? (
-          <div className={styles.success}>
-            <div className={styles.successIcon}>✉️</div>
-            <h2>¡Revisá tu email!</h2>
-            <p>Te enviamos un link mágico a <strong>{email}</strong>.<br />Hacé click en él para ingresar.</p>
-            <button className={styles.btnBack} onClick={() => setSent(false)}>
-              Usar otro email
-            </button>
+        <h1 className={styles.title}>Ingresá a tu panel</h1>
+        <p className={styles.subtitle}>Ingresá tus credenciales para administrar tus invitaciones.</p>
+        
+        <form onSubmit={handleSubmit} className={styles.form}>
+          <div className={styles.formGroup}>
+            <label className={styles.label} htmlFor="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              required
+              placeholder="hola@ejemplo.com"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              className={styles.input}
+            />
           </div>
-        ) : (
-          <>
-            <h1 className={styles.title}>Ingresá a tu panel</h1>
-            <p className={styles.subtitle}>Te enviamos un link a tu email para entrar sin contraseña.</p>
-            <form onSubmit={handleSubmit} className={styles.form}>
-              <label className={styles.label} htmlFor="email">Tu email</label>
-              <input
-                id="email"
-                type="email"
-                required
-                placeholder="hola@ejemplo.com"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                className={styles.input}
-              />
-              {error && <p className={styles.error}>{error}</p>}
-              <button type="submit" className={styles.btn} disabled={loading}>
-                {loading ? 'Enviando...' : 'Enviar link ♡'}
-              </button>
-            </form>
-          </>
-        )}
+
+          <div className={styles.formGroup}>
+            <label className={styles.label} htmlFor="password">Contraseña</label>
+            <input
+              id="password"
+              type="password"
+              required
+              placeholder="••••••••"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              className={styles.input}
+            />
+          </div>
+
+          {error && <p className={styles.error}>{error}</p>}
+          
+          <button type="submit" className={styles.btn} disabled={loading}>
+            {loading ? 'Ingresando...' : 'Entrar ♡'}
+          </button>
+        </form>
       </div>
     </div>
   )

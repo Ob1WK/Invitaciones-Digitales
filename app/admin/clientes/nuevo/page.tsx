@@ -13,6 +13,7 @@ export default function NuevoClientePage() {
     event_name: '', event_type: 'both',
     event_date: '', venue: '', max_capacity: '',
     custom_url: '', slug: '',
+    password: '',
   })
 
   function set(k: string, v: string) { setForm(f => ({ ...f, [k]: v })) }
@@ -58,6 +59,12 @@ export default function NuevoClientePage() {
               <input required type="email" className={styles.formInput}
                 value={form.email} onChange={e => set('email', e.target.value)}
                 placeholder="cliente@email.com" />
+            </div>
+            <div className={styles.formGroup}>
+              <label className={styles.formLabel}>Contraseña *</label>
+              <input required type="text" className={styles.formInput}
+                value={form.password} onChange={e => set('password', e.target.value)}
+                placeholder="Ej: boda2025" />
             </div>
             <div className={styles.formGroup}>
               <label className={styles.formLabel}>Nombre completo</label>
@@ -123,7 +130,7 @@ export default function NuevoClientePage() {
         <div className={styles.formActions}>
           <button type="button" className={styles.btnGhost} onClick={() => router.back()}>Cancelar</button>
           <button type="submit" className={styles.btnPrimary} disabled={loading}>
-            {loading ? 'Creando...' : 'Crear cliente y enviar link ♡'}
+            {loading ? 'Creando...' : 'Crear cliente ♡'}
           </button>
         </div>
       </form>

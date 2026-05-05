@@ -5,16 +5,20 @@ import { NextResponse } from 'next/server'
 export async function POST(req: Request) {
   const supabase = createAdminClient()
   const body = await req.json()
-  const { email, full_name, event_name, event_type, event_date, venue, max_capacity, custom_url, slug } = body
-
+  const { email, password, full_name, event_name, event_type, event_date, venue, max_capacity, custom_url, slug } = body
+  
   try {
-    // 1. Invitar al usuario (envía magic link automáticamente)
-    const { data: invited, error: inviteError } = await supabase.auth.admin.inviteUserByEmail(email, {
-      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? ''}/auth/callback`,
+    // 1. Crear el usuario directamente con contraseña y marcarlo como confirmado
+    const { data: created, error: createError } = await supabase.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name }
     })
-    if (inviteError) throw inviteError
+    
+    if (createError) throw createError
 
-    const userId = invited.user.id
+    const userId = created.user.id
 
     // 2. Crear perfil en clients
     const { error: clientError } = await supabase.from('clients').insert({
