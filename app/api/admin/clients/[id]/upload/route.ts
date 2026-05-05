@@ -26,14 +26,19 @@ export async function POST(
 
     // 2. Subir cada archivo al bucket 'invitaciones'
     const uploadPromises = files.map(async (file) => {
-      // El path será: slug/nombre_del_archivo
       const filePath = `${slug}/${file.name}`
+      
+      // Mapeo manual de content-type para asegurar renderizado
+      let contentType = file.type
+      if (file.name.endsWith('.html')) contentType = 'text/html'
+      if (file.name.endsWith('.css')) contentType = 'text/css'
+      if (file.name.endsWith('.js')) contentType = 'application/javascript'
       
       const { error } = await supabase.storage
         .from('invitaciones')
         .upload(filePath, file, {
-          upsert: true, // Si ya existe, lo pisa (para correcciones)
-          contentType: file.type
+          upsert: true,
+          contentType: contentType
         })
         
       if (error) throw error
