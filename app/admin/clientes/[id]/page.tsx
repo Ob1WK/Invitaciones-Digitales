@@ -43,7 +43,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
             </div>
             <div className={styles.infoItem}>
               <span className={styles.infoLabel}>Ruta pública:</span>
-              <a href={`/inv/${event?.slug}`} target="_blank" className={styles.infoValueLink}>
+              <a href={`/inv/${event?.slug}/index.html`} target="_blank" className={styles.infoValueLink}>
                 /inv/{event?.slug} ↗
               </a>
             </div>

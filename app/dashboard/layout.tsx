@@ -29,8 +29,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
           {(!event || event.event_type === 'gift_list' || event.event_type === 'both') && (
             <Link href="/dashboard/regalos" className={styles.navLink}>🎁 Lista de regalos</Link>
           )}
-          {event?.custom_url && (
-            <a href={event.custom_url} target="_blank" rel="noreferrer" className={styles.navLinkExternal}>
+          {event?.slug && (
+            <a href={`/inv/${event.slug}/index.html`} target="_blank" rel="noreferrer" className={styles.navLinkExternal}>
               Ver mi invitación ↗
             </a>
           )}

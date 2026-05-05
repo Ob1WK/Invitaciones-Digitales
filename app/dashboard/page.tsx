@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import styles from './dashboard.module.css'
+import CopyInviteLink from './CopyInviteLink'
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -45,12 +46,9 @@ export default async function DashboardPage() {
               : 'Panel de tu evento'}
           </p>
         </div>
-        {event?.custom_url && (
-          <a href={event.custom_url} target="_blank" rel="noreferrer" className={styles.btnGhost}>
-            Ver mi invitación ↗
-          </a>
-        )}
       </div>
+
+      {event?.slug && <CopyInviteLink slug={event.slug} />}
 
       {/* Stats invitados */}
       {event?.event_type !== 'gift_list' && (
