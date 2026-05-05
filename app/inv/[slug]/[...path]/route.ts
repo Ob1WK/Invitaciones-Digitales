@@ -1,6 +1,5 @@
 // @ts-nocheck
 import { createAdminClient } from '@/lib/supabase/server'
-import { NextResponse } from 'next/server'
 
 // Mapa de extensiones a content-types
 const MIME: Record<string, string> = {
@@ -42,13 +41,14 @@ export async function GET(
     .download(filePath)
 
   if (error || !data) {
-    return new NextResponse('Archivo no encontrado', { status: 404 })
+    return new Response('Archivo no encontrado', { status: 404 })
   }
 
   const contentType = getMime(filePath)
   const buffer = await data.arrayBuffer()
 
-  return new NextResponse(buffer, {
+  return new Response(buffer, {
+    status: 200,
     headers: {
       'Content-Type': contentType,
       'Cache-Control': 'public, max-age=3600',

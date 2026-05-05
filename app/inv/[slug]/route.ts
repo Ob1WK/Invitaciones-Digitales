@@ -1,8 +1,6 @@
 // @ts-nocheck
 import { createAdminClient } from '@/lib/supabase/server'
-import { NextResponse } from 'next/server'
 
-// Sirve el index.html de la invitación desde Supabase Storage
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ slug: string }> }
@@ -15,14 +13,16 @@ export async function GET(
     .download(`${slug}/index.html`)
 
   if (error || !data) {
-    return new NextResponse('Invitación no encontrada', { status: 404 })
+    return new Response('Invitación no encontrada', { status: 404 })
   }
 
-  const html = await data.text()
+  const buffer = await data.arrayBuffer()
 
-  return new NextResponse(html, {
+  return new Response(buffer, {
+    status: 200,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
     },
   })
 }
