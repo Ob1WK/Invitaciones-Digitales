@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Julieta & Ramiro — 07.11.2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=Lato:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #FAF8FF;
+  --lavender: #C8B8E8;
+  --lav-light: #EDE8F7;
+  --lav-deep: #9980C8;
+  --mint: #B8DDD4;
+  --mint-light: #E4F4F0;
+  --blush: #F0C8C8;
+  --blush-light: #FAE8E8;
+  --peach: #F0D4B8;
+  --sage: #A8C8A8;
+  --ink: #3A3550;
+  --muted: #8A80A0;
+  --border: rgba(200,184,232,0.3);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { background:var(--bg); color:var(--ink); font-family:'Lato',sans-serif; font-weight:300; overflow-x:hidden; }
+
+/* WATERCOLOR SVG BACKGROUND BLOBS */
+.wc-blob {
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.25;
+  border-radius: 60% 40% 70% 30% / 50% 60% 40% 50%;
+  filter: blur(40px);
+  animation: blobFloat 12s ease-in-out infinite alternate;
+}
+.wc-blob-1 { width:500px; height:400px; background:var(--lavender); top:-100px; right:-100px; animation-delay:0s; }
+.wc-blob-2 { width:400px; height:500px; background:var(--mint); bottom:-100px; left:-100px; animation-delay:-4s; }
+.wc-blob-3 { width:300px; height:300px; background:var(--blush); top:40%; left:60%; animation-delay:-8s; }
+@keyframes blobFloat {
+  from { border-radius:60% 40% 70% 30%/50% 60% 40% 50%; transform:translate(0,0) scale(1); }
+  to   { border-radius:40% 60% 30% 70%/60% 40% 50% 50%; transform:translate(20px,30px) scale(1.05); }
+}
+.content-wrap { position:relative; z-index:1; }
+
+/* HERO */
+.hero-wc {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 5rem 2rem;
+}
+.hero-wc-tag {
+  display: inline-block;
+  background: var(--lav-light);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 0.4rem 1.25rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--lav-deep);
+  margin-bottom: 2.5rem;
+}
+/* Watercolor circle behind names */
+.hero-wc-circle {
+  position: relative;
+  display: inline-block;
+  margin-bottom: 1.5rem;
+}
+.hero-wc-circle::before {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  width: 340px; height: 340px;
+  background: radial-gradient(ellipse, rgba(200,184,232,0.25) 0%, rgba(184,221,212,0.12) 60%, transparent 80%);
+  border-radius: 50%;
+  animation: circlePulse 4s ease-in-out infinite alternate;
+}
+@keyframes circlePulse {
+  from { transform:translate(-50%,-50%) scale(1); opacity:0.8; }
+  to   { transform:translate(-50%,-50%) scale(1.08); opacity:1; }
+}
+.hero-names-wc {
+  font-family: 'Gilda Display', serif;
+  font-size: clamp(3.5rem, 8vw, 7rem);
+  color: var(--ink);
+  line-height: 1;
+  position: relative;
+}
+.hero-names-wc span { display:block; }
+.hero-amp-wc {
+  font-family: 'Lato', sans-serif;
+  font-style: italic;
+  font-weight: 300;
+  font-size: 1.1rem;
+  color: var(--lavender);
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  display: block;
+  margin: 0.75rem 0;
+}
+.hero-wc-sub {
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--muted);
+  line-height: 1.8;
+  max-width: 420px;
+  margin: 0 auto 2.5rem;
+}
+.hero-wc-pills {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 2.5rem;
+}
+.hero-pill {
+  padding: 0.5rem 1.2rem;
+  border-radius: 100px;
+  font-size: 0.8rem;
+  color: var(--ink);
+  font-weight: 300;
+  border: 1px solid var(--border);
+  background: white;
+}
+.hero-pill.lav { background:var(--lav-light); border-color:rgba(200,184,232,0.5); color:var(--lav-deep); }
+.hero-pill.mint { background:var(--mint-light); border-color:rgba(184,221,212,0.5); color:#5A9080; }
+.hero-cta-wc {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0.9rem 2.5rem;
+  background: var(--lav-deep);
+  color: white;
+  border-radius: 100px;
+  font-family: 'Lato', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: all 0.25s;
+  box-shadow: 0 8px 24px rgba(153,128,200,0.25);
+}
+.hero-cta-wc:hover { background:var(--lav-deep); transform:translateY(-2px); box-shadow:0 12px 32px rgba(153,128,200,0.35); }
+
+/* SECTIONS */
+.section-wc {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 5rem 2rem;
+}
+.section-wc-divider {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+.wc-divider-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--lavender);
+  flex-shrink: 0;
+}
+.wc-divider-line { flex:1; height:1px; background:var(--border); }
+.section-tag-wc {
+  font-size: 0.68rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--lav-deep);
+  opacity: 0.7;
+}
+.section-title-wc {
+  font-family: 'Gilda Display', serif;
+  font-size: 2.3rem;
+  color: var(--ink);
+  margin-bottom: 0.5rem;
+  line-height: 1.2;
+}
+.section-subtitle-wc {
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--muted);
+  margin-bottom: 2rem;
+  line-height: 1.6;
+}
+
+/* COUNTDOWN */
+.cd-wc {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 1rem;
+}
+.cd-wc-item {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 1.75rem 0.75rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.cd-wc-item::before {
+  content: '';
+  position: absolute;
+  top: -20px; left: -20px;
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  opacity: 0.15;
+}
+.cd-wc-item:nth-child(1)::before { background:var(--lavender); }
+.cd-wc-item:nth-child(2)::before { background:var(--mint); }
+.cd-wc-item:nth-child(3)::before { background:var(--blush); }
+.cd-wc-item:nth-child(4)::before { background:var(--peach); }
+.cd-wc-num {
+  font-family: 'Gilda Display', serif;
+  font-size: 3rem;
+  color: var(--lav-deep);
+  display: block;
+  line-height: 1;
+}
+.cd-wc-lbl {
+  font-size: 0.62rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 0.35rem;
+  display: block;
+}
+
+/* VENUE */
+.venue-wc {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.venue-wc-header {
+  background: linear-gradient(135deg, var(--lav-light) 0%, var(--mint-light) 100%);
+  padding: 2rem;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+.venue-wc-icon {
+  width: 56px; height: 56px;
+  background: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.venue-wc-name { font-family:'Gilda Display',serif; font-size:1.5rem; color:var(--ink); }
+.venue-wc-type { font-size:0.75rem; color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; margin-top:2px; }
+.venue-wc-body {
+  padding: 2rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+.vwc-label { font-size:0.62rem; letter-spacing:0.18em; text-transform:uppercase; color:var(--lav-deep); margin-bottom:4px; opacity:0.8; }
+.vwc-value { font-size:0.9rem; color:var(--ink); line-height:1.5; }
+.venue-wc-footer { padding:1rem 2rem; background:var(--lav-light); display:flex; gap:0.75rem; }
+.vwc-btn {
+  padding:0.55rem 1.25rem;
+  border-radius:100px;
+  font-family:'Lato',sans-serif;
+  font-size:0.75rem;
+  font-weight:400;
+  letter-spacing:0.08em;
+  text-decoration:none;
+  cursor:pointer;
+  border:none;
+  transition:all 0.2s;
+}
+.vwc-btn-primary { background:var(--lav-deep); color:white; }
+.vwc-btn-primary:hover { background:var(--ink); }
+.vwc-btn-secondary { background:white; color:var(--lav-deep); border:1px solid var(--border); }
+.vwc-btn-secondary:hover { background:var(--mint-light); }
+
+/* TIMELINE */
+.tl-wc { display:flex; flex-direction:column; gap:0; }
+.tl-wc-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.25rem;
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.tl-wc-item:last-child { border-bottom:none; }
+.tl-wc-badge {
+  flex-shrink: 0;
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+}
+.tl-wc-badge:nth-child(1n) { background:var(--lav-light); }
+.tl-wc-item:nth-child(1) .tl-wc-badge { background:var(--lav-light); }
+.tl-wc-item:nth-child(2) .tl-wc-badge { background:var(--mint-light); }
+.tl-wc-item:nth-child(3) .tl-wc-badge { background:var(--blush-light); }
+.tl-wc-item:nth-child(4) .tl-wc-badge { background:var(--peach); opacity:0.7; }
+.tl-wc-item:nth-child(5) .tl-wc-badge { background:var(--lav-light); }
+.tl-wc-time { font-family:'Gilda Display',serif; font-size:0.9rem; color:var(--lav-deep); }
+.tl-wc-content {}
+.tl-wc-event { font-family:'Gilda Display',serif; font-size:1.1rem; color:var(--ink); margin-bottom:4px; }
+.tl-wc-desc { font-size:0.84rem; color:var(--muted); line-height:1.6; font-style:italic; }
+
+/* DRESS CODE */
+.dc-wc {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 2rem;
+}
+.dc-wc-chip {
+  display: inline-block;
+  background: linear-gradient(135deg, var(--lav-light), var(--mint-light));
+  color: var(--lav-deep);
+  font-size: 0.68rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding: 0.35rem 1rem;
+  border-radius: 100px;
+  border: 1px solid var(--border);
+  margin-bottom: 1rem;
+}
+.dc-wc-title { font-family:'Gilda Display',serif; font-size:1.4rem; color:var(--ink); margin-bottom:0.75rem; }
+.dc-wc-note {
+  font-size:0.88rem;
+  color:var(--muted);
+  line-height:1.8;
+  font-style:italic;
+  background:var(--lav-light);
+  border-radius:12px;
+  padding:1rem 1.25rem;
+  margin:1rem 0;
+  border-left:3px solid var(--lavender);
+}
+.dc-wc-palette {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 1.25rem;
+}
+.dc-wc-sw {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.dc-wc-circle {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.dc-wc-label { font-size:0.6rem; color:var(--muted); letter-spacing:0.05em; }
+
+/* GIFTS */
+.alias-wc {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.5rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.alias-wc-label { font-size:0.62rem; letter-spacing:0.2em; text-transform:uppercase; color:var(--lav-deep); opacity:0.8; margin-bottom:4px; }
+.alias-wc-value { font-family:'Gilda Display',serif; font-size:1.4rem; color:var(--ink); }
+.alias-wc-copy {
+  padding:0.6rem 1.25rem;
+  border-radius:100px;
+  background:transparent;
+  border:1px solid var(--lavender);
+  color:var(--lav-deep);
+  font-family:'Lato',sans-serif;
+  font-size:0.75rem;
+  cursor:pointer;
+  transition:all 0.2s;
+}
+.alias-wc-copy:hover { background:var(--lav-deep); color:white; border-color:var(--lav-deep); }
+
+.gift-wc-toggle {
+  width:100%;
+  padding:1rem 1.5rem;
+  background:white;
+  border:1px solid var(--border);
+  border-radius:12px;
+  font-family:'Lato',sans-serif;
+  font-size:0.85rem;
+  color:var(--ink);
+  cursor:pointer;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  transition:all 0.2s;
+  margin-bottom:0.5rem;
+}
+.gift-wc-toggle:hover { border-color:var(--lavender); color:var(--lav-deep); }
+.gift-wc-list { display:none; flex-direction:column; gap:0.5rem; }
+.gift-wc-list.open { display:flex; }
+.gl-wc-item {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:1rem 1.25rem;
+  background:white;
+  border:1px solid var(--border);
+  border-radius:12px;
+  transition:opacity 0.2s;
+}
+.gl-wc-item.gifted { opacity:0.4; background:var(--bg); }
+.gl-wc-name { font-size:0.92rem; color:var(--ink); }
+.gl-wc-item.gifted .gl-wc-name { text-decoration:line-through; color:var(--muted); }
+.gl-wc-price { font-size:0.75rem; color:var(--muted); margin-top:2px; }
+.gl-wc-tag {
+  font-size:0.65rem;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  padding:4px 12px;
+  border-radius:100px;
+  white-space:nowrap;
+}
+.gl-wc-tag.avail { background:var(--lav-light); color:var(--lav-deep); border:1px solid var(--border); }
+.gl-wc-tag.done { background:var(--bg); color:var(--muted); border:1px solid var(--border); }
+
+/* RSVP */
+.rsvp-wc {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 2.5rem;
+}
+.rsvp-wc-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.rsvp-wc-icon {
+  width: 52px; height: 52px;
+  background: linear-gradient(135deg, var(--lav-light), var(--mint-light));
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.rsvp-wc-htitle { font-family:'Gilda Display',serif; font-size:1.1rem; color:var(--ink); }
+.rsvp-wc-hsub { font-size:0.8rem; color:var(--muted); font-style:italic; margin-top:2px; }
+.rsvp-wc-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; }
+.rsvp-wc-full { grid-column:1/-1; }
+.rwc-label { display:block; font-size:0.62rem; letter-spacing:0.18em; text-transform:uppercase; color:var(--lav-deep); margin-bottom:0.45rem; opacity:0.8; }
+.rwc-input {
+  width:100%;
+  padding:0.8rem 1rem;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:'Lato',sans-serif;
+  font-size:0.9rem;
+  font-weight:300;
+  outline:none;
+  transition:border-color 0.2s, box-shadow 0.2s;
+}
+.rwc-input::placeholder { color:rgba(138,128,160,0.5); }
+.rwc-input:focus { border-color:var(--lavender); box-shadow:0 0 0 3px rgba(200,184,232,0.15); }
+.rwc-select {
+  width:100%;
+  padding:0.8rem 1rem;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:'Lato',sans-serif;
+  font-size:0.9rem;
+  outline:none;
+  appearance:none;
+  cursor:pointer;
+  transition:border-color 0.2s;
+}
+.rwc-select:focus { border-color:var(--lavender); }
+.rsvp-wc-submit {
+  width:100%;
+  padding:1rem;
+  background: linear-gradient(135deg, var(--lav-deep) 0%, #7A60A8 100%);
+  color:white;
+  border:none;
+  border-radius:12px;
+  font-family:'Lato',sans-serif;
+  font-size:0.82rem;
+  font-weight:400;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  cursor:pointer;
+  transition:all 0.25s;
+  box-shadow:0 6px 20px rgba(153,128,200,0.25);
+}
+.rsvp-wc-submit:hover { transform:translateY(-1px); box-shadow:0 10px 28px rgba(153,128,200,0.35); }
+.rsvp-wc-deadline { font-size:0.75rem; color:var(--muted); font-style:italic; text-align:center; margin-top:0.75rem; }
+.rsvp-wc-success { display:none; text-align:center; padding:2.5rem; }
+.rwc-ok-icon { font-size:3rem; margin-bottom:1rem; display:block; }
+.rwc-ok-title { font-family:'Gilda Display',serif; font-size:1.8rem; color:var(--ink); margin-bottom:0.5rem; }
+.rwc-ok-sub { font-style:italic; font-size:0.9rem; color:var(--muted); }
+
+/* FOOTER */
+.footer-wc {
+  background: linear-gradient(135deg, var(--lav-light) 0%, var(--mint-light) 100%);
+  border-top: 1px solid var(--border);
+  padding: 4rem 2rem;
+  text-align: center;
+}
+.footer-wc-names { font-family:'Gilda Display',serif; font-size:2.5rem; color:var(--ink); margin-bottom:0.5rem; }
+.footer-wc-info { font-size:0.75rem; letter-spacing:0.2em; text-transform:uppercase; color:var(--muted); }
+.footer-wc-verse { font-style:italic; font-size:0.9rem; color:var(--lav-deep); margin-top:1.5rem; line-height:1.7; opacity:0.9; }
+
+/* ANIMATIONS */
+.wc-appear {
+  opacity:0;
+  transform:translateY(30px);
+  transition:opacity 1s cubic-bezier(0.16,1,0.3,1), transform 1s cubic-bezier(0.16,1,0.3,1);
+}
+.wc-appear.show { opacity:1; transform:translateY(0); }
+.wc-float {
+  opacity:0;
+  transform:translateY(20px) scale(0.96);
+  transition:opacity 0.9s ease, transform 0.9s cubic-bezier(0.34,1.3,0.64,1);
+}
+.wc-float.show { opacity:1; transform:translateY(0) scale(1); }
+.d1{transition-delay:0.1s} .d2{transition-delay:0.2s} .d3{transition-delay:0.3s} .d4{transition-delay:0.4s}
+
+/* Hero entrance */
+.hero-wc-tag   { animation:floatUp 1s ease 0.2s both; }
+.hero-wc-circle { animation:floatUp 1.5s cubic-bezier(0.16,1,0.3,1) 0.4s both; }
+.hero-wc-sub   { animation:floatUp 1.2s ease 1s both; }
+.hero-wc-pills { animation:floatUp 1s ease 1.2s both; }
+.hero-cta-wc   { animation:floatUp 1s ease 1.4s both; }
+
+@keyframes floatUp { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:translateY(0)} }
+
+/* CD items */
+.cd-wc-item { opacity:0; transform:translateY(24px) scale(0.92); transition:opacity 0.7s ease, transform 0.7s cubic-bezier(0.34,1.4,0.64,1); }
+.cd-wc-item.show { opacity:1; transform:translateY(0) scale(1); }
+
+/* TL items */
+.tl-wc-item { opacity:0; transform:translateX(-20px); transition:opacity 0.7s ease, transform 0.7s ease; }
+.tl-wc-item.show { opacity:1; transform:translateX(0); }
+
+/* DC swatches */
+.dc-wc-sw { opacity:0; transform:scale(0.5) rotate(-15deg); transition:opacity 0.5s ease, transform 0.5s cubic-bezier(0.34,1.8,0.64,1); }
+.dc-wc-sw.show { opacity:1; transform:scale(1) rotate(0); }
+
+@media(max-width:540px){
+  .cd-wc{grid-template-columns:repeat(2,1fr);}
+  .rsvp-wc-grid{grid-template-columns:1fr;}
+  .venue-wc-body{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- Background blobs -->
+<div class="wc-blob wc-blob-1"></div>
+<div class="wc-blob wc-blob-2"></div>
+<div class="wc-blob wc-blob-3"></div>
+
+<div class="content-wrap">
+
+<!-- HERO -->
+<div class="hero-wc">
+  <p class="hero-wc-tag">✦ Nos casamos ✦</p>
+  <div class="hero-wc-circle">
+    <h1 class="hero-names-wc">
+      <span>Julieta</span>
+      <span class="hero-amp-wc">— y —</span>
+      <span>Ramiro</span>
+    </h1>
+  </div>
+  <p class="hero-wc-sub">Queremos celebrar este momento único rodeados de las personas que más queremos. Guardá la fecha y unite a nuestra historia.</p>
+  <div class="hero-wc-pills">
+    <span class="hero-pill lav">🌸 7 de noviembre, 2026</span>
+    <span class="hero-pill mint">📍 Estudio Azul, San Isidro</span>
+    <span class="hero-pill">🕐 16:30 horas</span>
+  </div>
+  <a href="#rsvp" class="hero-cta-wc">Confirmar asistencia</a>
+</div>
+
+<!-- COUNTDOWN -->
+<section class="section-wc">
+  <div class="section-wc-divider wc-appear">
+    <div class="wc-divider-dot"></div>
+    <div class="wc-divider-line"></div>
+    <span class="section-tag-wc">Cuenta regresiva</span>
+    <div class="wc-divider-line"></div>
+    <div class="wc-divider-dot"></div>
+  </div>
+  <h2 class="section-title-wc wc-appear d1">Faltan...</h2>
+  <p class="section-subtitle-wc wc-appear d2">El tiempo vuela cuando la felicidad se acerca.</p>
+  <div class="cd-wc">
+    <div class="cd-wc-item"><span class="cd-wc-num" id="wc-d">--</span><span class="cd-wc-lbl">días</span></div>
+    <div class="cd-wc-item"><span class="cd-wc-num" id="wc-h">--</span><span class="cd-wc-lbl">horas</span></div>
+    <div class="cd-wc-item"><span class="cd-wc-num" id="wc-m">--</span><span class="cd-wc-lbl">minutos</span></div>
+    <div class="cd-wc-item"><span class="cd-wc-num" id="wc-s">--</span><span class="cd-wc-lbl">segundos</span></div>
+  </div>
+</section>
+
+<!-- LUGAR -->
+<section class="section-wc" id="lugar">
+  <div class="section-wc-divider wc-appear">
+    <div class="wc-divider-dot"></div>
+    <div class="wc-divider-line"></div>
+    <span class="section-tag-wc">El lugar</span>
+    <div class="wc-divider-line"></div>
+    <div class="wc-divider-dot"></div>
+  </div>
+  <h2 class="section-title-wc wc-appear d1">Donde nos encontramos</h2>
+  <p class="section-subtitle-wc wc-appear d2">Un lugar especial para un día especial.</p>
+  <div class="venue-wc wc-float d3">
+    <div class="venue-wc-header">
+      <div class="venue-wc-icon">🌸</div>
+      <div>
+        <p class="venue-wc-name">Estudio Azul</p>
+        <p class="venue-wc-type">Salón & jardín de eventos</p>
+      </div>
+    </div>
+    <div class="venue-wc-body">
+      <div><p class="vwc-label">Dirección</p><p class="vwc-value">Av. del Libertador 2850<br>San Isidro, Buenos Aires</p></div>
+      <div><p class="vwc-label">Fecha & hora</p><p class="vwc-value">Sábado 7 nov, 2026<br>16:30 horas</p></div>
+      <div><p class="vwc-label">Estacionamiento</p><p class="vwc-value">Playa cubierta gratuita en el predio.</p></div>
+      <div><p class="vwc-label">Shuttle</p><p class="vwc-value">Desde estación San Isidro a las 16:00 hs.</p></div>
+    </div>
+    <div class="venue-wc-footer">
+      <a href="https://maps.google.com" target="_blank" class="vwc-btn vwc-btn-primary">📍 Google Maps</a>
+      <a href="https://waze.com" target="_blank" class="vwc-btn vwc-btn-secondary">🚗 Waze</a>
+    </div>
+  </div>
+</section>
+
+<!-- ITINERARIO -->
+<section class="section-wc" id="itinerario">
+  <div class="section-wc-divider wc-appear">
+    <div class="wc-divider-dot"></div>
+    <div class="wc-divider-line"></div>
+    <span class="section-tag-wc">El programa</span>
+    <div class="wc-divider-line"></div>
+    <div class="wc-divider-dot"></div>
+  </div>
+  <h2 class="section-title-wc wc-appear d1">Cómo va a ser el día</h2>
+  <p class="section-subtitle-wc wc-appear d2">Cada momento, pensado con amor.</p>
+  <div class="tl-wc" id="tl-wc">
+    <div class="tl-wc-item">
+      <div class="tl-wc-badge"><span class="tl-wc-time">16:30</span></div>
+      <div class="tl-wc-content"><p class="tl-wc-event">Recepción & bienvenida</p><p class="tl-wc-desc">Cóctel de apertura con flores y música suave en el jardín.</p></div>
+    </div>
+    <div class="tl-wc-item">
+      <div class="tl-wc-badge"><span class="tl-wc-time">17:30</span></div>
+      <div class="tl-wc-content"><p class="tl-wc-event">Ceremonia</p><p class="tl-wc-desc">El momento que tanto esperamos: nuestra unión ante todos los que amamos.</p></div>
+    </div>
+    <div class="tl-wc-item">
+      <div class="tl-wc-badge"><span class="tl-wc-time">19:00</span></div>
+      <div class="tl-wc-content"><p class="tl-wc-event">Brindis & fotos</p><p class="tl-wc-desc">Espumante de honor y sesión fotográfica con todos los presentes.</p></div>
+    </div>
+    <div class="tl-wc-item">
+      <div class="tl-wc-badge"><span class="tl-wc-time">20:30</span></div>
+      <div class="tl-wc-content"><p class="tl-wc-event">Cena</p><p class="tl-wc-desc">Menú de autor. Opciones veganas y sin gluten disponibles.</p></div>
+    </div>
+    <div class="tl-wc-item">
+      <div class="tl-wc-badge"><span class="tl-wc-time">23:00</span></div>
+      <div class="tl-wc-content"><p class="tl-wc-event">¡Fiesta!</p><p class="tl-wc-desc">Música en vivo, pista de baile y sorpresas. ¡El mejor momento del año!</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- DRESS CODE -->
+<section class="section-wc">
+  <div class="section-wc-divider wc-appear">
+    <div class="wc-divider-dot"></div>
+    <div class="wc-divider-line"></div>
+    <span class="section-tag-wc">Vestimenta</span>
+    <div class="wc-divider-line"></div>
+    <div class="wc-divider-dot"></div>
+  </div>
+  <h2 class="section-title-wc wc-appear d1">Dress code</h2>
+  <div class="dc-wc wc-float d2">
+    <p class="dc-wc-chip">🌸 Floral & pastel</p>
+    <p class="dc-wc-title">Primaveral & romántico</p>
+    <div class="dc-wc-note">Inspirate en los colores de la naturaleza en flor. Estampas florales, telas livianas, tonos suaves y pasteles son perfectos. Por favor evitar el blanco y los negros profundos.</div>
+    <div class="dc-wc-palette" id="dc-wc-pal">
+      <div class="dc-wc-sw"><div class="dc-wc-circle" style="background:#C8B8E8;"></div><span class="dc-wc-label">Lavanda</span></div>
+      <div class="dc-wc-sw"><div class="dc-wc-circle" style="background:#B8DDD4;"></div><span class="dc-wc-label">Mint</span></div>
+      <div class="dc-wc-sw"><div class="dc-wc-circle" style="background:#F0C8C8;"></div><span class="dc-wc-label">Blush</span></div>
+      <div class="dc-wc-sw"><div class="dc-wc-circle" style="background:#F0D4B8;"></div><span class="dc-wc-label">Durazno</span></div>
+      <div class="dc-wc-sw"><div class="dc-wc-circle" style="background:#A8C8A8;"></div><span class="dc-wc-label">Salvia</span></div>
+      <div class="dc-wc-sw"><div class="dc-wc-circle" style="background:#E8DDD0;"></div><span class="dc-wc-label">Crema</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- REGALOS -->
+<section class="section-wc" id="regalos">
+  <div class="section-wc-divider wc-appear">
+    <div class="wc-divider-dot"></div>
+    <div class="wc-divider-line"></div>
+    <span class="section-tag-wc">Mesa de regalos</span>
+    <div class="wc-divider-line"></div>
+    <div class="wc-divider-dot"></div>
+  </div>
+  <h2 class="section-title-wc wc-appear d1">Nuestros deseos</h2>
+  <p class="section-subtitle-wc wc-appear d2">Tu presencia es el mejor regalo. Pero si querés sorprendernos, acá van algunas ideas.</p>
+  <div class="alias-wc wc-appear d3">
+    <div><p class="alias-wc-label">Alias para transferencia</p><p class="alias-wc-value" id="alias-w6">julieta.ramiro.boda</p></div>
+    <button class="alias-wc-copy" onclick="copyW6()">Copiar alias</button>
+  </div>
+  <button class="gift-wc-toggle" onclick="toggleW6(this)">
+    <span>🎁 Ver lista de regalos</span><span id="w6-arrow">↓</span>
+  </button>
+  <div class="gift-wc-list" id="gift-list-w6"></div>
+</section>
+
+<!-- RSVP -->
+<section class="section-wc" id="rsvp">
+  <div class="section-wc-divider wc-appear">
+    <div class="wc-divider-dot"></div>
+    <div class="wc-divider-line"></div>
+    <span class="section-tag-wc">Confirmación</span>
+    <div class="wc-divider-line"></div>
+    <div class="wc-divider-dot"></div>
+  </div>
+  <h2 class="section-title-wc wc-appear d1">¿Venís?</h2>
+  <div class="rsvp-wc wc-float d2" id="rsvp6">
+    <div class="rsvp-wc-header">
+      <div class="rsvp-wc-icon">💌</div>
+      <div>
+        <p class="rsvp-wc-htitle">Confirmá tu asistencia</p>
+        <p class="rsvp-wc-hsub">Necesitamos saberlo antes del 1° de agosto de 2026</p>
+      </div>
+    </div>
+    <div class="rsvp-wc-grid">
+      <div><label class="rwc-label">Nombre completo *</label><input type="text" class="rwc-input" id="r6-name" placeholder="Tu nombre y apellido"></div>
+      <div><label class="rwc-label">Email</label><input type="email" class="rwc-input" id="r6-email" placeholder="tu@email.com"></div>
+      <div><label class="rwc-label">¿Asistís? *</label><select class="rwc-select" id="r6-attend"><option value="">Seleccioná</option><option value="si">🎉 ¡Sí, ahí voy!</option><option value="no">No voy a poder asistir</option><option value="quiza">Todavía no lo sé</option></select></div>
+      <div><label class="rwc-label">Personas</label><select class="rwc-select" id="r6-guests"><option value="1">Solo yo</option><option value="2">2 personas</option><option value="3">3 personas</option><option value="4">4 personas</option></select></div>
+      <div class="rsvp-wc-full"><label class="rwc-label">Restricciones alimentarias</label><input type="text" class="rwc-input" id="r6-diet" placeholder="Celíaco, vegano, alergias..."></div>
+      <div class="rsvp-wc-full"><label class="rwc-label">Mensaje para los novios 💌</label><textarea class="rwc-input" id="r6-msg" rows="3" placeholder="Tus buenos deseos..."></textarea></div>
+      <div class="rsvp-wc-full"><button class="rsvp-wc-submit" onclick="submitW6()">Confirmar asistencia ✦</button><p class="rsvp-wc-deadline">Fecha límite: 1 de agosto de 2026</p></div>
+    </div>
+    <div class="rsvp-wc-success" id="r6-ok">
+      <span class="rwc-ok-icon">🌸</span>
+      <p class="rwc-ok-title">¡Gracias!</p>
+      <p class="rwc-ok-sub">Tu confirmación llegó con amor. Nos vemos el 7 de noviembre.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="footer-wc">
+  <p class="footer-wc-names">Julieta & Ramiro</p>
+  <p class="footer-wc-info">07 · 11 · 2026 · Estudio Azul · San Isidro</p>
+  <p class="footer-wc-verse">"El amor nunca deja de ser." — 1 Corintios 13:8</p>
+</footer>
+
+</div><!-- end content-wrap -->
+
+<script>
+const wd6 = new Date('2026-11-07T17:30:00');
+function cd6(){
+  const d = wd6-new Date();
+  if(d<=0) return;
+  document.getElementById('wc-d').textContent=Math.floor(d/86400000);
+  document.getElementById('wc-h').textContent=String(Math.floor((d%86400000)/3600000)).padStart(2,'0');
+  document.getElementById('wc-m').textContent=String(Math.floor((d%3600000)/60000)).padStart(2,'0');
+  document.getElementById('wc-s').textContent=String(Math.floor((d%60000)/1000)).padStart(2,'0');
+}
+setInterval(cd6,1000); cd6();
+
+const giftW6=[
+  {id:1,name:'Juego de sábanas queen premium',price:'$45.000',gifted:false},
+  {id:2,name:'Difusor aromático + aceites',price:'$28.000',gifted:true},
+  {id:3,name:'Set de tazas artesanales',price:'$35.000',gifted:false},
+  {id:4,name:'Cafetera Nespresso + cápsulas',price:'$120.000',gifted:false},
+  {id:5,name:'Cena para dos en restaurante',price:'$85.000',gifted:false},
+  {id:6,name:'Planta + maceta decorativa',price:'$30.000',gifted:true},
+  {id:7,name:'Sesión de fotos profesional',price:'$95.000',gifted:false},
+  {id:8,name:'Voucher spa para dos',price:'$80.000',gifted:false},
+];
+
+function renderW6(){
+  const c=document.getElementById('gift-list-w6');
+  c.innerHTML='';
+  giftW6.forEach(item=>{
+    const d=document.createElement('div');
+    d.className=`gl-wc-item${item.gifted?' gifted':''}`;
+    d.innerHTML=`<div><div class="gl-wc-name">${item.name}</div><div class="gl-wc-price">${item.price}</div></div><span class="gl-wc-tag ${item.gifted?'done':'avail'}">${item.gifted?'✓ Regalado':'Disponible'}</span>`;
+    c.appendChild(d);
+  });
+}
+function toggleW6(btn){
+  const l=document.getElementById('gift-list-w6');
+  const o=l.classList.toggle('open');
+  document.getElementById('w6-arrow').textContent=o?'↑':'↓';
+  if(o) renderW6();
+}
+function copyW6(){
+  navigator.clipboard.writeText(document.getElementById('alias-w6').textContent).then(()=>{
+    const b=document.querySelector('.alias-wc-copy');
+    b.textContent='¡Copiado!'; setTimeout(()=>b.textContent='Copiar alias',2000);
+  });
+}
+function submitW6(){
+  const n=document.getElementById('r6-name').value.trim();
+  const a=document.getElementById('r6-attend').value;
+  if(!n||!a){alert('Completá tu nombre y confirmación.');return;}
+  document.getElementById('rsvp6').querySelectorAll('input,select,textarea,button,p').forEach(el=>el.style.display='none');
+  document.getElementById('r6-ok').style.display='block';
+}
+
+// SCROLL ANIMATIONS
+const io6=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('show'); });
+},{threshold:0.12,rootMargin:'0px 0px -30px 0px'});
+document.querySelectorAll('.wc-appear,.wc-float').forEach(el=>io6.observe(el));
+
+// CD stagger
+const cdObs6=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.querySelectorAll('.cd-wc-item').forEach((c,i)=>setTimeout(()=>c.classList.add('show'),i*110));
+      cdObs6.unobserve(e.target);
+    }
+  });
+},{threshold:0.2});
+const cdWC=document.querySelector('.cd-wc');
+if(cdWC) cdObs6.observe(cdWC);
+
+// TL stagger
+const tlObs6=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.querySelectorAll('.tl-wc-item').forEach((t,i)=>setTimeout(()=>t.classList.add('show'),i*120));
+      tlObs6.unobserve(e.target);
+    }
+  });
+},{threshold:0.1});
+const tlWC=document.getElementById('tl-wc');
+if(tlWC) tlObs6.observe(tlWC);
+
+// Swatches
+const swObs6=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.querySelectorAll('.dc-wc-sw').forEach((s,i)=>setTimeout(()=>s.classList.add('show'),i*80));
+      swObs6.unobserve(e.target);
+    }
+  });
+},{threshold:0.2});
+const dcWC=document.getElementById('dc-wc-pal');
+if(dcWC) swObs6.observe(dcWC);
+</script>
+</body>
+</html>

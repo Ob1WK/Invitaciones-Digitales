@@ -23,6 +23,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {event && <p className={styles.eventName}>{event.event_name}</p>}
         <nav className={styles.sidebarNav}>
           <Link href="/dashboard" className={styles.navLink}>🏠 Mi panel</Link>
+          <Link href="/dashboard/plantilla" className={styles.navLink}>🎨 Mi plantilla</Link>
           {(!event || event.event_type === 'invitation' || event.event_type === 'both') && (
             <Link href="/dashboard/invitados" className={styles.navLink}>👥 Invitados</Link>
           )}

@@ -23,7 +23,12 @@ CREATE TABLE IF NOT EXISTS events (
   event_type    TEXT NOT NULL DEFAULT 'both'
                 CHECK (event_type IN ('invitation','gift_list','both')),
   max_capacity  INTEGER,
-  custom_url    TEXT,
+  custom_url        TEXT,
+  template_id       TEXT,
+  primary_color     TEXT,
+  secondary_color   TEXT,
+  template_status   TEXT DEFAULT NULL
+                    CHECK (template_status IN ('pending', 'ready')),
   is_active     BOOLEAN DEFAULT true,
   created_at    TIMESTAMPTZ DEFAULT now()
 );

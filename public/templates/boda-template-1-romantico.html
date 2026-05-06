@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Valentina & Mateo — 07.11.2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #FAF6F0;
+    --blush: #E8C4B0;
+    --rose: #C4856A;
+    --dusty: #9B7B72;
+    --brown: #5C3D2E;
+    --text: #3A2218;
+    --muted: #8A6B5E;
+    --border: rgba(196,133,106,0.25);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--cream);
+    color: var(--text);
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+  }
+
+  /* Decorative SVG border top */
+  .page-top {
+    background: var(--brown);
+    height: 6px;
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 4rem 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 20%, rgba(232,196,176,0.35) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 50% at 80% 80%, rgba(196,133,106,0.2) 0%, transparent 60%);
+  }
+  .floral-top {
+    font-size: 3rem;
+    opacity: 0.55;
+    margin-bottom: 1.5rem;
+    letter-spacing: 0.3em;
+    color: var(--rose);
+  }
+  .hero-pretitle {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.15rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    margin-bottom: 0.75rem;
+  }
+  .hero-names {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(3.5rem, 8vw, 6rem);
+    font-weight: 300;
+    color: var(--brown);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+  .hero-names em {
+    font-style: italic;
+    color: var(--rose);
+  }
+  .hero-ampersand {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    color: var(--blush);
+    display: block;
+    line-height: 1.2;
+  }
+  .divider-line {
+    width: 120px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--rose), transparent);
+    margin: 2rem auto;
+  }
+  .hero-date {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem;
+    color: var(--dusty);
+    letter-spacing: 0.25em;
+    font-weight: 400;
+  }
+  .hero-location {
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .scroll-hint {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    opacity: 0.5;
+    animation: bounce 2s infinite;
+  }
+  .scroll-hint span { font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+  .scroll-hint::after { content: '↓'; color: var(--rose); font-size: 1.2rem; }
+  @keyframes bounce { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(6px)} }
+
+  /* SECTIONS */
+  section {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 4rem 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--rose);
+    margin-bottom: 0.75rem;
+  }
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.2rem;
+    font-weight: 300;
+    color: var(--brown);
+    margin-bottom: 1.5rem;
+    font-style: italic;
+  }
+
+  /* COUNTDOWN */
+  .countdown-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+  .countdown-item {
+    text-align: center;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem 0.5rem;
+  }
+  .countdown-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.8rem;
+    font-weight: 300;
+    color: var(--rose);
+    line-height: 1;
+    display: block;
+  }
+  .countdown-lbl {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 0.35rem;
+    display: block;
+  }
+
+  /* LUGAR */
+  .venue-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .venue-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.6rem;
+    color: var(--brown);
+    font-style: italic;
+  }
+  .venue-address {
+    font-size: 0.9rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .map-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 0.5rem;
+    padding: 0.65rem 1.25rem;
+    background: var(--brown);
+    color: var(--cream);
+    border: none;
+    border-radius: 4px;
+    font-family: 'Jost', sans-serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.2s;
+  }
+  .map-btn:hover { background: var(--rose); }
+
+  /* ITINERARIO */
+  .timeline {
+    position: relative;
+    padding-left: 2rem;
+    margin-top: 1rem;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: linear-gradient(180deg, var(--rose), transparent);
+  }
+  .timeline-item {
+    position: relative;
+    margin-bottom: 2rem;
+  }
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -1.75rem;
+    top: 5px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--rose);
+    border: 2px solid var(--cream);
+    outline: 1px solid var(--rose);
+  }
+  .timeline-time {
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--rose);
+    margin-bottom: 0.25rem;
+  }
+  .timeline-event {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.2rem;
+    color: var(--brown);
+  }
+  .timeline-desc {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 0.2rem;
+    line-height: 1.5;
+  }
+
+  /* DRESS CODE */
+  .dresscode-block {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+  }
+  .dresscode-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem;
+    color: var(--brown);
+    font-style: italic;
+    margin-bottom: 1rem;
+  }
+  .dresscode-palette {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+  .color-swatch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .swatch-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.08);
+  }
+  .swatch-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+  .dresscode-note {
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.6;
+    border-top: 1px solid var(--border);
+    padding-top: 1rem;
+    margin-top: 0.5rem;
+  }
+
+  /* REGALOS */
+  .gift-alias-box {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .gift-alias-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.35rem;
+  }
+  .gift-alias-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem;
+    color: var(--brown);
+    font-style: italic;
+  }
+  .copy-btn {
+    padding: 0.55rem 1rem;
+    background: transparent;
+    border: 1px solid var(--rose);
+    border-radius: 4px;
+    color: var(--rose);
+    font-family: 'Jost', sans-serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .copy-btn:hover { background: var(--rose); color: white; }
+
+  .gift-toggle-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.75rem 1.25rem;
+    font-family: 'Jost', sans-serif;
+    font-size: 0.82rem;
+    color: var(--brown);
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+    margin-bottom: 1rem;
+  }
+  .gift-toggle-btn:hover { border-color: var(--rose); color: var(--rose); }
+
+  .gift-list {
+    display: none;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .gift-list.open { display: flex; }
+
+  .gift-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.85rem 1.25rem;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    transition: opacity 0.2s;
+  }
+  .gift-item.gifted {
+    opacity: 0.45;
+    background: #f5f0ea;
+  }
+  .gift-item-left {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .gift-item-name {
+    font-size: 0.92rem;
+    color: var(--text);
+  }
+  .gift-item.gifted .gift-item-name {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+  .gift-item-price {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .gift-status {
+    font-size: 0.7rem;
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .gift-status.available {
+    background: rgba(196,133,106,0.12);
+    color: var(--rose);
+    border: 1px solid rgba(196,133,106,0.3);
+  }
+  .gift-status.gifted-badge {
+    background: #eee;
+    color: #999;
+  }
+
+  /* RSVP */
+  .rsvp-form {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2.5rem;
+  }
+  .form-group {
+    margin-bottom: 1.5rem;
+  }
+  .form-label {
+    display: block;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+  .form-input {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--cream);
+    color: var(--text);
+    font-family: 'Jost', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 300;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--rose); }
+  .form-select {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--cream);
+    color: var(--text);
+    font-family: 'Jost', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 300;
+    outline: none;
+    appearance: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .form-select:focus { border-color: var(--rose); }
+  .rsvp-submit {
+    width: 100%;
+    padding: 1rem;
+    background: var(--brown);
+    color: var(--cream);
+    border: none;
+    border-radius: 6px;
+    font-family: 'Jost', sans-serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    margin-top: 0.5rem;
+    transition: background 0.2s;
+  }
+  .rsvp-submit:hover { background: var(--rose); }
+  .rsvp-deadline {
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 1rem;
+  }
+  .success-msg {
+    display: none;
+    text-align: center;
+    padding: 2rem;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem;
+    color: var(--brown);
+    font-style: italic;
+  }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 3rem 2rem;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--muted);
+    font-size: 1rem;
+  }
+  .page-bottom { background: var(--brown); height: 6px; }
+
+  @media (max-width: 480px) {
+    .countdown-grid { grid-template-columns: repeat(2, 1fr); }
+    .hero-names { font-size: 3rem; }
+  }
+
+  /* ── SCROLL ANIMATIONS ── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.85s cubic-bezier(0.16,1,0.3,1), transform 0.85s cubic-bezier(0.16,1,0.3,1);
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+
+  /* Hero entrance */
+  .hero-pretitle  { animation: fadeSlideDown 1.2s cubic-bezier(0.16,1,0.3,1) 0.3s both; }
+  .hero-names     { animation: fadeSlideUp   1.4s cubic-bezier(0.16,1,0.3,1) 0.5s both; }
+  .divider-line   { animation: expandWidth   1.2s ease 1s both; }
+  .hero-date      { animation: fadeSlideUp   1.2s cubic-bezier(0.16,1,0.3,1) 1.1s both; }
+  .hero-location  { animation: fadeSlideUp   1.2s cubic-bezier(0.16,1,0.3,1) 1.3s both; }
+  .floral-top     { animation: fadeSlideDown 1s ease 0.1s both; }
+  .scroll-hint    { animation: bounce 2s infinite, fadeIn 1s ease 2s both; }
+
+  @keyframes fadeSlideDown {
+    from { opacity: 0; transform: translateY(-24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(28px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes expandWidth {
+    from { width: 0; opacity: 0; }
+    to   { width: 120px; opacity: 1; }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 0.5; }
+  }
+
+  /* Timeline items stagger */
+  .timeline-item {
+    opacity: 0;
+    transform: translateX(-20px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .timeline-item.visible {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  /* Countdown bounce-in */
+  .countdown-item {
+    opacity: 0;
+    transform: scale(0.85) translateY(20px);
+    transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .countdown-item.visible {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+
+  /* Swatch pop-in */
+  .color-swatch {
+    opacity: 0;
+    transform: scale(0.6);
+    transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .color-swatch.visible {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* Petals */
+  .petal {
+    position: fixed;
+    pointer-events: none;
+    font-size: 1.2rem;
+    opacity: 0;
+    z-index: 0;
+    animation: petalFall linear infinite;
+  }
+  @keyframes petalFall {
+    0%   { transform: translateY(-60px) rotate(0deg); opacity: 0; }
+    10%  { opacity: 0.6; }
+    90%  { opacity: 0.4; }
+    100% { transform: translateY(110vh) rotate(540deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-top"></div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="floral-top">✦ ✦ ✦</div>
+  <p class="hero-pretitle">con amor, te invitamos a nuestra boda</p>
+  <h1 class="hero-names">
+    <em>Valentina</em>
+    <span class="hero-ampersand">&</span>
+    <em>Mateo</em>
+  </h1>
+  <div class="divider-line"></div>
+  <p class="hero-date">07 · 11 · 2026</p>
+  <p class="hero-location">Salón Los Robles · Palermo, Buenos Aires</p>
+  <div class="scroll-hint"><span>explorar</span></div>
+</div>
+
+<!-- COUNTDOWN -->
+<section>
+  <p class="section-label reveal">faltan</p>
+  <h2 class="section-title reveal reveal-delay-1">La cuenta regresiva</h2>
+  <div class="countdown-grid">
+    <div class="countdown-item"><span class="countdown-num" id="cd-dias">--</span><span class="countdown-lbl">días</span></div>
+    <div class="countdown-item"><span class="countdown-num" id="cd-horas">--</span><span class="countdown-lbl">horas</span></div>
+    <div class="countdown-item"><span class="countdown-num" id="cd-min">--</span><span class="countdown-lbl">minutos</span></div>
+    <div class="countdown-item"><span class="countdown-num" id="cd-seg">--</span><span class="countdown-lbl">segundos</span></div>
+  </div>
+</section>
+
+<!-- LUGAR -->
+<section>
+  <p class="section-label reveal">el lugar</p>
+  <h2 class="section-title reveal reveal-delay-1">Donde nos encontramos</h2>
+  <div class="venue-card reveal reveal-delay-2">
+    <p class="venue-name">Salón Los Robles</p>
+    <p class="venue-address">
+      Av. Libertador 4820, Palermo<br>
+      Ciudad Autónoma de Buenos Aires<br>
+      CP 1426
+    </p>
+    <a href="https://maps.google.com" target="_blank" class="map-btn">📍 Ver en el mapa</a>
+  </div>
+</section>
+
+<!-- ITINERARIO -->
+<section>
+  <p class="section-label reveal">el programa</p>
+  <h2 class="section-title reveal reveal-delay-1">Itinerario del día</h2>
+  <div class="timeline">
+    <div class="timeline-item">
+      <p class="timeline-time">16:30 hs</p>
+      <p class="timeline-event">Recepción de invitados</p>
+      <p class="timeline-desc">Los esperamos con un cóctel de bienvenida en el jardín.</p>
+    </div>
+    <div class="timeline-item">
+      <p class="timeline-time">17:30 hs</p>
+      <p class="timeline-event">Ceremonia civil</p>
+      <p class="timeline-desc">Unión oficial ante el Registro Civil en el Salón Principal.</p>
+    </div>
+    <div class="timeline-item">
+      <p class="timeline-time">19:00 hs</p>
+      <p class="timeline-event">Aperitivo & sesión de fotos</p>
+      <p class="timeline-desc">Brindis y cobertura fotográfica con todos los invitados.</p>
+    </div>
+    <div class="timeline-item">
+      <p class="timeline-time">20:30 hs</p>
+      <p class="timeline-event">Cena de gala</p>
+      <p class="timeline-desc">Menú de tres pasos con opciones vegetarianas disponibles.</p>
+    </div>
+    <div class="timeline-item">
+      <p class="timeline-time">23:00 hs</p>
+      <p class="timeline-event">Fiesta & pista de baile</p>
+      <p class="timeline-desc">¡El momento que todos esperamos! Música en vivo hasta el amanecer.</p>
+    </div>
+  </div>
+</section>
+
+<!-- DRESS CODE -->
+<section>
+  <p class="section-label reveal">vestimenta</p>
+  <h2 class="section-title reveal reveal-delay-1">Dress code</h2>
+  <div class="dresscode-block reveal reveal-delay-2">
+    <p class="dresscode-title">Formal romántico</p>
+    <div class="dresscode-palette">
+      <div class="color-swatch">
+        <div class="swatch-circle" style="background:#E8C4B0;"></div>
+        <span class="swatch-label">Blush</span>
+      </div>
+      <div class="color-swatch">
+        <div class="swatch-circle" style="background:#F5EFE6;"></div>
+        <span class="swatch-label">Crema</span>
+      </div>
+      <div class="color-swatch">
+        <div class="swatch-circle" style="background:#9B7B72;"></div>
+        <span class="swatch-label">Mauve</span>
+      </div>
+      <div class="color-swatch">
+        <div class="swatch-circle" style="background:#5C3D2E;"></div>
+        <span class="swatch-label">Tierra</span>
+      </div>
+      <div class="color-swatch">
+        <div class="swatch-circle" style="background:#C8B5A0;"></div>
+        <span class="swatch-label">Arena</span>
+      </div>
+    </div>
+    <p class="dresscode-note">
+      Te pedimos que acompañes nuestra paleta romántica. <strong>Por favor evitar el blanco, el negro y los colores flúo.</strong> ¡Sentite libre de brillar con elegancia!
+    </p>
+  </div>
+</section>
+
+<!-- REGALOS -->
+<section>
+  <p class="section-label reveal">mesa de regalos</p>
+  <h2 class="section-title reveal reveal-delay-1">Nuestros deseos</h2>
+  <p style="font-size:0.9rem; color:var(--muted); line-height:1.7; margin-bottom:1.5rem;" class="reveal reveal-delay-2">
+    Tu presencia es el mejor regalo. Si querés acompañarnos con un detalle, podés hacerlo a través de una transferencia a nuestro alias o elegir algo de nuestra lista.
+  </p>
+
+  <div class="gift-alias-box">
+    <div>
+      <p class="gift-alias-label">Alias CBU</p>
+      <p class="gift-alias-value" id="alias-text">valentina.mateo.boda</p>
+    </div>
+    <button class="copy-btn" onclick="copyAlias()">Copiar alias</button>
+  </div>
+
+  <button class="gift-toggle-btn" onclick="toggleGiftList(this)">
+    🎁 Ver lista de regalos <span id="gift-arrow">↓</span>
+  </button>
+
+  <div class="gift-list" id="gift-list">
+    <!-- Items rendered by JS from "DB" -->
+  </div>
+</section>
+
+<!-- RSVP -->
+<section>
+  <p class="section-label reveal">confirmación</p>
+  <h2 class="section-title reveal reveal-delay-1">¿Venís?</h2>
+  <div class="rsvp-form reveal reveal-delay-2" id="rsvp-container">
+    <div class="form-group">
+      <label class="form-label">Nombre completo *</label>
+      <input type="text" class="form-input" id="rsvp-name" placeholder="Tu nombre y apellido">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email (opcional)</label>
+      <input type="email" class="form-input" id="rsvp-email" placeholder="tu@email.com">
+    </div>
+    <div class="form-group">
+      <label class="form-label">¿Asistís? *</label>
+      <select class="form-select" id="rsvp-attend">
+        <option value="">Seleccioná una opción</option>
+        <option value="si">¡Sí, ahí voy! 🎉</option>
+        <option value="no">No voy a poder asistir</option>
+        <option value="quiza">Todavía no sé</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Cantidad de personas</label>
+      <select class="form-select" id="rsvp-guests">
+        <option value="1">Solo yo</option>
+        <option value="2">2 personas</option>
+        <option value="3">3 personas</option>
+        <option value="4">4 personas</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">¿Alguna restricción alimentaria?</label>
+      <input type="text" class="form-input" id="rsvp-diet" placeholder="Celíaco, vegetariano, alergia, etc.">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Mensaje para los novios</label>
+      <textarea class="form-input" id="rsvp-msg" rows="3" placeholder="Tus buenos deseos..."></textarea>
+    </div>
+    <button class="rsvp-submit" onclick="submitRSVP()">Confirmar asistencia</button>
+    <p class="rsvp-deadline">⏰ Confirmá antes del 1 de agosto de 2026</p>
+    <div class="success-msg" id="success-msg">
+      ¡Gracias! Tu confirmación fue recibida con amor. 🌸
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>"El amor es paciente, es bondadoso…" — 1 Corintios 13:4</p>
+  <p style="font-size:0.75rem; margin-top:0.75rem; letter-spacing:0.15em;">VALENTINA & MATEO · 07.11.2026</p>
+</footer>
+<div class="page-bottom"></div>
+
+<script>
+// ─── COUNTDOWN ───────────────────────────────────
+const weddingDate = new Date('2026-11-07T17:30:00');
+function updateCountdown() {
+  const now = new Date();
+  const diff = weddingDate - now;
+  if (diff <= 0) {
+    document.getElementById('cd-dias').textContent = '0';
+    document.getElementById('cd-horas').textContent = '0';
+    document.getElementById('cd-min').textContent = '0';
+    document.getElementById('cd-seg').textContent = '0';
+    return;
+  }
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  document.getElementById('cd-dias').textContent = d;
+  document.getElementById('cd-horas').textContent = String(h).padStart(2,'0');
+  document.getElementById('cd-min').textContent = String(m).padStart(2,'0');
+  document.getElementById('cd-seg').textContent = String(s).padStart(2,'0');
+}
+setInterval(updateCountdown, 1000);
+updateCountdown();
+
+// ─── GIFT "DB" ───────────────────────────────────
+// En producción, este array vendría de tu backend/DB
+const giftDB = [
+  { id: 1, name: 'Juego de sábanas queen', price: '$25.000', gifted: false },
+  { id: 2, name: 'Cafetera italiana + molinillo', price: '$40.000', gifted: true },
+  { id: 3, name: 'Set de copas de vino (x6)', price: '$18.000', gifted: false },
+  { id: 4, name: 'Vajilla completa (x12)', price: '$55.000', gifted: false },
+  { id: 5, name: 'Airfryer 5.5L', price: '$85.000', gifted: false },
+  { id: 6, name: 'Toallas de baño premium (juego)', price: '$22.000', gifted: true },
+  { id: 7, name: 'Noche de hotel romántico', price: '$120.000', gifted: false },
+  { id: 8, name: 'Voucher Mercado Libre $50.000', price: '$50.000', gifted: false },
+];
+
+function renderGiftList() {
+  const container = document.getElementById('gift-list');
+  container.innerHTML = '';
+  giftDB.forEach(item => {
+    const div = document.createElement('div');
+    div.className = `gift-item${item.gifted ? ' gifted' : ''}`;
+    div.innerHTML = `
+      <div class="gift-item-left">
+        <span class="gift-item-name">${item.name}</span>
+        <span class="gift-item-price">${item.price}</span>
+      </div>
+      <span class="gift-status ${item.gifted ? 'gifted-badge' : 'available'}">
+        ${item.gifted ? '✓ Regalado' : 'Disponible'}
+      </span>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function toggleGiftList(btn) {
+  const list = document.getElementById('gift-list');
+  const arrow = document.getElementById('gift-arrow');
+  const isOpen = list.classList.toggle('open');
+  arrow.textContent = isOpen ? '↑' : '↓';
+  if (isOpen) renderGiftList();
+}
+
+// ─── COPY ALIAS ──────────────────────────────────
+function copyAlias() {
+  const alias = document.getElementById('alias-text').textContent;
+  navigator.clipboard.writeText(alias).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = '¡Copiado!';
+    setTimeout(() => btn.textContent = 'Copiar alias', 2000);
+  });
+}
+
+// ─── RSVP ────────────────────────────────────────
+function submitRSVP() {
+  const name = document.getElementById('rsvp-name').value.trim();
+  const attend = document.getElementById('rsvp-attend').value;
+  if (!name || !attend) {
+    alert('Por favor completá tu nombre y confirmá si asistís.');
+    return;
+  }
+  // Aquí conectarías con tu backend / WhatsApp / formulario
+  const form = document.getElementById('rsvp-container');
+  const inputs = form.querySelectorAll('input, select, textarea, button');
+  inputs.forEach(el => el.style.display = 'none');
+  document.getElementById('success-msg').style.display = 'block';
+}
+
+// ─── SCROLL ANIMATIONS ───────────────────────────
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// Countdown cards stagger
+const cdObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const items = entry.target.querySelectorAll('.countdown-item');
+      items.forEach((item, i) => {
+        setTimeout(() => item.classList.add('visible'), i * 100);
+      });
+      cdObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.2 });
+const cdGrid = document.querySelector('.countdown-grid');
+if (cdGrid) cdObserver.observe(cdGrid);
+
+// Timeline items stagger
+const tlObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const items = entry.target.querySelectorAll('.timeline-item');
+      items.forEach((item, i) => {
+        setTimeout(() => item.classList.add('visible'), i * 150);
+      });
+      tlObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.1 });
+const tl = document.querySelector('.timeline');
+if (tl) tlObserver.observe(tl);
+
+// Color swatches stagger
+const swObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const swatches = entry.target.querySelectorAll('.color-swatch');
+      swatches.forEach((sw, i) => {
+        setTimeout(() => sw.classList.add('visible'), i * 80);
+      });
+      swObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.2 });
+const dc = document.querySelector('.dresscode-palette');
+if (dc) swObserver.observe(dc.parentElement);
+
+// ─── FLOATING PETALS ─────────────────────────────
+const PETALS = ['🌸','✿','🌺','✦','❀'];
+function createPetal() {
+  const petal = document.createElement('div');
+  petal.className = 'petal';
+  petal.textContent = PETALS[Math.floor(Math.random() * PETALS.length)];
+  petal.style.left = Math.random() * 100 + 'vw';
+  petal.style.top = '-60px';
+  const dur = 8 + Math.random() * 8;
+  petal.style.animationDuration = dur + 's';
+  petal.style.animationDelay = Math.random() * 4 + 's';
+  petal.style.fontSize = (0.7 + Math.random() * 0.8) + 'rem';
+  document.body.appendChild(petal);
+  setTimeout(() => petal.remove(), (dur + 4) * 1000);
+}
+// Only show petals while near hero
+let petalsActive = true;
+window.addEventListener('scroll', () => {
+  petalsActive = window.scrollY < window.innerHeight * 0.8;
+});
+setInterval(() => { if (petalsActive) createPetal(); }, 1200);
+</script>
+</body>
+</html>

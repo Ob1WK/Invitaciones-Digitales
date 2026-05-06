@@ -1,59 +1,224 @@
-(async function() {
+(async function () {
   const container = document.getElementById('lista-regalos-digitales');
   if (!container) return;
 
-  // 1. Obtener el slug de la URL actual
+  // Lee la configuración desde los data-attributes del contenedor.
+  // Cuando edites la plantilla para un cliente, completá estos valores
+  // con los colores y fuentes que usa esa plantilla.
+  const cfg = {
+    primary:   container.dataset.primary   || '#c9a876',
+    secondary: container.dataset.secondary || '#9a7070',
+    fontSerif: container.dataset.fontSerif || "'Playfair Display', Georgia, serif",
+    fontSans:  container.dataset.fontSans  || "system-ui, sans-serif",
+    bg:        container.dataset.bg        || '#ffffff',
+    bgCard:    container.dataset.bgCard    || '#ffffff',
+    text:      container.dataset.text      || '#2a1f18',
+    textSoft:  container.dataset.textSoft  || '#9a8070',
+    border:    container.dataset.border    || 'rgba(180,140,100,0.2)',
+  };
+
   const pathParts = window.location.pathname.split('/');
-  const slug = pathParts[pathParts.indexOf('inv') + 1];
-  
+  const invIdx = pathParts.indexOf('inv');
+  const slug = invIdx !== -1 ? pathParts[invIdx + 1] : null;
   if (!slug) return;
 
-  // Estilos básicos para que se vea bien en cualquier HTML
-  const styles = `
-    .gw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; padding: 20px 0; }
-    .gw-card { background: white; border: 1px solid #efe4d8; border-radius: 12px; overflow: hidden; text-align: center; padding-bottom: 15px; transition: transform 0.2s; }
-    .gw-card:hover { transform: translateY(-5px); }
-    .gw-img { width: 100%; height: 180px; object-fit: cover; background: #faf5f0; }
-    .gw-name { font-family: 'Playfair Display', serif; font-size: 1rem; margin: 12px 10px 5px; color: #2a1f18; }
-    .gw-price { font-size: 0.9rem; color: #c9a876; font-weight: 600; margin-bottom: 12px; }
-    .gw-btn { display: inline-block; background: #c9a876; color: white; padding: 8px 20px; border-radius: 100px; font-size: 0.8rem; text-decoration: none; cursor: pointer; transition: 0.2s; }
-    .gw-btn:hover { background: #a8844e; }
-    .gw-loading { text-align: center; color: #9a8070; padding: 40px; font-style: italic; }
+  // Inyecta los estilos usando las variables de la plantilla
+  const style = document.createElement('style');
+  style.textContent = `
+    #lista-regalos-digitales {
+      --gw-primary:   ${cfg.primary};
+      --gw-secondary: ${cfg.secondary};
+      --gw-serif:     ${cfg.fontSerif};
+      --gw-sans:      ${cfg.fontSans};
+      --gw-bg:        ${cfg.bg};
+      --gw-bg-card:   ${cfg.bgCard};
+      --gw-text:      ${cfg.text};
+      --gw-text-soft: ${cfg.textSoft};
+      --gw-border:    ${cfg.border};
+    }
+    .gw-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 24px;
+      padding: 8px 0 24px;
+    }
+    .gw-card {
+      background: var(--gw-bg-card);
+      border: 1px solid var(--gw-border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.25s, box-shadow 0.25s;
+    }
+    .gw-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.08);
+    }
+    .gw-card--reserved {
+      opacity: 0.6;
+    }
+    .gw-img-wrap {
+      width: 100%;
+      height: 200px;
+      overflow: hidden;
+      background: rgba(0,0,0,0.03);
+      flex-shrink: 0;
+    }
+    .gw-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .gw-img-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      color: var(--gw-border);
+    }
+    .gw-body {
+      padding: 18px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .gw-badge {
+      display: inline-block;
+      font-family: var(--gw-sans);
+      font-size: 0.6rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 100px;
+      margin-bottom: 10px;
+      width: fit-content;
+      background: rgba(0,0,0,0.05);
+      color: var(--gw-text-soft);
+    }
+    .gw-badge--reserved {
+      background: rgba(0,0,0,0.06);
+      color: var(--gw-secondary);
+    }
+    .gw-name {
+      font-family: var(--gw-serif);
+      font-size: 1.05rem;
+      font-weight: 400;
+      color: var(--gw-text);
+      margin-bottom: 6px;
+      line-height: 1.3;
+    }
+    .gw-desc {
+      font-family: var(--gw-sans);
+      font-size: 0.78rem;
+      color: var(--gw-text-soft);
+      margin-bottom: 10px;
+      line-height: 1.5;
+      flex: 1;
+    }
+    .gw-price {
+      font-family: var(--gw-sans);
+      font-size: 0.82rem;
+      color: var(--gw-primary);
+      letter-spacing: 0.02em;
+      margin-bottom: 14px;
+    }
+    .gw-btn {
+      display: block;
+      width: 100%;
+      background: var(--gw-primary);
+      color: #fff;
+      padding: 9px 20px;
+      border-radius: 100px;
+      font-family: var(--gw-sans);
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      text-align: center;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    .gw-btn:hover {
+      opacity: 0.82;
+      transform: translateY(-1px);
+    }
+    .gw-reserved-note {
+      display: block;
+      text-align: center;
+      font-family: var(--gw-sans);
+      font-size: 0.73rem;
+      color: var(--gw-text-soft);
+      padding: 6px 0;
+      font-style: italic;
+    }
+    .gw-state {
+      text-align: center;
+      padding: 48px 20px;
+      font-family: var(--gw-serif);
+      font-style: italic;
+      color: var(--gw-text-soft);
+      letter-spacing: 0.04em;
+    }
   `;
+  document.head.appendChild(style);
 
-  const styleSheet = document.createElement("style");
-  styleSheet.innerText = styles;
-  document.head.appendChild(styleSheet);
-
-  container.innerHTML = '<div class="gw-loading">Cargando lista de regalos... ♡</div>';
+  container.innerHTML = '<div class="gw-state">Cargando lista de regalos... ♡</div>';
 
   try {
-    // 2. Pedir los regalos a la API (necesitamos crear este endpoint público)
-    const res = await fetch(`/api/public/gifts?slug=${slug}`);
+    const res = await fetch('/api/public/gifts?slug=' + slug);
     const data = await res.json();
 
-    if (!data.gifts || data.gifts.length === 0) {
-      container.innerHTML = '<div class="gw-loading">La lista de regalos estará disponible pronto.</div>';
+    // Sólo muestra disponibles y reservados (los entregados se ocultan)
+    const gifts = (data.gifts || []).filter(function (g) { return g.status !== 'delivered'; });
+
+    if (gifts.length === 0) {
+      container.innerHTML = '<div class="gw-state">La lista de regalos estará disponible pronto ♡</div>';
       return;
     }
 
-    // 3. Renderizar
-    let html = '<div class="gw-grid">';
-    data.gifts.forEach(gift => {
-      html += `
-        <div class="gw-card">
-          <img src="${gift.image_url || 'https://via.placeholder.com/300x300?text=Regalo'}" class="gw-img" alt="${gift.name}">
-          <h4 class="gw-name">${gift.name}</h4>
-          <p class="gw-price">$${gift.price?.toLocaleString('es-AR') || '—'}</p>
-          <a class="gw-btn" onclick="alert('¡Gracias! Los novios recibirán tu intención de regalo.')">Regalar ♡</a>
-        </div>
-      `;
+    var html = '<div class="gw-grid">';
+    gifts.forEach(function (gift) {
+      var reserved = gift.status === 'reserved';
+      html += '<div class="gw-card' + (reserved ? ' gw-card--reserved' : '') + '">';
+
+      // Imagen
+      html += '<div class="gw-img-wrap">';
+      if (gift.image_url) {
+        html += '<img src="' + gift.image_url + '" class="gw-img" alt="' + gift.name + '" loading="lazy">';
+      } else {
+        html += '<div class="gw-img-placeholder">♡</div>';
+      }
+      html += '</div>';
+
+      // Cuerpo
+      html += '<div class="gw-body">';
+      if (reserved) {
+        html += '<span class="gw-badge gw-badge--reserved">Reservado</span>';
+      }
+      html += '<h4 class="gw-name">' + gift.name + '</h4>';
+      if (gift.description) {
+        html += '<p class="gw-desc">' + gift.description + '</p>';
+      } else {
+        html += '<div class="gw-desc"></div>';
+      }
+      if (gift.price_range) {
+        html += '<p class="gw-price">' + gift.price_range + '</p>';
+      }
+      if (reserved) {
+        html += '<span class="gw-reserved-note">Este regalo ya fue elegido ♡</span>';
+      } else {
+        html += '<button class="gw-btn" onclick="alert(\'¡Gracias por tu regalo! Los novios lo recibirán con mucho amor ♡\')">Regalar ♡</button>';
+      }
+      html += '</div></div>';
     });
     html += '</div>';
-    
+
     container.innerHTML = html;
   } catch (err) {
-    console.error('Error cargando regalos:', err);
+    console.error('[gifts-widget] Error:', err);
     container.innerHTML = '';
   }
 })();

@@ -24,12 +24,19 @@ export async function GET(req: Request) {
       return NextResponse.json({ gifts: [] })
     }
 
-    // 2. Traer los regalos de ese cliente
+    // 2. Buscar el evento completo para tener su id
+    const { data: fullEvent } = await supabase
+      .from('events')
+      .select('id')
+      .eq('slug', slug)
+      .single()
+
+    // 3. Traer los regalos del evento
     const { data: gifts, error: giftError } = await supabase
       .from('gifts')
       .select('*')
-      .eq('client_id', event.client_id)
-      .order('price', { ascending: true })
+      .eq('event_id', fullEvent?.id)
+      .order('created_at', { ascending: true })
 
     if (giftError) throw giftError
 
