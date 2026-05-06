@@ -27,6 +27,14 @@ function getMime(filename: string): string {
   return MIME[ext] || 'application/octet-stream'
 }
 
+function getCacheControl(filename: string): string {
+  const lowerName = filename.toLowerCase()
+  if (lowerName.endsWith('/index.html') || lowerName.endsWith('.html') || lowerName.endsWith('.htm')) {
+    return 'no-store, max-age=0'
+  }
+  return 'public, max-age=300, must-revalidate'
+}
+
 // Sirve archivos estáticos (CSS, JS, imágenes) de la invitación
 export async function GET(
   req: Request,
@@ -51,7 +59,7 @@ export async function GET(
     status: 200,
     headers: {
       'Content-Type': contentType,
-      'Cache-Control': 'public, max-age=3600',
+      'Cache-Control': getCacheControl(filePath),
     },
   })
 }
