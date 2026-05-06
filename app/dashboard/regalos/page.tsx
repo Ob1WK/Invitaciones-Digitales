@@ -19,7 +19,7 @@ export default async function RegalosPage() {
       <div className={styles.pageHeader}>
         <div>
           <h1 className={styles.pageTitle}>Lista de regalos</h1>
-          <p className={styles.pageSubtitle}>{gifts?.length ?? 0} regalos en la lista</p>
+          <p className={styles.pageSubtitle}>Gestioná y actualizá los regalos de tu evento</p>
         </div>
       </div>
       <GiftsClient initialGifts={gifts ?? []} eventId={event.id} />
