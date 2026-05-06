@@ -742,13 +742,18 @@
     <button class="copy-btn" onclick="copyAlias()">Copiar alias</button>
   </div>
 
-  <button class="gift-toggle-btn" onclick="toggleGiftList(this)">
-    🎁 Ver lista de regalos <span id="gift-arrow">↓</span>
-  </button>
-
-  <div class="gift-list" id="gift-list">
-    <!-- Items rendered by JS from "DB" -->
+  <div id="lista-regalos-digitales"
+       data-primary="#C4856A"
+       data-secondary="#9B7B72"
+       data-font-serif="'Cormorant Garamond', Georgia, serif"
+       data-font-sans="'Jost', system-ui, sans-serif"
+       data-bg="#FAF6F0"
+       data-bg-card="#ffffff"
+       data-text="#3A2218"
+       data-text-soft="#8A6B5E"
+       data-border="rgba(196,133,106,0.25)">
   </div>
+  <script src="/scripts/gifts-widget.js"></script>
 </section>
 
 <!-- RSVP -->
