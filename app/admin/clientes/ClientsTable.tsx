@@ -28,13 +28,22 @@ export default function ClientsTable({ clients }: { clients: Client[] }) {
     setLoading(null)
   }
 
-  async function resendLink(email: string) {
-    await fetch('/api/admin/invite', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
-    })
-    alert(`Link reenviado a ${email}`)
+  async function deleteClient(id: string, name: string | null, email: string) {
+    const label = name?.trim() ? `${name} (${email})` : email
+    const ok = confirm(`¿Eliminar cliente ${label}?\nEsta acción no se puede deshacer.`)
+    if (!ok) return
+
+    setLoading(id)
+    const res = await fetch(`/api/admin/clients/${id}`, { method: 'DELETE' })
+    if (!res.ok) {
+      const body = await res.json().catch(() => null)
+      alert(body?.error ?? 'No se pudo eliminar el cliente.')
+      setLoading(null)
+      return
+    }
+
+    setList((l) => l.filter((c) => c.id !== id))
+    setLoading(null)
   }
 
   if (list.length === 0) {
@@ -98,6 +107,13 @@ export default function ClientsTable({ clients }: { clients: Client[] }) {
                   <Link href={`/admin/clientes/${client.id}`} className={styles.actionBtnPrimary}>
                     Gestionar
                   </Link>
+                  <button
+                    className={styles.deleteBtnSmall}
+                    onClick={() => deleteClient(client.id, client.full_name, client.email)}
+                    disabled={loading === client.id}
+                  >
+                    Eliminar
+                  </button>
                 </td>
               </tr>
             )
