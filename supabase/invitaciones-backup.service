@@ -1,0 +1,8 @@
+[Unit]
+Description=Backup de Invitaciones Digitales
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/backup-invitaciones-digitales
