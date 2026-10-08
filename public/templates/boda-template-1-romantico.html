@@ -809,6 +809,7 @@
 </footer>
 <div class="page-bottom"></div>
 
+<script src="/scripts/invitation-api.js"></script>
 <script>
 // ─── COUNTDOWN ───────────────────────────────────
 const weddingDate = new Date('2026-11-07T17:30:00');
@@ -885,18 +886,29 @@ function copyAlias() {
 }
 
 // ─── RSVP ────────────────────────────────────────
-function submitRSVP() {
+async function submitRSVP() {
   const name = document.getElementById('rsvp-name').value.trim();
   const attend = document.getElementById('rsvp-attend').value;
   if (!name || !attend) {
     alert('Por favor completá tu nombre y confirmá si asistís.');
     return;
   }
-  // Aquí conectarías con tu backend / WhatsApp / formulario
-  const form = document.getElementById('rsvp-container');
-  const inputs = form.querySelectorAll('input, select, textarea, button');
-  inputs.forEach(el => el.style.display = 'none');
-  document.getElementById('success-msg').style.display = 'block';
+  const button = document.querySelector('.rsvp-submit');
+  button.disabled = true;
+  try {
+    await window.InvitationApi.submitRsvp({
+      name,
+      status: attend,
+      partySize: document.getElementById('rsvp-guests').value,
+      notes: [document.getElementById('rsvp-diet').value, document.getElementById('rsvp-msg').value].filter(Boolean).join(' · ')
+    });
+    const form = document.getElementById('rsvp-container');
+    form.querySelectorAll('input, select, textarea, button').forEach(el => el.style.display = 'none');
+    document.getElementById('success-msg').style.display = 'block';
+  } catch (error) {
+    alert(error.message || 'No pudimos guardar tu confirmación.');
+    button.disabled = false;
+  }
 }
 
 // ─── SCROLL ANIMATIONS ───────────────────────────

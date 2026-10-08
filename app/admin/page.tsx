@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createAdminClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import styles from './admin.module.css'

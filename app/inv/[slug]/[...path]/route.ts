@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createAdminClient } from '@/lib/supabase/server'
 
 // Mapa de extensiones a content-types

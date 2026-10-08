@@ -1,8 +1,12 @@
 import { createAdminClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/auth/admin'
 import { NextResponse } from 'next/server'
 
 // PATCH /api/admin/clients/[id] — Activar/desactivar cliente
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   const { id } = await params
   const supabase = createAdminClient()
   const body = await req.json()
@@ -13,6 +17,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   const { id } = await params
   const supabase = createAdminClient()
 

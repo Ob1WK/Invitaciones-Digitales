@@ -787,6 +787,7 @@ body { background:var(--bg); color:var(--ink); font-family:'Lato',sans-serif; fo
 
 </div><!-- end content-wrap -->
 
+<script src="/scripts/invitation-api.js"></script>
 <script>
 const wd6 = new Date('2026-11-07T17:30:00');
 function cd6(){
@@ -832,12 +833,21 @@ function copyW6(){
     b.textContent='¡Copiado!'; setTimeout(()=>b.textContent='Copiar alias',2000);
   });
 }
-function submitW6(){
+async function submitW6(){
   const n=document.getElementById('r6-name').value.trim();
   const a=document.getElementById('r6-attend').value;
   if(!n||!a){alert('Completá tu nombre y confirmación.');return;}
-  document.getElementById('rsvp6').querySelectorAll('input,select,textarea,button,p').forEach(el=>el.style.display='none');
-  document.getElementById('r6-ok').style.display='block';
+  const button=document.querySelector('.rsvp-wc-submit');
+  button.disabled=true;
+  try {
+    await window.InvitationApi.submitRsvp({name:n,status:a,partySize:document.getElementById('r6-guests').value,
+      notes:[document.getElementById('r6-diet').value,document.getElementById('r6-msg').value].filter(Boolean).join(' · ')});
+    document.getElementById('rsvp6').querySelectorAll('input,select,textarea,button,p').forEach(el=>el.style.display='none');
+    document.getElementById('r6-ok').style.display='block';
+  } catch(error) {
+    alert(error.message || 'No pudimos guardar tu confirmación.');
+    button.disabled=false;
+  }
 }
 
 // SCROLL ANIMATIONS

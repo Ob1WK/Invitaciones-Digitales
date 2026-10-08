@@ -1,8 +1,12 @@
 import { createAdminClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/auth/admin'
 import { NextResponse } from 'next/server'
 
 // POST /api/admin/clients — Crear cliente + evento + enviar magic link
 export async function POST(req: Request) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   const supabase = createAdminClient()
   const body = await req.json()
   const { email, password, full_name, event_name, event_type, event_date, venue, max_capacity, custom_url, slug } = body
@@ -40,7 +44,8 @@ export async function POST(req: Request) {
     if (eventError) throw eventError
 
     return NextResponse.json({ ok: true })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 400 })
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'No se pudo crear el cliente'
+    return NextResponse.json({ error: message }, { status: 400 })
   }
 }

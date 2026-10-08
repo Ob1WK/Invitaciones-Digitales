@@ -1,7 +1,11 @@
 import { createAdminClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/auth/admin'
 import { NextResponse } from 'next/server'
 
 export async function PATCH(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   const supabase = createAdminClient()
   const { id } = await params
 

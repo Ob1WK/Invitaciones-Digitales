@@ -1,11 +1,14 @@
-// @ts-nocheck
 import { createAdminClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/auth/admin'
 import { NextResponse } from 'next/server'
 
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   const supabase = createAdminClient()
   const { id } = await params
   
@@ -60,8 +63,9 @@ export async function POST(
     await Promise.all(uploadPromises)
 
     return NextResponse.json({ ok: true, count: files.length })
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Error en upload:', err)
-    return NextResponse.json({ error: err.message }, { status: 500 })
+    const message = err instanceof Error ? err.message : 'No se pudieron subir los archivos'
+    return NextResponse.json({ error: message }, { status: 500 })
   }
 }

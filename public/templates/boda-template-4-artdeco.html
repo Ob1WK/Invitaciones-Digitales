@@ -834,6 +834,7 @@ body { background:var(--noir); color:var(--ivory); font-family:'EB Garamond',ser
 </footer>
 <div class="geo-top"></div>
 
+<script src="/scripts/invitation-api.js"></script>
 <script>
 const wd4 = new Date('2026-11-07T17:30:00');
 function cd4() {
@@ -882,12 +883,21 @@ function copyD4() {
   });
 }
 
-function submitD4() {
+async function submitD4() {
   const n = document.getElementById('r4-name').value.trim();
   const a = document.getElementById('r4-attend').value;
   if(!n||!a){alert('Completá tu nombre y confirmación.');return;}
-  document.getElementById('rsvp4').querySelectorAll('input,select,textarea,button,p').forEach(el=>el.style.display='none');
-  document.getElementById('r4-ok').style.display='block';
+  const button = document.querySelector('.rsvp-submit-deco');
+  button.disabled = true;
+  try {
+    await window.InvitationApi.submitRsvp({name:n, status:a, partySize:document.getElementById('r4-guests').value,
+      notes:[document.getElementById('r4-diet').value, document.getElementById('r4-msg').value].filter(Boolean).join(' · ')});
+    document.getElementById('rsvp4').querySelectorAll('input,select,textarea,button,p').forEach(el=>el.style.display='none');
+    document.getElementById('r4-ok').style.display='block';
+  } catch (error) {
+    alert(error.message || 'No pudimos guardar tu confirmación.');
+    button.disabled = false;
+  }
 }
 
 // SCROLL ANIMATIONS

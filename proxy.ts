@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
@@ -24,7 +24,6 @@ export async function middleware(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   const { pathname } = request.nextUrl
 
-  // ── Rutas protegidas de admin ──
   if (pathname.startsWith('/admin')) {
     if (!user) {
       return NextResponse.redirect(new URL('/login', request.url))
@@ -34,14 +33,10 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // ── Rutas protegidas de cliente ──
-  if (pathname.startsWith('/dashboard')) {
-    if (!user) {
-      return NextResponse.redirect(new URL('/login', request.url))
-    }
+  if (pathname.startsWith('/dashboard') && !user) {
+    return NextResponse.redirect(new URL('/login', request.url))
   }
 
-  // ── Si ya está logueado y va a /login, redirigir ──
   if (pathname === '/login' && user) {
     const isAdmin = user.email === process.env.ADMIN_EMAIL
     return NextResponse.redirect(new URL(isAdmin ? '/admin' : '/dashboard', request.url))

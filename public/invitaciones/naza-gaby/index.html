@@ -1961,7 +1961,7 @@
     <div class="rsvp-success" id="rsvp-success">
       <div class="success-icon">ðŸŒ¿</div>
       <h3 class="success-title">Â¡Gracias!</h3>
-      <p class="success-sub">Se abriÃ³ WhatsApp con tu confirmaciÃ³n. Si no se abriÃ³ automÃ¡ticamente, tocÃ¡ el botÃ³n.</p>
+      <p class="success-sub">Tu confirmación quedó guardada. Si querés, también podés avisarnos por WhatsApp.</p>
       <a id="whatsapp-btn" href="#" target="_blank" class="whatsapp-btn">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
         Avisar por WhatsApp
@@ -2020,6 +2020,7 @@
   </div>
 </div>
 
+<script src="/scripts/invitation-api.js"></script>
 <script>
 // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 //  CONFIGURACIÃ“N â€” EDITAR AQUÃ
@@ -2234,29 +2235,82 @@ function buildGiftGrid() {
   const invIdx = pathParts.indexOf('inv');
   const slug = invIdx !== -1 ? pathParts[invIdx + 1] : null;
 
+  function message(text) {
+    const paragraph = document.createElement('p');
+    paragraph.className = 'gift-desc';
+    paragraph.textContent = text;
+    grid.replaceChildren(paragraph);
+  }
+
+  function safeImageUrl(value) {
+    try {
+      const url = new URL(value, window.location.origin);
+      return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function reserve(gift, button) {
+    const reservedBy = window.prompt('¿A nombre de quién reservamos este regalo?')?.trim();
+    if (!reservedBy) return;
+    button.disabled = true;
+    try {
+      await window.InvitationApi.reserveGift(gift.id, reservedBy);
+      button.textContent = 'Reservado';
+      button.className = 'gift-link-disabled';
+      window.alert('¡Listo! El regalo quedó reservado a tu nombre.');
+    } catch (error) {
+      button.disabled = false;
+      window.alert(error.message || 'No pudimos reservar el regalo.');
+    }
+  }
+
   function renderGifts(list) {
-    grid.innerHTML = list.map(g => `
-      <div class="gift-card">
-        ${
-          g.image_url
-            ? `<img class="gift-img" src="${g.image_url}" alt="${g.name}" loading="lazy">`
-            : `<div class="gift-img" style="font-size:3.5rem;background:var(--cream-dark);"><span style="line-height:1">🎁</span></div>`
-        }
-        <div class="gift-info">
-          <h3 class="gift-name">${g.name}</h3>
-          <p class="gift-desc">${g.description || ''}</p>
-          ${
-            g.status === 'reserved'
-              ? `<span class="gift-link-disabled">Reservado</span>`
-              : `<span class="gift-link">${g.price_range || 'Disponible'}</span>`
-          }
-        </div>
-      </div>
-    `).join('');
+    const cards = list.map(gift => {
+      const card = document.createElement('div');
+      card.className = 'gift-card';
+
+      const imageUrl = safeImageUrl(gift.image_url);
+      if (imageUrl) {
+        const image = document.createElement('img');
+        image.className = 'gift-img';
+        image.src = imageUrl;
+        image.alt = String(gift.name || 'Regalo');
+        image.loading = 'lazy';
+        card.appendChild(image);
+      } else {
+        const placeholder = document.createElement('div');
+        placeholder.className = 'gift-img';
+        placeholder.style.fontSize = '3.5rem';
+        placeholder.style.background = 'var(--cream-dark)';
+        placeholder.textContent = '🎁';
+        card.appendChild(placeholder);
+      }
+
+      const info = document.createElement('div');
+      info.className = 'gift-info';
+      const title = document.createElement('h3');
+      title.className = 'gift-name';
+      title.textContent = String(gift.name || 'Regalo');
+      const description = document.createElement('p');
+      description.className = 'gift-desc';
+      description.textContent = String(gift.description || '');
+      const action = document.createElement('button');
+      action.type = 'button';
+      action.className = gift.status === 'reserved' ? 'gift-link-disabled' : 'gift-link';
+      action.textContent = gift.status === 'reserved' ? 'Reservado' : String(gift.price_range || 'Reservar');
+      action.disabled = gift.status === 'reserved';
+      if (gift.status !== 'reserved') action.addEventListener('click', () => reserve(gift, action));
+      info.append(title, description, action);
+      card.appendChild(info);
+      return card;
+    });
+    grid.replaceChildren(...cards);
   }
 
   if (!slug) {
-    grid.innerHTML = '<p class="gift-desc">No se pudo cargar la lista de regalos.</p>';
+    message('No se pudo cargar la lista de regalos.');
     return;
   }
 
@@ -2265,13 +2319,13 @@ function buildGiftGrid() {
     .then(data => {
       const gifts = (data.gifts || []).filter(g => g.status !== 'delivered');
       if (!gifts.length) {
-        grid.innerHTML = '<p class="gift-desc">Todavía no hay regalos cargados.</p>';
+        message('Todavía no hay regalos cargados.');
         return;
       }
       renderGifts(gifts);
     })
     .catch(() => {
-      grid.innerHTML = '<p class="gift-desc">No se pudo cargar la lista de regalos.</p>';
+      message('No se pudo cargar la lista de regalos.');
     });
 }
 function openGiftModal() {
@@ -2317,7 +2371,7 @@ function toggleMusic() {
 
 // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-function submitRSVP(e) {
+async function submitRSVP(e) {
   e.preventDefault();
 
   const name       = document.getElementById('rsvp-name').value.trim();
@@ -2341,14 +2395,26 @@ function submitRSVP(e) {
   const waUrl = `https://wa.me/${CONFIG.WA_NUMBER}?text=${encodeURIComponent(waText)}`;
 
   // Mostrar pantalla de Ã©xito
-  document.getElementById('rsvp-form-container').style.display = 'none';
-  const successEl = document.getElementById('rsvp-success');
-  successEl.classList.add('show');
+  const submitButton = document.getElementById('submit-btn');
+  const errorElement = document.getElementById('form-error');
+  submitButton.disabled = true;
+  errorElement.style.display = 'none';
 
-  // Asignar el link al botÃ³n y abrir WA automÃ¡ticamente
-  const waBtn = document.getElementById('whatsapp-btn');
-  waBtn.href = waUrl;
-  window.open(waUrl, '_blank');
+  try {
+    await window.InvitationApi.submitRsvp({
+      name: `${name} ${lastname}`,
+      status: attendance,
+      partySize: pax,
+      notes: msg
+    });
+    document.getElementById('rsvp-form-container').style.display = 'none';
+    document.getElementById('rsvp-success').classList.add('show');
+    document.getElementById('whatsapp-btn').href = waUrl;
+  } catch (error) {
+    errorElement.textContent = error.message || 'No pudimos guardar tu confirmación.';
+    errorElement.style.display = 'block';
+    submitButton.disabled = false;
+  }
 }
 
 // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•

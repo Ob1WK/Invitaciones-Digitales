@@ -959,6 +959,7 @@
   </p>
 </footer>
 
+<script src="/scripts/invitation-api.js"></script>
 <script>
 // COUNTDOWN
 const wd = new Date('2026-11-07T17:30:00');
@@ -1015,13 +1016,22 @@ function copyB3() {
   });
 }
 
-function submitRSVP3() {
+async function submitRSVP3() {
   const name = document.getElementById('r3-name').value.trim();
   const attend = document.getElementById('r3-attend').value;
   if (!name||!attend) { alert('Completá tu nombre y la confirmación.'); return; }
-  const c = document.getElementById('rsvp3-container');
-  c.querySelectorAll('input,select,textarea,button,p.rsvp-deadline-boho').forEach(el=>el.style.display='none');
-  document.getElementById('r3-success').style.display = 'block';
+  const button = document.querySelector('.rsvp-boho-submit');
+  button.disabled = true;
+  try {
+    await window.InvitationApi.submitRsvp({name, status:attend, partySize:document.getElementById('r3-guests').value,
+      notes:[document.getElementById('r3-diet').value, 'Shuttle: ' + document.getElementById('r3-shuttle').value, document.getElementById('r3-msg').value].filter(Boolean).join(' · ')});
+    const c = document.getElementById('rsvp3-container');
+    c.querySelectorAll('input,select,textarea,button,p.rsvp-deadline-boho').forEach(el=>el.style.display='none');
+    document.getElementById('r3-success').style.display = 'block';
+  } catch (error) {
+    alert(error.message || 'No pudimos guardar tu confirmación.');
+    button.disabled = false;
+  }
 }
 
 // ─── SCROLL ANIMATIONS ───────────────────────────

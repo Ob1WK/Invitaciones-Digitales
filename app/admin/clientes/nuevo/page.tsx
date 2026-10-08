@@ -62,7 +62,8 @@ export default function NuevoClientePage() {
             </div>
             <div className={styles.formGroup}>
               <label className={styles.formLabel}>Contraseña *</label>
-              <input required type="text" className={styles.formInput}
+              <input required type="password" className={styles.formInput}
+                autoComplete="new-password"
                 value={form.password} onChange={e => set('password', e.target.value)}
                 placeholder="Ej: boda2025" />
             </div>

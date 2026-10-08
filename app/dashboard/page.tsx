@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -19,9 +18,11 @@ export default async function DashboardPage() {
 
   if (event) {
     if (event.event_type !== 'gift_list') {
-      const { data: guests } = await supabase.from('guests').select('rsvp_status').eq('event_id', event.id)
+      const { data: guests } = await supabase.from('guests').select('rsvp_status, party_size').eq('event_id', event.id)
       totalGuests = guests?.length ?? 0
-      confirmed = guests?.filter(g => g.rsvp_status === 'confirmed').length ?? 0
+      confirmed = guests
+        ?.filter(g => g.rsvp_status === 'confirmed')
+        .reduce((total, guest) => total + (guest.party_size || 1), 0) ?? 0
       pending = guests?.filter(g => g.rsvp_status === 'pending').length ?? 0
       declined = guests?.filter(g => g.rsvp_status === 'declined').length ?? 0
     }

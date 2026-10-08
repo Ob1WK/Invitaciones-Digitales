@@ -722,6 +722,7 @@ body { background:var(--paper); color:var(--ink); font-family:'Space Grotesk',sa
   <div class="footer-ed-right">Confirmá antes del<br>1 de agosto de 2026</div>
 </footer>
 
+<script src="/scripts/invitation-api.js"></script>
 <script>
 const wd5 = new Date('2026-11-07T17:30:00');
 function cd5() {
@@ -767,12 +768,21 @@ function copyE5(){
     b.textContent='¡Copiado!'; setTimeout(()=>b.textContent='Copiar alias',2000);
   });
 }
-function submitE5(){
+async function submitE5(){
   const n=document.getElementById('r5-name').value.trim();
   const a=document.getElementById('r5-attend').value;
   if(!n||!a){alert('Completá tu nombre y confirmación.');return;}
-  document.getElementById('rsvp5').querySelectorAll('input,select,textarea,button,p').forEach(el=>el.style.display='none');
-  document.getElementById('r5-ok').style.display='block';
+  const button=document.querySelector('.rsvp-ed-submit');
+  button.disabled=true;
+  try {
+    await window.InvitationApi.submitRsvp({name:n,status:a,partySize:document.getElementById('r5-guests').value,
+      notes:[document.getElementById('r5-diet').value,document.getElementById('r5-msg').value].filter(Boolean).join(' · ')});
+    document.getElementById('rsvp5').querySelectorAll('input,select,textarea,button,p').forEach(el=>el.style.display='none');
+    document.getElementById('r5-ok').style.display='block';
+  } catch(error) {
+    alert(error.message || 'No pudimos guardar tu confirmación.');
+    button.disabled=false;
+  }
 }
 
 // SCROLL ANIMATIONS

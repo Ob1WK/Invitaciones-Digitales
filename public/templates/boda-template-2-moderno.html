@@ -966,6 +966,7 @@
   <p style="font-size:0.72rem; color:#444; letter-spacing:0.1em;">"Lo que Dios unió, que no lo separe el hombre"</p>
 </footer>
 
+<script src="/scripts/invitation-api.js"></script>
 <script>
 // COUNTDOWN
 const wDate = new Date('2026-11-07T17:30:00');
@@ -1022,13 +1023,22 @@ function copyT2() {
   });
 }
 
-function submitRSVP2() {
+async function submitRSVP2() {
   const name = document.getElementById('r2-name').value.trim();
   const attend = document.getElementById('r2-attend').value;
   if (!name||!attend) { alert('Completá tu nombre y la confirmación.'); return; }
-  const container = document.getElementById('rsvp2-container');
-  container.querySelectorAll('input,select,textarea,button,.rsvp-deadline-m').forEach(el=>el.style.display='none');
-  document.getElementById('r2-success').style.display = 'block';
+  const button = document.querySelector('.rsvp-submit-modern');
+  button.disabled = true;
+  try {
+    await window.InvitationApi.submitRsvp({name, status:attend, partySize:document.getElementById('r2-guests').value,
+      notes:[document.getElementById('r2-diet').value, document.getElementById('r2-msg').value].filter(Boolean).join(' · ')});
+    const container = document.getElementById('rsvp2-container');
+    container.querySelectorAll('input,select,textarea,button,.rsvp-deadline-m').forEach(el=>el.style.display='none');
+    document.getElementById('r2-success').style.display = 'block';
+  } catch (error) {
+    alert(error.message || 'No pudimos guardar tu confirmación.');
+    button.disabled = false;
+  }
 }
 
 // ─── SCROLL ANIMATIONS ───────────────────────────

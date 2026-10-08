@@ -7,10 +7,9 @@ import styles from '../dashboard.module.css'
 type Guest = {
   id: string; event_id: string; name: string; phone: string | null
   rsvp_status: 'pending' | 'confirmed' | 'declined'
-  responded_at: string | null; notes: string | null; created_at: string
+  party_size: number; responded_at: string | null; notes: string | null; created_at: string
 }
 
-const STATUS_LABEL = { pending: 'Sin respuesta', confirmed: 'Confirmado ✓', declined: 'No asiste ✗' }
 const STATUS_CLASS = { pending: styles.statusPending, confirmed: styles.statusConfirmed, declined: styles.statusDeclined }
 
 export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
@@ -25,7 +24,9 @@ export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
   const [search, setSearch] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const confirmed = guests.filter(g => g.rsvp_status === 'confirmed').length
+  const confirmed = guests
+    .filter(g => g.rsvp_status === 'confirmed')
+    .reduce((total, guest) => total + (guest.party_size || 1), 0)
   const pending = guests.filter(g => g.rsvp_status === 'pending').length
   const declined = guests.filter(g => g.rsvp_status === 'declined').length
   const filtered = guests.filter(g => g.name.toLowerCase().includes(search.toLowerCase()) || g.phone?.includes(search))
@@ -77,7 +78,7 @@ export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
     reader.onload = async (ev) => {
       const wb = XLSX.read(ev.target?.result, { type: 'binary' })
       const ws = wb.Sheets[wb.SheetNames[0]]
-      const rows: any[] = XLSX.utils.sheet_to_json(ws, { defval: '' })
+      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: '' })
       const toImport = rows.map(r => ({
         name: (r['Nombre'] || r['nombre'] || r['Name'] || '').toString().trim(),
         phone: (r['Teléfono'] || r['telefono'] || r['Phone'] || '').toString().trim() || null,
@@ -156,6 +157,7 @@ export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
               <tr>
                 <th>#</th>
                 <th>Nombre</th>
+                <th>Personas</th>
                 <th>Teléfono</th>
                 <th>Estado RSVP</th>
                 <th>Respondió</th>
@@ -167,6 +169,7 @@ export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
                 <tr key={g.id}>
                   <td className={styles.tdNum}>{i + 1}</td>
                   <td>{g.name}</td>
+                  <td>{g.party_size || 1}</td>
                   <td className={styles.tdPhone}>{g.phone || '—'}</td>
                   <td>
                     <select
