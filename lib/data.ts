@@ -70,7 +70,8 @@ export async function getEventForClient(clientId: string) {
   const user = await getSession()
   if (!user || (user.role !== 'admin' && user.userId !== clientId)) redirect('/login')
   const rows = await db<EventRecord[]>`
-    SELECT * FROM events WHERE client_id = ${clientId} ORDER BY created_at LIMIT 1
+    SELECT e.*, e.event_date::text AS event_date
+    FROM events e WHERE client_id = ${clientId} ORDER BY created_at LIMIT 1
   `
   return rows[0] ?? null
 }

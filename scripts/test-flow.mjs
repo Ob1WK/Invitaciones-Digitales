@@ -40,6 +40,11 @@ try {
   assert.equal((await call('/api/admin/clients/'+client.id,{payment_status:'approved'},adminCookie,'PATCH')).status,200)
   const value = {event_name:'<script>alert(1)</script> & Celebración',event_date:'2027-11-07',venue:'Salón de prueba',template_id:'boho',primary_color:'#647648',secondary_color:'#9a7070',max_capacity:3,content:{message:'Texto <img src=x onerror=alert(1)>',whatsapp:'5491112345678'}}
   assert.equal((await call('/api/dashboard/invitation',value,clientCookie,'PUT')).status,200)
+  for (const [path, heading] of [['/dashboard','Editar mi invitación'], ['/dashboard/editar','Editá tu invitación']]) {
+    const view = await fetch(base+path,{headers:{Cookie:clientCookie},redirect:'manual'})
+    assert.equal(view.status,200,path+' debe abrir con una fecha guardada')
+    assert((await view.text()).includes(heading),path+' debe renderizar el panel sin errores')
+  }
   const page = await fetch(base+'/inv/'+event.slug); assert.equal(page.status,200)
   const html = await page.text(); assert(!html.includes('<script>alert(1)</script>'))
   assert.equal((await call('/api/dashboard/invitation',{...value,content:{map_url:'javascript:alert(1)'}},clientCookie,'PUT')).status,400)
