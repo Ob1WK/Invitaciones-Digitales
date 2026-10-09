@@ -16,6 +16,16 @@
   max-width: 420px;
   box-shadow: 0 20px 60px rgba(120,80,40,0.08);
 }
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 28px;
+  color: #6b5040;
+  font-size: 0.82rem;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.backLink:hover { color: #a8844e; text-decoration: underline; text-underline-offset: 3px; }
 .logo {
   display: flex;
   align-items: center;
@@ -52,7 +62,15 @@
 }
 .btn:hover:not(:disabled) { background: #a8844e; transform: translateY(-1px); }
 .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-.error { color: #c0392b; font-size: 0.8rem; }
+.error {
+  color: #a52f24;
+  background: #fff2ef;
+  border: 1px solid #f0c7c0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
 .success { text-align: center; padding: 8px 0; }
 .successIcon { font-size: 3rem; margin-bottom: 16px; }
 .success h2 { font-family: 'Playfair Display', serif; font-size: 1.4rem; font-weight: 400; margin-bottom: 12px; color: #2a1f18; }

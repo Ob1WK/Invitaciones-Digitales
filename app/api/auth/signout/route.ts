@@ -1,10 +1,7 @@
-import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
+import { endSession } from '@/lib/auth/session'
 
-export async function GET(req: Request) {
-  const supabase = await createClient()
-  await supabase.auth.signOut()
-  
-  const { origin } = new URL(req.url)
-  return NextResponse.redirect(new URL('/login', origin))
+export async function POST(req: Request) {
+  await endSession()
+  return NextResponse.redirect(new URL('/', req.url), 303)
 }

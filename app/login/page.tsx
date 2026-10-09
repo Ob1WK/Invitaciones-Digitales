@@ -1,10 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import styles from './login.module.css'
 
 export default function LoginPage() {
+  const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -15,27 +17,32 @@ export default function LoginPage() {
     setLoading(true)
     setError('')
 
-    const supabase = createClient()
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    })
-
-    if (error) {
-      console.error(error)
-      setError(error.message === 'Invalid login credentials' 
-        ? 'Email o contraseña incorrectos.' 
-        : error.message)
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      })
+      const data = await response.json().catch(() => null)
+      if (!response.ok) {
+        setError(data?.error ?? 'No pudimos iniciar sesión. Intentá nuevamente.')
+        return
+      }
+      router.replace(data.destination)
+      router.refresh()
+    } catch {
+      setError('No pudimos conectar con el servidor. Intentá nuevamente en unos minutos.')
+    } finally {
       setLoading(false)
-    } else {
-      // El middleware se encarga de redireccionar al admin o dashboard
-      window.location.href = '/admin'
     }
   }
 
   return (
     <div className={styles.page}>
       <div className={styles.card}>
+        <Link href="/" className={styles.backLink} aria-label="Volver al inicio">
+          ← Volver al inicio
+        </Link>
         <div className={styles.logo}>
           <span className={styles.logoSymbol}>✦</span>
           <div>
@@ -54,6 +61,7 @@ export default function LoginPage() {
               id="email"
               type="email"
               required
+              autoComplete="email"
               placeholder="hola@ejemplo.com"
               value={email}
               onChange={e => setEmail(e.target.value)}
@@ -67,6 +75,7 @@ export default function LoginPage() {
               id="password"
               type="password"
               required
+              autoComplete="current-password"
               placeholder="••••••••"
               value={password}
               onChange={e => setPassword(e.target.value)}
@@ -74,12 +83,13 @@ export default function LoginPage() {
             />
           </div>
 
-          {error && <p className={styles.error}>{error}</p>}
+          {error && <p className={styles.error} role="alert">{error}</p>}
           
           <button type="submit" className={styles.btn} disabled={loading}>
             {loading ? 'Ingresando...' : 'Entrar ♡'}
           </button>
         </form>
+        <p className={styles.subtitle}>¿Todavía no tenés cuenta? <Link href="/registro">Creá tu cuenta gratis</Link></p>
       </div>
     </div>
   )

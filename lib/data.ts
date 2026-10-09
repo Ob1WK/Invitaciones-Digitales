@@ -1,0 +1,76 @@
+import { db } from './db'
+import { getSession } from './auth/session'
+import { redirect } from 'next/navigation'
+
+export type EventRecord = {
+  id: string
+  client_id: string
+  slug: string
+  event_name: string
+  event_date: string | null
+  venue: string | null
+  event_type: 'invitation' | 'gift_list' | 'both'
+  max_capacity: number | null
+  custom_url: string | null
+  template_id: string | null
+  primary_color: string | null
+  secondary_color: string | null
+  template_status: 'pending' | 'ready' | null
+  is_active: boolean
+  created_at: string
+  content: Record<string, string>
+}
+
+export type ClientRecord = {
+  plan_id: string | null
+  payment_status: string
+  quoted_price: string | null
+  payment_reference: string | null
+  payment_reported_at: string | null
+  id: string
+  email: string
+  full_name: string | null
+  is_active: boolean
+  created_at: string
+  events: EventRecord[]
+}
+
+export async function getClient(clientId: string) {
+  const user = await getSession()
+  if (!user || (user.role !== 'admin' && user.userId !== clientId)) redirect('/login')
+  const rows = await db<ClientRecord[]>`
+    SELECT a.id, a.email, a.full_name, a.is_active, a.created_at, a.plan_id, a.payment_status, a.quoted_price, a.payment_reference, a.payment_reported_at,
+      COALESCE(
+        (SELECT json_agg(e ORDER BY e.created_at) FROM events e WHERE e.client_id = a.id),
+        '[]'::json
+      ) AS events
+    FROM accounts a
+    WHERE a.id = ${clientId} AND a.role = 'client'
+    LIMIT 1
+  `
+  return rows[0] ?? null
+}
+
+export async function listClients() {
+  const user = await getSession()
+  if (user?.role !== 'admin') redirect('/login')
+  return db<ClientRecord[]>`
+    SELECT a.id, a.email, a.full_name, a.is_active, a.created_at, a.plan_id, a.payment_status, a.quoted_price, a.payment_reference, a.payment_reported_at,
+      COALESCE(
+        (SELECT json_agg(e ORDER BY e.created_at) FROM events e WHERE e.client_id = a.id),
+        '[]'::json
+      ) AS events
+    FROM accounts a
+    WHERE a.role = 'client'
+    ORDER BY a.created_at DESC
+  `
+}
+
+export async function getEventForClient(clientId: string) {
+  const user = await getSession()
+  if (!user || (user.role !== 'admin' && user.userId !== clientId)) redirect('/login')
+  const rows = await db<EventRecord[]>`
+    SELECT * FROM events WHERE client_id = ${clientId} ORDER BY created_at LIMIT 1
+  `
+  return rows[0] ?? null
+}

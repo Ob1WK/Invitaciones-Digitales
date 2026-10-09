@@ -1,16 +1,19 @@
-import { createClient } from '@/lib/supabase/server'
+import { getSession } from '@/lib/auth/session'
+import { db } from '@/lib/db'
+import { getClient, getEventForClient } from '@/lib/data'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import styles from './dashboard.module.css'
 import CopyInviteLink from './CopyInviteLink'
+import Checkout from './Checkout'
+import { getCatalog } from '@/lib/checkout'
 
 export default async function DashboardPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
-
-  const { data: event } = await supabase.from('events').select('*').eq('client_id', user.id).single()
-  const { data: client } = await supabase.from('clients').select('*').eq('id', user.id).single()
+  const user = await getSession()
+  if (!user || user.role !== 'client') redirect('/login')
+  const [event, client] = await Promise.all([getEventForClient(user.userId), getClient(user.userId)])
+  if (!client) redirect('/login')
+  if (user.payment_status !== 'approved') return <Checkout account={client} catalog={await getCatalog()} />
 
   // Contadores
   let confirmed = 0, pending = 0, declined = 0, totalGuests = 0
@@ -18,19 +21,21 @@ export default async function DashboardPage() {
 
   if (event) {
     if (event.event_type !== 'gift_list') {
-      const { data: guests } = await supabase.from('guests').select('rsvp_status, party_size').eq('event_id', event.id)
-      totalGuests = guests?.length ?? 0
+      const guests = await db<Array<{ rsvp_status: string; party_size: number }>>`
+        SELECT rsvp_status, party_size FROM guests WHERE event_id = ${event.id}
+      `
+      totalGuests = guests.length
       confirmed = guests
-        ?.filter(g => g.rsvp_status === 'confirmed')
-        .reduce((total, guest) => total + (guest.party_size || 1), 0) ?? 0
-      pending = guests?.filter(g => g.rsvp_status === 'pending').length ?? 0
-      declined = guests?.filter(g => g.rsvp_status === 'declined').length ?? 0
+        .filter(g => g.rsvp_status === 'confirmed')
+        .reduce((total, guest) => total + (guest.party_size || 1), 0)
+      pending = guests.filter(g => g.rsvp_status === 'pending').length
+      declined = guests.filter(g => g.rsvp_status === 'declined').length
     }
     if (event.event_type !== 'invitation') {
-      const { data: gifts } = await supabase.from('gifts').select('status').eq('event_id', event.id)
-      totalGifts = gifts?.length ?? 0
-      availableGifts = gifts?.filter(g => g.status === 'available').length ?? 0
-      deliveredGifts = gifts?.filter(g => g.status === 'delivered').length ?? 0
+      const gifts = await db<Array<{ status: string }>>`SELECT status FROM gifts WHERE event_id = ${event.id}`
+      totalGifts = gifts.length
+      availableGifts = gifts.filter(g => g.status === 'available').length
+      deliveredGifts = gifts.filter(g => g.status === 'delivered').length
     }
   }
 
@@ -43,16 +48,17 @@ export default async function DashboardPage() {
           <h1 className={styles.pageTitle}>Hola, {client?.full_name?.split(' ')[0] ?? 'bienvenida'} 👋</h1>
           <p className={styles.pageSubtitle}>
             {event?.event_date
-              ? `Tu evento es el ${new Date(event.event_date).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })}`
+              ? `Tu evento es el ${new Date(event.event_date.slice(0,10) + 'T12:00:00-03:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })}`
               : 'Panel de tu evento'}
           </p>
         </div>
       </div>
 
+      <Link href="/dashboard/editar" className={styles.btnPrimary}>Editar mi invitación →</Link>
       {event?.slug && <CopyInviteLink slug={event.slug} />}
 
       {/* Stats invitados */}
-      {event?.event_type !== 'gift_list' && (
+      {user.plan_id !== 'whatsapp' && (
         <div className={styles.statsSection}>
           <h2 className={styles.sectionTitle}>Invitados</h2>
           <div className={styles.statsGrid}>
@@ -80,7 +86,7 @@ export default async function DashboardPage() {
       )}
 
       {/* Stats regalos */}
-      {event?.event_type !== 'invitation' && (
+      {user.plan_id === 'full' && (
         <div className={styles.statsSection}>
           <h2 className={styles.sectionTitle}>Lista de regalos</h2>
           <div className={styles.statsGrid}>

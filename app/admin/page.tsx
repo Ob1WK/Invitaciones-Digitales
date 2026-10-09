@@ -1,12 +1,11 @@
-import { createAdminClient } from '@/lib/supabase/server'
+import { listClients } from '@/lib/data'
 import Link from 'next/link'
 import styles from './admin.module.css'
 
 export default async function AdminPage() {
-  const supabase = createAdminClient()
-  const { data: clients } = await supabase.from('clients').select('*, events(count)')
-  const total = clients?.length ?? 0
-  const active = clients?.filter((c: { is_active: boolean }) => c.is_active).length ?? 0
+  const clients = await listClients()
+  const total = clients.length
+  const active = clients.filter(c => c.payment_status === 'approved').length
 
   return (
     <div className={styles.page}>
@@ -22,17 +21,17 @@ export default async function AdminPage() {
         </div>
         <div className={styles.statCard}>
           <span className={styles.statNum}>{active}</span>
-          <span className={styles.statLabel}>Clientes activos</span>
+          <span className={styles.statLabel}>Invitaciones habilitadas</span>
         </div>
         <div className={styles.statCard}>
           <span className={styles.statNum}>{total - active}</span>
-          <span className={styles.statLabel}>Inactivos</span>
+          <span className={styles.statLabel}>Pendientes / suspendidas</span>
         </div>
       </div>
 
       <div className={styles.section}>
         <h2 className={styles.sectionTitle}>Clientes recientes</h2>
-        {clients && clients.length > 0 ? (
+        {clients.length > 0 ? (
           <table className={styles.table}>
             <thead>
               <tr>
@@ -48,8 +47,8 @@ export default async function AdminPage() {
                   <td>{client.full_name || '—'}</td>
                   <td>{client.email}</td>
                   <td>
-                    <span className={client.is_active ? styles.badgeActive : styles.badgeInactive}>
-                      {client.is_active ? 'Activo' : 'Inactivo'}
+                    <span className={client.payment_status === 'approved' ? styles.badgeActive : styles.badgeInactive}>
+                      {client.payment_status === 'approved' ? 'Habilitada' : 'Pendiente'}
                     </span>
                   </td>
                   <td>

@@ -1,5 +1,8 @@
 # dependencies
 node_modules/
+.pnpm-store/
+.vercel/
+.local/
 /.pnp
 .pnp.js
 .yarn/install-state.gz

@@ -44,6 +44,8 @@
     .gw-btn{display:block;width:100%;background:var(--gw-primary);color:#fff;padding:9px 20px;border-radius:100px;font-family:var(--gw-sans);font-size:.78rem;letter-spacing:.06em;text-align:center;cursor:pointer;border:none;transition:opacity .2s,transform .15s}
     .gw-btn:hover{opacity:.82;transform:translateY(-1px)}
     .gw-btn:disabled{cursor:wait;opacity:.55}
+    .gw-store{display:block;margin:0 0 10px;text-align:center;color:var(--gw-primary);font:600 .72rem var(--gw-sans);letter-spacing:.05em;text-decoration:none}
+    .gw-store:hover{text-decoration:underline;text-underline-offset:3px}
     .gw-reserved-note{display:block;text-align:center;font-family:var(--gw-sans);font-size:.73rem;color:var(--gw-text-soft);padding:6px 0;font-style:italic}
     .gw-state{text-align:center;padding:48px 20px;font-family:var(--gw-serif);font-style:italic;color:var(--gw-text-soft);letter-spacing:.04em}
   `;
@@ -64,6 +66,16 @@
     if (!value) return null;
     try {
       const url = new URL(value, window.location.origin);
+      return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function safeExternalUrl(value) {
+    if (!value) return null;
+    try {
+      const url = new URL(value);
       return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
     } catch {
       return null;
@@ -121,6 +133,15 @@
     body.appendChild(element('h4', 'gw-name', String(gift.name || 'Regalo')));
     body.appendChild(element('p', 'gw-desc', String(gift.description || '')));
     if (gift.price_range) body.appendChild(element('p', 'gw-price', String(gift.price_range)));
+
+    const storeUrl = safeExternalUrl(gift.store_url);
+    if (!reserved && storeUrl) {
+      const storeLink = element('a', 'gw-store', 'Ver en tienda →');
+      storeLink.href = storeUrl;
+      storeLink.target = '_blank';
+      storeLink.rel = 'noopener noreferrer';
+      body.appendChild(storeLink);
+    }
 
     if (reserved) {
       body.appendChild(element('span', 'gw-reserved-note', 'Este regalo ya fue elegido ♡'));

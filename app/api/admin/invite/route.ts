@@ -1,18 +1,11 @@
-import { createAdminClient } from '@/lib/supabase/server'
-import { requireAdmin } from '@/lib/auth/admin'
 import { NextResponse } from 'next/server'
+import { requireAdmin } from '@/lib/auth/admin'
 
-// POST /api/admin/invite — Reenviar magic link
-export async function POST(req: Request) {
+export async function POST() {
   const denied = await requireAdmin()
   if (denied) return denied
-
-  const { email } = await req.json()
-  const supabase = createAdminClient()
-
-  const { error } = await supabase.auth.admin.inviteUserByEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? ''}/auth/callback`,
-  })
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
-  return NextResponse.json({ ok: true })
+  return NextResponse.json(
+    { error: 'El acceso ahora se administra con la contraseña definida al crear el cliente.' },
+    { status: 410 },
+  )
 }

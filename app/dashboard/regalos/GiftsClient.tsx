@@ -1,11 +1,13 @@
 'use client'
 
+import { request } from '@/lib/request'
 import { useState } from 'react'
 import styles from '../dashboard.module.css'
+import { httpUrl } from '@/lib/catalog'
 
 type Gift = {
   id: string; event_id: string; name: string; description: string | null
-  image_url: string | null; price_range: string | null
+  image_url: string | null; store_url: string | null; price_range: string | null
   status: 'available' | 'reserved' | 'delivered'
   reserved_by: string | null; delivered_at: string | null; created_at: string
 }
@@ -18,7 +20,7 @@ export default function GiftsClient({ initialGifts, eventId }: { initialGifts: G
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
   const [updating, setUpdating] = useState<string | null>(null)
-  const [form, setForm] = useState({ name: '', description: '', price_range: '', image_url: '' })
+  const [form, setForm] = useState({ name: '', description: '', price_range: '', image_url: '', store_url: '' })
 
   function setF(k: string, v: string) { setForm(f => ({ ...f, [k]: v })) }
 
@@ -29,7 +31,7 @@ export default function GiftsClient({ initialGifts, eventId }: { initialGifts: G
   async function addGift(e: React.FormEvent) {
     e.preventDefault()
     setSaving(true)
-    const res = await fetch('/api/gifts', {
+    const res = await request('/api/gifts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ event_id: eventId, ...form }),
@@ -37,7 +39,7 @@ export default function GiftsClient({ initialGifts, eventId }: { initialGifts: G
     const data = await res.json()
     if (res.ok && data.gift) {
       setGifts(g => [...g, data.gift])
-      setForm({ name: '', description: '', price_range: '', image_url: '' })
+      setForm({ name: '', description: '', price_range: '', image_url: '', store_url: '' })
       setShowForm(false)
     }
     setSaving(false)
@@ -46,11 +48,12 @@ export default function GiftsClient({ initialGifts, eventId }: { initialGifts: G
   async function markDelivered(id: string) {
     if (!confirm('¿Marcar este regalo como entregado?')) return
     setUpdating(id)
-    await fetch(`/api/gifts/${id}`, {
+    const res = await request(`/api/gifts/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: 'delivered' }),
     })
+    if (!res.ok) { setUpdating(null); return }
     setGifts(g => g.map(gift => gift.id === id
       ? { ...gift, status: 'delivered', delivered_at: new Date().toISOString() }
       : gift
@@ -61,8 +64,8 @@ export default function GiftsClient({ initialGifts, eventId }: { initialGifts: G
   async function deleteGift(id: string, status: string) {
     if (status !== 'available') { alert('Solo podés eliminar regalos disponibles.'); return }
     if (!confirm('¿Eliminar este regalo?')) return
-    await fetch(`/api/gifts/${id}`, { method: 'DELETE' })
-    setGifts(g => g.filter(gift => gift.id !== id))
+    const res = await request(`/api/gifts/${id}`, { method: 'DELETE' })
+    if (res.ok) setGifts(g => g.filter(gift => gift.id !== id))
   }
 
   return (
@@ -107,6 +110,11 @@ export default function GiftsClient({ initialGifts, eventId }: { initialGifts: G
               <input type="url" className={styles.formInput} placeholder="https://..."
                 value={form.image_url} onChange={e => setF('image_url', e.target.value)} />
             </div>
+            <div className={`${styles.formGroup} ${styles.formGroupFull}`}>
+              <label className={styles.formLabel}>Enlace para comprar (opcional)</label>
+              <input type="url" className={styles.formInput} placeholder="https://tienda.com/producto"
+                value={form.store_url} onChange={e => setF('store_url', e.target.value)} />
+            </div>
           </div>
           <div className={styles.formActions}>
             <button type="button" className={styles.btnGhost} onClick={() => setShowForm(false)}>Cancelar</button>
@@ -134,6 +142,7 @@ export default function GiftsClient({ initialGifts, eventId }: { initialGifts: G
                 <h3 className={styles.giftName}>{gift.name}</h3>
                 {gift.description && <p className={styles.giftDesc}>{gift.description}</p>}
                 {gift.price_range && <p className={styles.giftPrice}>{gift.price_range}</p>}
+                {httpUrl(gift.store_url) && <a href={httpUrl(gift.store_url)} target="_blank" rel="noreferrer" className={styles.downloadLink}>Ver en tienda ↗</a>}
                 {gift.reserved_by && <p className={styles.giftReservedBy}>Reservado por: <strong>{gift.reserved_by}</strong></p>}
                 {gift.delivered_at && (
                   <p className={styles.giftDeliveredDate}>

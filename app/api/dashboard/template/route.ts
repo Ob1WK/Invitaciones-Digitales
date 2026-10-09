@@ -1,20 +1,18 @@
-import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
+import { requireClient } from '@/lib/auth/client'
+import { db } from '@/lib/db'
 
 export async function POST(req: Request) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-  const { template_id, primary_color, secondary_color } = await req.json()
-  if (!template_id || !primary_color || !secondary_color)
-    return NextResponse.json({ error: 'Faltan datos' }, { status: 400 })
-
-  const { error } = await supabase
-    .from('events')
-    .update({ template_id, primary_color, secondary_color, template_status: 'pending' })
-    .eq('client_id', user.id)
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+  const auth = await requireClient()
+  if (auth.response) return auth.response
+  const body = await req.json().catch(() => null)
+  if (typeof body?.template_id !== 'string' || !/^#[0-9a-f]{6}$/i.test(body?.primary_color) || !/^#[0-9a-f]{6}$/i.test(body?.secondary_color)) {
+    return NextResponse.json({ error: 'Faltan datos válidos.' }, { status: 400 })
+  }
+  await db`
+    UPDATE events SET template_id = ${body.template_id}, primary_color = ${body.primary_color},
+      secondary_color = ${body.secondary_color}, template_status = 'pending'
+    WHERE client_id = ${auth.session.userId}
+  `
   return NextResponse.json({ ok: true })
 }

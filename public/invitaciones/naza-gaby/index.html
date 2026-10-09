@@ -2251,6 +2251,16 @@ function buildGiftGrid() {
     }
   }
 
+  function safeExternalUrl(value) {
+    if (!value) return null;
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
   async function reserve(gift, button) {
     const reservedBy = window.prompt('¿A nombre de quién reservamos este regalo?')?.trim();
     if (!reservedBy) return;
@@ -2296,13 +2306,24 @@ function buildGiftGrid() {
       const description = document.createElement('p');
       description.className = 'gift-desc';
       description.textContent = String(gift.description || '');
+      const storeUrl = safeExternalUrl(gift.store_url);
+      const storeLink = storeUrl && gift.status !== 'reserved' ? document.createElement('a') : null;
+      if (storeLink) {
+        storeLink.className = 'gift-link';
+        storeLink.href = storeUrl;
+        storeLink.target = '_blank';
+        storeLink.rel = 'noopener noreferrer';
+        storeLink.textContent = 'Ver en tienda →';
+      }
       const action = document.createElement('button');
       action.type = 'button';
       action.className = gift.status === 'reserved' ? 'gift-link-disabled' : 'gift-link';
       action.textContent = gift.status === 'reserved' ? 'Reservado' : String(gift.price_range || 'Reservar');
       action.disabled = gift.status === 'reserved';
       if (gift.status !== 'reserved') action.addEventListener('click', () => reserve(gift, action));
-      info.append(title, description, action);
+      info.append(title, description);
+      if (storeLink) info.appendChild(storeLink);
+      info.appendChild(action);
       card.appendChild(info);
       return card;
     });

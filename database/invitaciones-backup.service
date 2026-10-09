@@ -1,0 +1,7 @@
+[Unit]
+Description=Respaldo PostgreSQL de Invitaciones Digitales
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/invitaciones-backup

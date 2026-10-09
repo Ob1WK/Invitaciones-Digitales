@@ -1,50 +1,31 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
+import { SESSION_COOKIE, verifySessionToken } from '@/lib/auth/session-token'
 
 export async function proxy(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({ request })
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() { return request.cookies.getAll() },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
-          supabaseResponse = NextResponse.next({ request })
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          )
-        },
-      },
+  if (request.nextUrl.pathname.startsWith('/api/')) {
+    if (!['GET','HEAD','OPTIONS'].includes(request.method)) {
+      const origin = request.headers.get('origin')
+      const expected = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin
+      if ((origin && origin !== expected && origin !== request.nextUrl.origin) || request.headers.get('sec-fetch-site') === 'cross-site') {
+        return NextResponse.json({ error: 'Origen no permitido.' }, { status: 403 })
+      }
     }
-  )
-
-  const { data: { user } } = await supabase.auth.getUser()
+    return NextResponse.next()
+  }
+  const session = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value)
   const { pathname } = request.nextUrl
 
   if (pathname.startsWith('/admin')) {
-    if (!user) {
-      return NextResponse.redirect(new URL('/login', request.url))
-    }
-    if (user.email !== process.env.ADMIN_EMAIL) {
-      return NextResponse.redirect(new URL('/dashboard', request.url))
-    }
+    if (!session) return NextResponse.redirect(new URL('/login', request.url))
+    if (session.role !== 'admin') return NextResponse.redirect(new URL('/dashboard', request.url))
   }
 
-  if (pathname.startsWith('/dashboard') && !user) {
-    return NextResponse.redirect(new URL('/login', request.url))
+  if (pathname.startsWith('/dashboard')) {
+    if (!session) return NextResponse.redirect(new URL('/login', request.url))
+    if (session.role !== 'client') return NextResponse.redirect(new URL('/admin', request.url))
   }
 
-  if (pathname === '/login' && user) {
-    const isAdmin = user.email === process.env.ADMIN_EMAIL
-    return NextResponse.redirect(new URL(isAdmin ? '/admin' : '/dashboard', request.url))
-  }
-
-  return supabaseResponse
+  return NextResponse.next()
 }
 
-export const config = {
-  matcher: ['/admin/:path*', '/dashboard/:path*', '/login'],
-}
+export const config = { matcher: ['/admin/:path*', '/dashboard/:path*', '/login', '/api/:path*'] }

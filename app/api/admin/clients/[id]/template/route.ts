@@ -1,19 +1,11 @@
-import { createAdminClient } from '@/lib/supabase/server'
-import { requireAdmin } from '@/lib/auth/admin'
 import { NextResponse } from 'next/server'
+import { requireAdmin } from '@/lib/auth/admin'
+import { db } from '@/lib/db'
 
 export async function PATCH(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const denied = await requireAdmin()
   if (denied) return denied
-
-  const supabase = createAdminClient()
   const { id } = await params
-
-  const { error } = await supabase
-    .from('events')
-    .update({ template_status: 'ready' })
-    .eq('client_id', id)
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+  await db`UPDATE events SET template_status = 'ready' WHERE client_id = ${id}`
   return NextResponse.json({ ok: true })
 }

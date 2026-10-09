@@ -1,13 +1,12 @@
-import { createClient } from '@/lib/supabase/server'
+import { getSession } from '@/lib/auth/session'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import styles from './admin.module.css'
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getSession()
 
-  if (!user || user.email !== process.env.ADMIN_EMAIL) redirect('/login')
+  if (!user || user.role !== 'admin') redirect('/login')
 
   return (
     <div className={styles.layout}>
@@ -23,9 +22,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <nav className={styles.sidebarNav}>
           <Link href="/admin" className={styles.navLink}>📊 Resumen</Link>
           <Link href="/admin/clientes" className={styles.navLink}>👥 Clientes</Link>
+          <Link href="/admin/configuracion" className={styles.navLink}>Precios y transferencias</Link>
+          <Link href="/" className={styles.navLink}>← Volver al inicio</Link>
           <Link href="/admin/clientes/nuevo" className={styles.navLinkCta}>+ Nuevo cliente</Link>
         </nav>
-        <form action="/auth/signout" method="POST" className={styles.sidebarFooter}>
+        <form action="/api/auth/signout" method="POST" className={styles.sidebarFooter}>
           <p className={styles.adminEmail}>{user.email}</p>
           <LogoutButton />
         </form>
@@ -37,6 +38,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
 function LogoutButton() {
   return (
-    <a href="/api/auth/signout" className={styles.logoutBtn}>Cerrar sesión</a>
+    <button type="submit" className={styles.logoutBtn}>Cerrar sesión</button>
   )
 }

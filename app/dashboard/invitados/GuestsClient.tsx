@@ -1,5 +1,6 @@
 'use client'
 
+import { request } from '@/lib/request'
 import { useState, useRef } from 'react'
 import * as XLSX from 'xlsx'
 import styles from '../dashboard.module.css'
@@ -35,7 +36,7 @@ export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
   async function addGuest(e: React.FormEvent) {
     e.preventDefault()
     setSaving(true)
-    const res = await fetch('/api/guests', {
+    const res = await request('/api/guests', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ event_id: eventId, name: newName, phone: newPhone || null }),
@@ -51,11 +52,12 @@ export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
   // ── Cambiar RSVP ──
   async function updateRsvp(id: string, rsvp_status: string) {
     setUpdating(id)
-    await fetch(`/api/guests/${id}`, {
+    const res = await request(`/api/guests/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ rsvp_status }),
     })
+    if (!res.ok) { setUpdating(null); return }
     setGuests(g => g.map(guest => guest.id === id
       ? { ...guest, rsvp_status: rsvp_status as Guest['rsvp_status'], responded_at: new Date().toISOString() }
       : guest
@@ -66,8 +68,8 @@ export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
   // ── Eliminar ──
   async function deleteGuest(id: string) {
     if (!confirm('¿Eliminar este invitado?')) return
-    await fetch(`/api/guests/${id}`, { method: 'DELETE' })
-    setGuests(g => g.filter(guest => guest.id !== id))
+    const res = await request(`/api/guests/${id}`, { method: 'DELETE' })
+    if (res.ok) setGuests(g => g.filter(guest => guest.id !== id))
   }
 
   // ── Import Excel ──
@@ -85,7 +87,7 @@ export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
       })).filter(r => r.name)
 
       if (toImport.length === 0) { alert('No se encontraron invitados en el archivo.'); return }
-      const res = await fetch('/api/guests/import', {
+      const res = await request('/api/guests/import', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ event_id: eventId, guests: toImport }),

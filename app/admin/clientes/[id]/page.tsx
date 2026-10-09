@@ -1,8 +1,8 @@
-import { createAdminClient } from '@/lib/supabase/server'
+import { getClient } from '@/lib/data'
 import Link from 'next/link'
 import styles from '../../admin.module.css'
-import UploadZone from './UploadZone'
-import MarkTemplateReady from './MarkTemplateReady'
+import { PLANS, money } from '@/lib/catalog'
+import ClientsTable from '../ClientsTable'
 
 const TEMPLATE_LABELS: Record<string, string> = {
   'boda-template-1-romantico': 'Romántico',
@@ -14,14 +14,8 @@ const TEMPLATE_LABELS: Record<string, string> = {
 }
 
 export default async function ClientDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const supabase = createAdminClient()
   const { id } = await params
-
-  const { data: client } = await supabase
-    .from('clients')
-    .select('*, events(*)')
-    .eq('id', id)
-    .single()
+  const client = await getClient(id)
 
   if (!client) {
     return <div className={styles.page}>Cliente no encontrado</div>
@@ -38,6 +32,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
         </div>
       </div>
 
+      <ClientsTable clients={[client]} />
       <div className={styles.detailGrid}>
         <div className={styles.detailCard}>
           <h2 className={styles.detailCardTitle}>Información del Evento</h2>
@@ -60,12 +55,11 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
         </div>
 
         <div className={styles.detailCard}>
-          <h2 className={styles.detailCardTitle}>Archivos de la Invitación</h2>
-          <p className={styles.detailCardDesc}>
-            Subí aquí el `index.html`, `style.css` y demás archivos de la invitación.
-            Se guardarán en Supabase Storage y se verán en la URL del evento.
-          </p>
-          <UploadZone clientId={id} />
+          <h2 className={styles.detailCardTitle}>Plan y pago</h2>
+          <p>{PLANS.find(p => p.id === client.plan_id)?.detail || 'Todavía no eligió un plan'}</p>
+          {client.quoted_price && <p>{money(client.quoted_price)}</p>}
+          <p>Transferencia: {client.payment_reference || 'Sin aviso de pago'}</p>
+          <p>El cliente edita su invitación desde su panel después de la habilitación.</p>
         </div>
 
         <div className={styles.detailCard}>
@@ -81,14 +75,14 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
               <div className={styles.infoItem}>
                 <span className={styles.infoLabel}>Color principal:</span>
                 <span className={styles.infoValue} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ display: 'inline-block', width: '16px', height: '16px', background: event.primary_color, borderRadius: '50%', border: '1px solid rgba(0,0,0,0.1)', flexShrink: 0 }} />
+                  <span style={{ display: 'inline-block', width: '16px', height: '16px', background: event.primary_color ?? '#c9a876', borderRadius: '50%', border: '1px solid rgba(0,0,0,0.1)', flexShrink: 0 }} />
                   {event.primary_color}
                 </span>
               </div>
               <div className={styles.infoItem}>
                 <span className={styles.infoLabel}>Color secundario:</span>
                 <span className={styles.infoValue} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ display: 'inline-block', width: '16px', height: '16px', background: event.secondary_color, borderRadius: '50%', border: '1px solid rgba(0,0,0,0.1)', flexShrink: 0 }} />
+                  <span style={{ display: 'inline-block', width: '16px', height: '16px', background: event.secondary_color ?? '#9a7070', borderRadius: '50%', border: '1px solid rgba(0,0,0,0.1)', flexShrink: 0 }} />
                   {event.secondary_color}
                 </span>
               </div>
@@ -101,14 +95,10 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                   }
                 </span>
               </div>
-              {event.template_status === 'pending' && (
-                <div style={{ marginTop: '8px' }}>
-                  <MarkTemplateReady clientId={id} />
-                </div>
-              )}
+
               <div style={{ marginTop: '8px' }}>
                 <a
-                  href={`/templates/${event.template_id}.html`}
+                  href={`/temas/${event.template_id}`}
                   target="_blank"
                   rel="noreferrer"
                   className={styles.infoValueLink}

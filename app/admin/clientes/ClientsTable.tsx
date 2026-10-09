@@ -3,28 +3,24 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import styles from '../admin.module.css'
+import type { ClientRecord } from '@/lib/data'
+import { PLANS, money } from '@/lib/catalog'
+import { request } from '@/lib/request'
 
-type Client = {
-  id: string
-  email: string
-  full_name: string | null
-  is_active: boolean
-  created_at: string
-  events: Array<{ id: string; event_name: string; event_type: string; event_date: string | null; custom_url: string | null }>
-}
 
-export default function ClientsTable({ clients }: { clients: Client[] }) {
+export default function ClientsTable({ clients }: { clients: ClientRecord[] }) {
   const [list, setList] = useState(clients)
   const [loading, setLoading] = useState<string | null>(null)
 
   async function toggleActive(id: string, current: boolean) {
     setLoading(id)
-    await fetch(`/api/admin/clients/${id}`, {
+    const res = await request(`/api/admin/clients/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ is_active: !current }),
+      body: JSON.stringify({ payment_status: current ? 'suspended' : 'approved' }),
     })
-    setList(l => l.map(c => c.id === id ? { ...c, is_active: !current } : c))
+    if (!res.ok) { setLoading(null); return }
+    setList(l => l.map(c => c.id === id ? { ...c, payment_status: current ? 'suspended' : 'approved' } : c))
     setLoading(null)
   }
 
@@ -34,10 +30,8 @@ export default function ClientsTable({ clients }: { clients: Client[] }) {
     if (!ok) return
 
     setLoading(id)
-    const res = await fetch(`/api/admin/clients/${id}`, { method: 'DELETE' })
+    const res = await request(`/api/admin/clients/${id}`, { method: 'DELETE' })
     if (!res.ok) {
-      const body = await res.json().catch(() => null)
-      alert(body?.error ?? 'No se pudo eliminar el cliente.')
       setLoading(null)
       return
     }
@@ -62,8 +56,8 @@ export default function ClientsTable({ clients }: { clients: Client[] }) {
             <th>Nombre</th>
             <th>Email</th>
             <th>Evento</th>
-            <th>Tipo</th>
-            <th>URL</th>
+            <th>Plan / Importe</th>
+            <th>Transferencia</th>
             <th>Estado</th>
             <th>Acciones</th>
           </tr>
@@ -81,28 +75,24 @@ export default function ClientsTable({ clients }: { clients: Client[] }) {
                 <td className={styles.tdEmail}>{client.email}</td>
                 <td>{event?.event_name || '—'}</td>
                 <td>
-                  {event?.event_type === 'invitation' && <span className={styles.tag}>Invitación</span>}
-                  {event?.event_type === 'gift_list' && <span className={styles.tagGift}>Lista</span>}
-                  {event?.event_type === 'both' && <span className={styles.tagBoth}>Ambas</span>}
-                  {!event && '—'}
+                  {PLANS.find(p => p.id === client.plan_id)?.name || 'Sin elegir'}
+                  {client.quoted_price && <p>{money(client.quoted_price)}</p>}
                 </td>
                 <td>
-                  {event?.custom_url
-                    ? <a href={event.custom_url} target="_blank" rel="noreferrer" className={styles.urlLink}>Ver ↗</a>
-                    : '—'}
+                  {client.payment_reference || 'Sin aviso'}
                 </td>
                 <td>
-                  <span className={client.is_active ? styles.badgeActive : styles.badgeInactive}>
-                    {client.is_active ? 'Activo' : 'Inactivo'}
+                  <span className={client.payment_status === 'approved' ? styles.badgeActive : styles.badgeInactive}>
+                    {{ draft: 'Sin pedido', pending: 'Pago pendiente', approved: 'Habilitada', suspended: 'Suspendida' }[client.payment_status]}
                   </span>
                 </td>
                 <td className={styles.tdActions}>
                   <button
                     className={styles.actionBtn}
-                    onClick={() => toggleActive(client.id, client.is_active)}
-                    disabled={loading === client.id}
+                    onClick={() => toggleActive(client.id, client.payment_status === 'approved')}
+                    disabled={loading === client.id || !client.plan_id}
                   >
-                    {client.is_active ? 'Desactivar' : 'Activar'}
+                    {client.payment_status === 'approved' ? 'Suspender invitación' : 'Confirmar pago y habilitar'}
                   </button>
                   <Link href={`/admin/clientes/${client.id}`} className={styles.actionBtnPrimary}>
                     Gestionar

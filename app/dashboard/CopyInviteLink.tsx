@@ -4,10 +4,11 @@ import styles from './dashboard.module.css'
 
 export default function CopyInviteLink({ slug }: { slug: string }) {
   const [copied, setCopied] = useState(false)
-  const path = `/inv/${slug}/index.html`
+  const path = `/inv/${slug}`
 
   const copy = async () => {
-    await navigator.clipboard.writeText(window.location.origin + path)
+    try { await navigator.clipboard.writeText(window.location.origin + path) }
+    catch { alert('No pudimos copiar el enlace. Abrí la invitación y copialo desde la barra del navegador.'); return }
     setCopied(true)
     setTimeout(() => setCopied(false), 2500)
   }

@@ -367,3 +367,24 @@
 .excelHint { font-size: 0.75rem; color: var(--text-soft); margin-bottom: 16px; }
 .downloadLink { color: var(--gold-dark); margin-left: 4px; }
 .downloadLink:hover { text-decoration: underline; }
+
+/* Navegación accesible también en pantallas pequeñas. */
+.sidebar { overflow-y: auto; }
+.main { min-width: 0; }
+.logoutBtn { border: 0; background: transparent; padding: 10px 0; cursor: pointer; font-family: inherit; }
+.layout a:focus-visible, .layout button:focus-visible { outline: 2px solid var(--gold-dark); outline-offset: 3px; }
+@media (max-width: 760px) {
+  .layout { display: block; }
+  .sidebar { position: static; width: 100%; padding: 18px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .sidebarNav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
+  .sidebarFooter { margin-top: 12px; padding-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .eventName, .sidebarRole { margin-bottom: 0; }
+  .main { margin-left: 0; }
+  .page { padding: 24px 16px; }
+  .pageTitle { font-size: 1.6rem; }
+  .formCard { padding: 20px; }
+  .formInput, .formSelect { font-size: 16px; }
+  .detailGrid, .formRow { grid-template-columns: 1fr; }
+  .statsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inviteActions { flex-wrap: wrap; }
+}

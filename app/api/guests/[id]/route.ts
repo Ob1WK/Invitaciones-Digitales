@@ -1,31 +1,42 @@
-import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
+import { requireClient } from '@/lib/auth/client'
+import { db } from '@/lib/db'
 
-// PATCH /api/guests/[id]
+const STATUSES = new Set(['pending', 'confirmed', 'declined'])
+
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await requireClient('guests')
+  if (auth.response) return auth.response
   const { id } = await params
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const body = await req.json().catch(() => null)
+  const status = typeof body?.rsvp_status === 'string' ? body.rsvp_status : ''
+  if (!STATUSES.has(status)) return NextResponse.json({ error: 'Estado inválido.' }, { status: 400 })
 
-  const body = await req.json()
-  const updates: Record<string, unknown> = {}
-  if (body.rsvp_status) { updates.rsvp_status = body.rsvp_status; updates.responded_at = new Date().toISOString() }
-  if (body.notes !== undefined) updates.notes = body.notes
-
-  const { error } = await supabase.from('guests').update(updates).eq('id', id)
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+  try {
+    await db.begin(async sql => {
+      const [event] = await sql`SELECT e.id, e.max_capacity FROM events e JOIN guests g ON g.event_id = e.id
+        WHERE g.id = ${id} AND e.client_id = ${auth.session.userId} FOR UPDATE OF e`
+      if (!event) throw new Error('Invitado no encontrado.')
+      const [guest] = await sql`SELECT party_size FROM guests WHERE id = ${id}`
+      if (status === 'confirmed' && event.max_capacity) {
+        const [count] = await sql`SELECT COALESCE(sum(party_size),0)::integer total FROM guests WHERE event_id = ${event.id} AND id <> ${id} AND rsvp_status = 'confirmed'`
+        if (count.total + guest.party_size > event.max_capacity) throw new Error('Se supera la capacidad del evento.')
+      }
+      await sql`UPDATE guests SET rsvp_status = ${status}, responded_at = now() WHERE id = ${id}`
+    })
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'No se pudo actualizar.' }, { status: 409 })
+  }
   return NextResponse.json({ ok: true })
 }
 
-// DELETE /api/guests/[id]
-export async function DELETE(_: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await requireClient('guests')
+  if (auth.response) return auth.response
   const { id } = await params
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-  const { error } = await supabase.from('guests').delete().eq('id', id)
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+  await db`
+    DELETE FROM guests g USING events e
+    WHERE g.id = ${id} AND e.id = g.event_id AND e.client_id = ${auth.session.userId}
+  `
   return NextResponse.json({ ok: true })
 }

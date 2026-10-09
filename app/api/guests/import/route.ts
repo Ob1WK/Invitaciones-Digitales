@@ -1,19 +1,40 @@
-import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
+import { requireClient } from '@/lib/auth/client'
+import { db } from '@/lib/db'
 
-// POST /api/guests/import — Bulk import desde Excel
 export async function POST(req: Request) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-  const { event_id, guests } = await req.json()
-  if (!Array.isArray(guests) || guests.length === 0) {
-    return NextResponse.json({ error: 'No guests provided' }, { status: 400 })
+  const auth = await requireClient('guests')
+  if (auth.response) return auth.response
+  const body = await req.json().catch(() => null)
+  if (typeof body?.event_id !== 'string' || !Array.isArray(body?.guests) || !body.guests.length || body.guests.length > 500) {
+    return NextResponse.json({ error: 'La lista de invitados no es válida.' }, { status: 400 })
   }
 
-  const rows = guests.map(g => ({ event_id, name: g.name, phone: g.phone || null }))
-  const { data, error } = await supabase.from('guests').insert(rows).select()
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
-  return NextResponse.json({ guests: data })
+  const events = await db<Array<{ id: string }>>`
+    SELECT id FROM events WHERE id = ${body.event_id} AND client_id = ${auth.session.userId}
+  `
+  if (!events[0]) return NextResponse.json({ error: 'Evento no encontrado.' }, { status: 404 })
+
+  const cleanGuests = body.guests
+    .map((guest: unknown) => {
+      const row = guest && typeof guest === 'object' ? guest as Record<string, unknown> : {}
+      return {
+        name: typeof row.name === 'string' ? row.name.trim().slice(0, 120) : '',
+        phone: typeof row.phone === 'string' ? row.phone.trim().slice(0, 40) : null,
+      }
+    })
+    .filter((guest: { name: string }) => guest.name)
+
+  const guests = await db.begin(async sql => {
+    const inserted = []
+    for (const guest of cleanGuests) {
+      const [row] = await sql`
+        INSERT INTO guests (event_id, name, phone)
+        VALUES (${body.event_id}, ${guest.name}, ${guest.phone || null}) RETURNING *
+      `
+      inserted.push(row)
+    }
+    return inserted
+  })
+  return NextResponse.json({ guests }, { status: 201 })
 }

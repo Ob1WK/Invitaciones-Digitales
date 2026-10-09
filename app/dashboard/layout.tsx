@@ -1,14 +1,13 @@
-import { createClient } from '@/lib/supabase/server'
+import { getSession } from '@/lib/auth/session'
+import { getEventForClient } from '@/lib/data'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import styles from './dashboard.module.css'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
-
-  const { data: event } = await supabase.from('events').select('*').eq('client_id', user.id).single()
+  const user = await getSession()
+  if (!user || user.role !== 'client') redirect('/login')
+  const event = await getEventForClient(user.userId)
 
   return (
     <div className={styles.layout}>
@@ -23,22 +22,23 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {event && <p className={styles.eventName}>{event.event_name}</p>}
         <nav className={styles.sidebarNav}>
           <Link href="/dashboard" className={styles.navLink}>🏠 Mi panel</Link>
-          <Link href="/dashboard/plantilla" className={styles.navLink}>🎨 Mi plantilla</Link>
-          {(!event || event.event_type === 'invitation' || event.event_type === 'both') && (
+          <Link href="/" className={styles.navLink}>← Volver al inicio</Link>
+          {user.payment_status === 'approved' && <Link href="/dashboard/editar" className={styles.navLink}>✎ Editar invitación</Link>}
+          {user.payment_status === 'approved' && ['panel','full'].includes(user.plan_id ?? '') && (
             <Link href="/dashboard/invitados" className={styles.navLink}>👥 Invitados</Link>
           )}
-          {(!event || event.event_type === 'gift_list' || event.event_type === 'both') && (
+          {user.payment_status === 'approved' && user.plan_id === 'full' && (
             <Link href="/dashboard/regalos" className={styles.navLink}>🎁 Lista de regalos</Link>
           )}
-          {event?.slug && (
-            <a href={`/inv/${event.slug}/index.html`} target="_blank" rel="noreferrer" className={styles.navLinkExternal}>
+          {user.payment_status === 'approved' && event?.slug && (
+            <a href={`/inv/${event.slug}`} target="_blank" rel="noreferrer" className={styles.navLinkExternal}>
               Ver mi invitación ↗
             </a>
           )}
         </nav>
         <div className={styles.sidebarFooter}>
           <p className={styles.userEmail}>{user.email}</p>
-          <a href="/api/auth/signout" className={styles.logoutBtn}>Cerrar sesión</a>
+          <form action="/api/auth/signout" method="POST"><button type="submit" className={styles.logoutBtn}>Cerrar sesión</button></form>
         </div>
       </aside>
       <main className={styles.main}>{children}</main>
