@@ -1,45 +1,42 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
+import { THEMES } from '@/lib/catalog'
 
-const TEMPLATES = [
+const PLANS = [
   {
-    id: 'romantico',
-    label: 'Romántico',
-    bg: '#fdfaf5', accent: '#c49a8a', text: '#2a1f18',
-    preview: { names: 'Sofía & Juan', date: '14 · 02 · 2026', emoji: '🌸' },
+    name: 'Esencial',
+    eyebrow: 'Para compartir fácil',
+    description: 'Tu invitación completa con confirmación directa por WhatsApp.',
+    features: ['Diseño y apertura a elección', 'Editor de contenido', 'Confirmación por WhatsApp'],
   },
   {
-    id: 'moderno',
-    label: 'Moderno',
-    bg: '#111118', accent: '#c9a876', text: '#ffffff',
-    preview: { names: 'Vale & Nico', date: '21 · 06 · 2026', emoji: '◆' },
+    name: 'Organizada',
+    eyebrow: 'La favorita',
+    description: 'Recibí y ordená las respuestas de tus invitados desde el panel.',
+    features: ['Todo lo del plan Esencial', 'Confirmaciones en el panel', 'Gestión de invitados'],
+    featured: true,
   },
   {
-    id: 'boho',
-    label: 'Boho',
-    bg: '#f4ede1', accent: '#7a8c5e', text: '#3a2e22',
-    preview: { names: 'Lu & Maxi', date: '05 · 10 · 2026', emoji: '🌿' },
+    name: 'Completa',
+    eyebrow: 'Toda la experiencia',
+    description: 'Sumá una lista de regalos reservable a la experiencia de tu evento.',
+    features: ['Todo lo del plan Organizada', 'Lista de regalos', 'Reservas en tiempo real'],
   },
-  {
-    id: 'artdeco',
-    label: 'Art Deco',
-    bg: '#0d0d0d', accent: '#d4af37', text: '#f5f0e8',
-    preview: { names: 'Caro & Tomás', date: '12 · 04 · 2026', emoji: '✦' },
-  },
-  {
-    id: 'editorial',
-    label: 'Editorial',
-    bg: '#ffffff', accent: '#1a1a1a', text: '#1a1a1a',
-    preview: { names: 'Pau & Fer', date: '30 · 08 · 2026', emoji: '❖' },
-  },
-  {
-    id: 'acuarela',
-    label: 'Acuarela',
-    bg: '#fef6f8', accent: '#c47a9a', text: '#2a1820',
-    preview: { names: 'Ceci & Andrés', date: '17 · 01 · 2026', emoji: '✿' },
-  },
+]
+
+const STEPS = [
+  ['01', 'Elegís tu experiencia', 'Creás tu cuenta y combinás plan, estilo y apertura. Podés probar cada opción antes de decidir.'],
+  ['02', 'Confirmamos tu pago', 'Transferís y avisás desde el panel. Cuando verificamos el pago, habilitamos tu invitación.'],
+  ['03', 'Editás y compartís', 'Personalizás cada detalle, publicás tu enlace y seguís las respuestas sin depender de nadie.'],
+]
+
+const METRICS = [
+  ['06', 'estilos con identidad'],
+  ['05', 'aperturas animadas'],
+  ['100%', 'editable por vos'],
+  ['24/7', 'tu invitación online'],
 ]
 
 export default function LandingPage() {
@@ -47,19 +44,25 @@ export default function LandingPage() {
 
   useEffect(() => {
     const nav = document.getElementById('nav')
-    const handleScroll = () => nav?.classList.toggle('scrolled', window.scrollY > 40)
-    window.addEventListener('scroll', handleScroll)
+    const handleScroll = () => nav?.classList.toggle('scrolled', window.scrollY > 28)
+    handleScroll()
+    window.addEventListener('scroll', handleScroll, { passive: true })
 
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((e, i) => {
-        if (e.isIntersecting) {
-          setTimeout(() => e.target.classList.add('visible'), i * 90)
-          observer.unobserve(e.target)
-        }
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const elements = document.querySelectorAll<HTMLElement>('[data-reveal]')
+    if (reducedMotion || !('IntersectionObserver' in window)) {
+      elements.forEach(element => { element.dataset.visible = 'true' })
+      return () => window.removeEventListener('scroll', handleScroll)
+    }
+
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return
+        ;(entry.target as HTMLElement).dataset.visible = 'true'
+        observer.unobserve(entry.target)
       })
-    }, { threshold: 0.1 })
-
-    document.querySelectorAll('.fade-up').forEach(el => observer.observe(el))
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px' })
+    elements.forEach(element => observer.observe(element))
 
     return () => {
       window.removeEventListener('scroll', handleScroll)
@@ -67,32 +70,30 @@ export default function LandingPage() {
     }
   }, [])
 
+  const closeMenu = () => setMenuOpen(false)
+
   return (
-    <main>
-      {/* ── NAV ── */}
-      <nav className="nav" id="nav">
+    <main className="landing">
+      <nav className="nav" id="nav" aria-label="Navegación principal">
         <div className="nav-inner">
-          <div className="nav-logo">
-            <span className="nav-logo-symbol">✦</span>
-            <div>
-              <span className="nav-logo-top">INVITACIONES</span>
-              <span className="nav-logo-bottom">DIGITALES</span>
-            </div>
-          </div>
+          <Link href="#inicio" className="brand" onClick={closeMenu} aria-label="Invitaciones Digitales, inicio">
+            <span className="brand-mark" aria-hidden="true">✦</span>
+            <span><strong>INVITACIONES</strong><small>DIGITALES</small></span>
+          </Link>
           <ul className={`nav-links${menuOpen ? ' nav-links--open' : ''}`}>
-            <li><a href="#inicio" onClick={() => setMenuOpen(false)}>Inicio</a></li>
-            <li><a href="#plantillas" onClick={() => setMenuOpen(false)}>Plantillas</a></li>
-            <li><a href="#como-funciona" onClick={() => setMenuOpen(false)}>Cómo funciona</a></li>
-            <li><a href="#demo" onClick={() => setMenuOpen(false)}>Demo</a></li>
-            <li><a href="#contacto" onClick={() => setMenuOpen(false)}>Contacto</a></li>
+            <li><a href="#plantillas" onClick={closeMenu}>Diseños</a></li>
+            <li><a href="#experiencia" onClick={closeMenu}>Experiencia</a></li>
+            <li><a href="#planes" onClick={closeMenu}>Planes</a></li>
+            <li><a href="#como-funciona" onClick={closeMenu}>Cómo funciona</a></li>
           </ul>
           <div className="nav-actions">
-            <Link href="/login" className="btn-nav-login">Acceder</Link>
-            <Link href="/registro" className="btn-nav-cta">Crear cuenta</Link>
+            <Link href="/login" className="btn-nav-login">Ingresar</Link>
+            <Link href="/registro" className="btn-nav-cta">Crear invitación</Link>
             <button
               className={`hamburger${menuOpen ? ' hamburger--open' : ''}`}
-              onClick={() => setMenuOpen(v => !v)}
-              aria-label="Menú"
+              onClick={() => setMenuOpen(value => !value)}
+              aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
+              aria-expanded={menuOpen}
             >
               <span /><span /><span />
             </button>
@@ -100,213 +101,178 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      {/* ── HERO ── */}
       <section className="hero" id="inicio">
-        <div className="hero-bg-deco" aria-hidden />
+        <div className="hero-aura" aria-hidden="true" />
         <div className="hero-content">
-          <div className="hero-eyebrow">✦ Invitaciones Digitales Personalizadas ✦</div>
+          <p className="hero-eyebrow"><span>✦</span> Tu evento empieza acá</p>
           <h1 className="hero-title">
-            Cada momento<br />
-            <em>merece ser anunciado</em><br />
-            con elegancia
+            Una invitación que se siente <em>tan única como tu historia.</em>
           </h1>
           <p className="hero-desc">
-            Diseños exclusivos para bodas, cumpleaños y eventos.<br className="hero-br" />
-            Tus invitados lo van a recordar.
+            Diseñá, personalizá y compartí una experiencia digital inolvidable. Confirmaciones, regalos y cada detalle de tu evento, en un solo lugar.
           </p>
           <div className="hero-buttons">
-            <Link href="/registro" className="btn-primary btn-lg">Crear mi invitación ♡</Link>
-            <a href="#plantillas" className="btn-ghost-dark btn-lg">Ver diseños</a>
+            <Link href="/registro" className="btn-primary btn-lg">Crear mi invitación <span>→</span></Link>
+            <a href="#plantillas" className="btn-ghost-dark btn-lg">Explorar diseños</a>
           </div>
-          <div className="hero-trust">
-            <span>✓ Lista de regalos integrada</span>
-            <span>✓ Confirmación de asistencia</span>
-            <span>✓ Personalización total</span>
+          <div className="hero-proof" aria-label="Beneficios principales">
+            <span><b>✓</b> Sin conocimientos técnicos</span>
+            <span><b>✓</b> Lista para compartir</span>
+            <span><b>✓</b> Pago único</span>
           </div>
         </div>
-        <div className="hero-visual">
-          <div className="hero-cards">
-            <div className="hcard hcard--1">
-              <div className="hcard-inner">
-                <div className="hcard-deco">🌸</div>
-                <p className="hcard-label">NOS CASAMOS</p>
-                <p className="hcard-names">Naza<br/><span>&</span><br/>Gaby</p>
-                <p className="hcard-date">14 · 02 · 2026</p>
-                <div className="hcard-btn">CONFIRMAR ASISTENCIA</div>
-              </div>
-            </div>
-            <div className="hcard hcard--2">
-              <div className="hcard-inner hcard-inner--dark">
-                <p className="hcard-num">30</p>
-                <p className="hcard-anos">AÑOS</p>
-                <p className="hcard-festejo">¡A festejar!</p>
-                <p className="hcard-date hcard-date--light">15 · 06 · 2026</p>
-                <div className="hcard-btn hcard-btn--dark">CONFIRMAR</div>
-              </div>
-            </div>
-            <div className="hcard hcard--3">
-              <div className="hcard-inner hcard-inner--boho">
-                <div className="hcard-deco">🌿</div>
-                <p className="hcard-label hcard-label--sage">TE INVITAMOS</p>
-                <p className="hcard-names hcard-names--earth">Lu<br/><span>&</span><br/>Maxi</p>
-                <p className="hcard-date hcard-date--earth">05 · 10 · 2026</p>
-              </div>
+
+        <div className="hero-visual" aria-label="Ejemplos de invitaciones digitales">
+          <div className="hero-orbit hero-orbit--one" aria-hidden="true" />
+          <div className="hero-orbit hero-orbit--two" aria-hidden="true" />
+          <div className="hero-card hero-card--back" aria-hidden="true">
+            <span className="hero-card-kicker">CELEBRAMOS</span>
+            <strong>30</strong><i>años</i><small>15 · 06 · 2027</small>
+          </div>
+          <div className="hero-phone">
+            <div className="phone-bar"><span>9:41</span><i /></div>
+            <div className="phone-invite">
+              <span className="phone-flower">❀</span>
+              <small>NOS CASAMOS</small>
+              <strong>Sofía <i>&</i> Juan</strong>
+              <span>7 de noviembre de 2027</span>
+              <span className="phone-button">CONFIRMAR ASISTENCIA</span>
             </div>
           </div>
-          <div className="hero-scroll-hint">Desplazá para explorar ↓</div>
+          <div className="hero-card hero-card--front" aria-hidden="true">
+            <span>❧</span><small>TE INVITAMOS</small><strong>Lu & Maxi</strong><i>05 · 10 · 2027</i>
+          </div>
+          <div className="floating-note floating-note--top"><span>✓</span><b>Respuesta recibida</b><small>María confirmó para 2</small></div>
+          <div className="floating-note floating-note--bottom"><span>✦</span><b>Tu diseño, tus reglas</b><small>Editalo desde el panel</small></div>
         </div>
       </section>
 
-      {/* ── PLANTILLAS ── */}
+      <section className="metrics" aria-label="Características de la plataforma">
+        {METRICS.map(([value, label], index) => (
+          <div className="metric" key={label} data-reveal style={{ '--delay': `${index * 70}ms` } as CSSProperties}>
+            <strong>{value}</strong><span>{label}</span>
+          </div>
+        ))}
+      </section>
+
       <section className="section templates-section" id="plantillas">
         <div className="section-inner">
-          <p className="section-eyebrow fade-up">DISEÑOS EXCLUSIVOS</p>
-          <div className="eyebrow-ornament fade-up">♡</div>
-          <h2 className="section-title fade-up">6 estilos, cada uno<br/><em>único e inconfundible</em></h2>
-          <p className="section-desc fade-up">
-            Elegís el diseño que más te representa, los colores, y personalizás<br className="hero-br"/>
-            cada detalle desde tu panel.
-          </p>
+          <div className="section-heading" data-reveal>
+            <div><p className="section-eyebrow">COLECCIÓN DE DISEÑOS</p><h2 className="section-title">Encontrá el estilo que <em>habla de ustedes.</em></h2></div>
+            <p className="section-desc">Cada tema cambia su tipografía, composición, colores y movimiento. Todos se adaptan a cualquier pantalla.</p>
+          </div>
           <div className="templates-grid">
-            {TEMPLATES.map((t, i) => (
-              <div key={t.id} className="tpl-card fade-up" style={{ '--tpl-bg': t.bg, '--tpl-accent': t.accent, '--tpl-text': t.text } as React.CSSProperties}>
+            {THEMES.map((theme, index) => (
+              <Link
+                href={`/temas/${theme.id}?apertura=envelope`}
+                target="_blank"
+                rel="noreferrer"
+                key={theme.id}
+                className="tpl-card"
+                data-reveal
+                data-theme-card={theme.id}
+                style={{ '--tpl-bg': theme.background, '--tpl-accent': theme.color, '--tpl-text': theme.ink, '--delay': `${(index % 3) * 80}ms` } as CSSProperties}
+                aria-label={`Ver invitación ${theme.name}`}
+              >
                 <div className="tpl-preview">
-                  <div className="tpl-lines">
-                    <div className="tpl-line tpl-line--thin" />
-                    <div className="tpl-line tpl-line--thick" />
-                    <div className="tpl-line tpl-line--thin" />
-                  </div>
-                  <div className="tpl-emoji">{t.preview.emoji}</div>
-                  <p className="tpl-names">{t.preview.names}</p>
-                  <p className="tpl-date">{t.preview.date}</p>
-                  <div className="tpl-pill">Confirmar asistencia</div>
+                  <span className="tpl-index">0{index + 1}</span>
+                  <span className="tpl-symbol">{theme.symbol}</span>
+                  <small>UNA FECHA PARA RECORDAR</small>
+                  <strong>{index % 2 ? 'Vale & Nico' : 'Sofía & Juan'}</strong>
+                  <span className="tpl-date">07 · 11 · 2027</span>
+                  <i>Confirmar asistencia</i>
                 </div>
-                <div className="tpl-footer">
-                  <span className="tpl-num">0{i + 1}</span>
-                  <span className="tpl-label">{t.label}</span>
-                </div>
-              </div>
+                <div className="tpl-footer"><span><strong>{theme.name}</strong><small>{theme.detail}</small></span><b aria-hidden="true">↗</b></div>
+              </Link>
             ))}
           </div>
-          <div style={{ textAlign: 'center', marginTop: '48px' }}>
-            <Link href="/registro" className="btn-primary">Empezar a elegir ✦</Link>
+        </div>
+      </section>
+
+      <section className="section experience-section" id="experiencia">
+        <div className="section-inner experience-grid">
+          <div className="experience-copy" data-reveal>
+            <p className="section-eyebrow">TODO BAJO CONTROL</p>
+            <h2 className="section-title">Una experiencia hermosa para tus invitados. <em>Simple para vos.</em></h2>
+            <p className="section-desc">El panel te acompaña desde la elección del diseño hasta el último “sí, voy”. Cambiá textos, revisá respuestas y organizá regalos sin mensajes perdidos.</p>
+            <ul className="experience-list">
+              <li><span>01</span><div><b>Editor en tiempo real</b><small>Modificá nombres, fecha, lugar, colores y contenido.</small></div></li>
+              <li><span>02</span><div><b>Confirmaciones ordenadas</b><small>Consultá asistentes y acompañantes desde un único panel.</small></div></li>
+              <li><span>03</span><div><b>Regalos sin duplicados</b><small>Cada regalo se reserva una sola vez y queda registrado.</small></div></li>
+            </ul>
+            <Link href="/registro" className="text-link">Empezar ahora <span>→</span></Link>
+          </div>
+
+          <div className="product-scene" data-reveal aria-label="Vista previa del panel de gestión">
+            <div className="panel-preview">
+              <aside><span className="panel-brand">✦</span><i /><i /><i /><i /></aside>
+              <div className="panel-main">
+                <div className="panel-top"><span><small>MI EVENTO</small><b>Hola, Sofía</b></span><i /></div>
+                <div className="panel-stats"><span><b>84</b><small>Invitados</small></span><span><b>62</b><small>Confirmados</small></span><span><b>12</b><small>Regalos</small></span></div>
+                <div className="panel-chart"><span>Confirmaciones</span><div><i /><i /><i /><i /><i /><i /><i /></div></div>
+              </div>
+            </div>
+            <div className="mini-invite"><span>❀</span><small>NOS CASAMOS</small><strong>Sofía<br/><i>&</i><br/>Juan</strong><b>07 · 11 · 2027</b></div>
+            <div className="scene-badge"><span>●</span> Todo actualizado</div>
           </div>
         </div>
       </section>
 
-      {/* ── CÓMO FUNCIONA ── */}
+      <section className="section plans-section" id="planes">
+        <div className="section-inner">
+          <div className="center-heading" data-reveal>
+            <p className="section-eyebrow">UNA OPCIÓN PARA CADA EVENTO</p>
+            <h2 className="section-title">Elegí cuánto querés <em>simplificar.</em></h2>
+            <p className="section-desc">Los precios se muestran al crear tu cuenta. Elegís con calma y pagás una sola vez por transferencia.</p>
+          </div>
+          <div className="plans-grid">
+            {PLANS.map((plan, index) => (
+              <article className={`plan-card${plan.featured ? ' plan-card--featured' : ''}`} data-reveal key={plan.name} style={{ '--delay': `${index * 90}ms` } as CSSProperties}>
+                {plan.featured && <span className="plan-popular">MÁS ELEGIDO</span>}
+                <p>{plan.eyebrow}</p><h3>{plan.name}</h3><span className="plan-rule" />
+                <p>{plan.description}</p>
+                <ul>{plan.features.map(feature => <li key={feature}><span>✓</span>{feature}</li>)}</ul>
+                <Link href="/registro">Elegir este plan <span>→</span></Link>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="section steps-section" id="como-funciona">
         <div className="section-inner">
-          <p className="section-eyebrow fade-up">EL PROCESO</p>
-          <div className="eyebrow-ornament fade-up">♡</div>
-          <h2 className="section-title fade-up">Tres pasos y tu<br/><em>invitación está lista</em></h2>
+          <div className="center-heading" data-reveal>
+            <p className="section-eyebrow">DE LA IDEA AL ENLACE</p>
+            <h2 className="section-title">Tres pasos. <em>Cero complicaciones.</em></h2>
+          </div>
           <div className="steps-grid">
-            <div className="step fade-up">
-              <div className="step-number">01</div>
-              <div className="step-connector" aria-hidden />
-              <h3 className="step-title">Creás tu cuenta y elegís</h3>
-              <p className="step-desc">Entrás al panel, ves los 6 diseños en pantalla completa y elegís el que más te gusta. También elegís tus colores.</p>
-            </div>
-            <div className="step fade-up">
-              <div className="step-number">02</div>
-              <div className="step-connector" aria-hidden />
-              <h3 className="step-title">Transferís y confirmamos</h3>
-              <p className="step-desc">Pagás por transferencia. Cuando confirmamos el pago, se habilita el editor de tu invitación.</p>
-            </div>
-            <div className="step fade-up">
-              <div className="step-number">03</div>
-              <h3 className="step-title">Editás y compartís</h3>
-              <p className="step-desc">Personalizás nombres, fecha, lugar y más desde tu panel. Compartís el enlace y recibís confirmaciones según tu plan.</p>
-            </div>
+            {STEPS.map(([number, title, description], index) => (
+              <article className="step" data-reveal key={number} style={{ '--delay': `${index * 100}ms` } as CSSProperties}>
+                <span className="step-number">{number}</span><span className="step-line" aria-hidden="true" />
+                <h3>{title}</h3><p>{description}</p>
+              </article>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* ── DEMO ── */}
-      <section className="section demo-section" id="demo">
-        <div className="section-inner">
-          <p className="section-eyebrow fade-up">EJEMPLO REAL</p>
-          <div className="eyebrow-ornament fade-up">♡</div>
-          <h2 className="section-title fade-up">Así se ve una invitación<br/><em>hecha por nosotros</em></h2>
-          <div className="demo-wrapper">
-            <div className="demo-browser fade-up">
-              <div className="demo-browser-bar">
-                <span className="demo-dot demo-dot--r" />
-                <span className="demo-dot demo-dot--y" />
-                <span className="demo-dot demo-dot--g" />
-                <span className="demo-url-bar">invitacionesdigitales.com/naza-gaby</span>
-              </div>
-              <div className="demo-frame-wrap">
-                <iframe
-                  src="/invitaciones/naza-gaby/index.html"
-                  title="Demo invitación Naza & Gaby"
-                  style={{ width: '100%', height: '100%', border: 'none' }}
-                  loading="lazy"
-                  sandbox="allow-scripts allow-same-origin"
-                />
-              </div>
-            </div>
-            <div className="demo-info fade-up">
-              <span className="demo-badge">Invitación real ✓</span>
-              <h3 className="demo-info-title">Naza &amp; Gaby</h3>
-              <p className="demo-info-date">7 DE NOVIEMBRE</p>
-              <ul className="demo-features">
-                <li>♡ &nbsp;Sobre animado interactivo</li>
-                <li>♡ &nbsp;Cuenta regresiva en vivo</li>
-                <li>♡ &nbsp;Mapa y cronograma</li>
-                <li>♡ &nbsp;Confirmación de asistencia</li>
-                <li>♡ &nbsp;Lista de regalos integrada</li>
-              </ul>
-              <a href="https://invitacionnazaygaby.vercel.app/" target="_blank" rel="noreferrer" className="btn-ghost-gold">
-                Ver pantalla completa ↗
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── CTA FINAL ── */}
       <section className="cta-section" id="contacto">
-        <div className="cta-bg-deco" aria-hidden />
-        <div className="cta-inner">
-          <div className="cta-ornament">❧</div>
-          <p className="cta-eyebrow">¿LISTA PARA EMPEZAR?</p>
-          <h2 className="cta-title">
-            Tu invitación perfecta<br/>
-            <em>empieza con tu cuenta</em>
-          </h2>
-          <p className="cta-desc">
-            Creá tu cuenta, elegí tu plan y tu tema.<br className="hero-br"/>
-            Después de confirmar el pago, editás tu invitación desde tu panel.
-          </p>
-          <div className="cta-buttons">
-            <a href="/registro" className="btn-primary btn-lg btn-whatsapp">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-              Quiero mi invitación
-            </a>
-            <Link href="/login" className="btn-ghost-gold btn-lg">Panel cliente</Link>
-          </div>
+        <div className="cta-glow" aria-hidden="true" />
+        <div className="cta-inner" data-reveal>
+          <span className="cta-ornament">✦</span>
+          <p className="cta-eyebrow">TU EVENTO MERECE ALGO ESPECIAL</p>
+          <h2 className="cta-title">Creá una invitación que tus invitados <em>quieran volver a abrir.</em></h2>
+          <p className="cta-desc">Abrí tu cuenta gratis, explorá todos los diseños y elegí la experiencia ideal para tu evento.</p>
+          <div className="cta-buttons"><Link href="/registro" className="btn-primary btn-lg">Crear mi invitación <span>→</span></Link><Link href="/login" className="btn-ghost-gold btn-lg">Ya tengo cuenta</Link></div>
         </div>
       </section>
 
-      {/* ── FOOTER ── */}
       <footer className="footer">
         <div className="footer-inner">
-          <div className="footer-logo">
-            <span className="footer-logo-symbol">✦</span>
-            <div>
-              <span className="footer-logo-top">INVITACIONES</span>
-              <span className="footer-logo-bottom">DIGITALES</span>
-            </div>
-          </div>
-          <div className="footer-links">
-            <a href="#plantillas">Plantillas</a>
-            <a href="#como-funciona">Cómo funciona</a>
-            <a href="#demo">Demo</a>
-            <a href="#contacto">Contacto</a>
-            <Link href="/login">Panel cliente</Link>
-          </div>
-          <p className="footer-copy">Hecho con ♡ para momentos únicos · © {new Date().getFullYear()} Invitaciones Digitales</p>
+          <Link href="#inicio" className="brand brand--footer"><span className="brand-mark">✦</span><span><strong>INVITACIONES</strong><small>DIGITALES</small></span></Link>
+          <p>Diseños digitales para momentos que quedan.</p>
+          <div className="footer-links"><a href="#plantillas">Diseños</a><a href="#experiencia">Experiencia</a><a href="#planes">Planes</a><Link href="/login">Panel cliente</Link></div>
+          <p className="footer-copy">© {new Date().getFullYear()} Invitaciones Digitales · Hecho con cuidado en Argentina</p>
         </div>
       </footer>
     </main>

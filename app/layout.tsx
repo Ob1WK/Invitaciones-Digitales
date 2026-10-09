@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Invitaciones Digitales",
-  description: "Plataforma de invitaciones y regalos",
+  title: {
+    default: "Invitaciones Digitales",
+    template: "%s · Invitaciones Digitales",
+  },
+  description: "Creá invitaciones digitales personalizadas, recibí confirmaciones y organizá tu lista de regalos desde un solo lugar.",
 };
 
 export default function RootLayout({
