@@ -16,9 +16,13 @@ Actualizado el 9 de octubre de 2026.
 - Confirmaciones persistentes con control de cupo y reintentos sin duplicar; reservas de regalos atómicas y panel para marcar la entrega.
 - Navegación para regresar al inicio, al panel y desde las vistas previas.
 
-## Publicación pendiente en Vercel
+## Publicación en Vercel
 
-La versión local usa una base de prueba independiente (`invitaciones_test`). Todavía hay que publicar esta versión y verificarla en el dominio real.
+La versión funcional `8de9dd0` se publicó el 9 de octubre de 2026 en https://invitaciones-digitales-eta.vercel.app. Se verificaron el acceso del administrador, las consultas SQL, clientes, configuración, registro, temas y cierre de sesión en producción. Las cinco variables de conexión y sesión están guardadas como Secret únicamente en Production; la URL pública está como Config en Production.
+
+La versión local usa una base de prueba independiente (`invitaciones_test`). Los precios y datos de transferencia de producción siguen pendientes de completar desde `/admin/configuracion`.
+
+Procedimiento para futuras configuraciones o despliegues:
 
 1. Abrir el proyecto `invitaciones-digitales` dentro de la cuenta `infocasocero`.
 2. Cargar en el entorno Production las variables privadas preparadas en `.local/vercel.env`. Nunca subir este archivo al repositorio.
