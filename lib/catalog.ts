@@ -4,14 +4,22 @@ export const PLANS = [
   { id: 'full', name: 'Completa', detail: 'Invitación + confirmaciones en tu panel + lista de regalos' },
 ] as const
 export const THEMES = [
-  { id: 'romantico', name: 'Romántico', color: '#985b67', background: '#fff4f4', ink: '#442b34', symbol: '❀' },
-  { id: 'moderno', name: 'Moderno', color: '#d6b978', background: '#171b24', ink: '#ffffff', symbol: '◆' },
-  { id: 'boho', name: 'Boho', color: '#647648', background: '#f4efe2', ink: '#363d2c', symbol: '❧' },
-  { id: 'artdeco', name: 'Art Deco', color: '#dcc16b', background: '#20231f', ink: '#fff5d6', symbol: '✦' },
-  { id: 'editorial', name: 'Editorial', color: '#292929', background: '#faf9f6', ink: '#181818', symbol: '—' },
-  { id: 'acuarela', name: 'Acuarela', color: '#8d629d', background: '#f6effb', ink: '#403548', symbol: '✿' },
+  { id: 'romantico', name: 'Romántico', detail: 'Flores suaves, arcos y movimiento delicado', color: '#985b67', background: '#fff4f4', ink: '#442b34', symbol: '❀' },
+  { id: 'moderno', name: 'Moderno', detail: 'Contraste, tipografía grande y líneas precisas', color: '#d6b978', background: '#171b24', ink: '#ffffff', symbol: '◆' },
+  { id: 'boho', name: 'Boho', detail: 'Texturas cálidas, formas orgánicas y naturaleza', color: '#647648', background: '#f4efe2', ink: '#363d2c', symbol: '❧' },
+  { id: 'artdeco', name: 'Art Deco', detail: 'Geometría, negro profundo y detalles dorados', color: '#dcc16b', background: '#20231f', ink: '#fff5d6', symbol: '✦' },
+  { id: 'editorial', name: 'Editorial', detail: 'Diseño de revista, limpio y sofisticado', color: '#292929', background: '#faf9f6', ink: '#181818', symbol: '—' },
+  { id: 'acuarela', name: 'Acuarela', detail: 'Manchas de color, aire y transiciones fluidas', color: '#8d629d', background: '#f6effb', ink: '#403548', symbol: '✿' },
+] as const
+export const OPENINGS = [
+  { id: 'envelope', name: 'Sobre clásico', detail: 'Un sobre se abre y revela la invitación', symbol: '✉' },
+  { id: 'curtain', name: 'Telón de gala', detail: 'Dos cortinas se apartan para comenzar', symbol: '◖◗' },
+  { id: 'doors', name: 'Puertas de salón', detail: 'Puertas dobles se abren hacia la celebración', symbol: '◇' },
+  { id: 'stars', name: 'Noche estrellada', detail: 'Un cielo de luces se transforma en la invitación', symbol: '✦' },
+  { id: 'none', name: 'Sin apertura', detail: 'La invitación aparece directamente', symbol: '→' },
 ] as const
 export type PlanId = typeof PLANS[number]['id']
+export type OpeningId = typeof OPENINGS[number]['id']
 export function money(value: number | string) {
   return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(Number(value))
 }

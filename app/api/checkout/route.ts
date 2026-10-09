@@ -1,11 +1,11 @@
 import { db } from '@/lib/db'
 import { requireClient } from '@/lib/auth/client'
-import { PLANS, THEMES } from '@/lib/catalog'
+import { OPENINGS, PLANS, THEMES } from '@/lib/catalog'
 export async function POST(req: Request) {
   const auth = await requireClient('checkout')
   if (auth.response) return auth.response
   const body = await req.json().catch(() => null)
-  if (!PLANS.some(p => p.id === body?.plan) || !THEMES.some(t => t.id === body?.theme)) return Response.json({ error: 'Elegí un plan y un tema.' }, { status: 400 })
+  if (!PLANS.some(p => p.id === body?.plan) || !THEMES.some(t => t.id === body?.theme) || !OPENINGS.some(item => item.id === body?.opening)) return Response.json({ error: 'Elegí un plan, un tema y una apertura.' }, { status: 400 })
   try {
     await db.begin(async sql => {
       const [account] = await sql`SELECT payment_status FROM accounts WHERE id = ${auth.session.userId} FOR UPDATE`
@@ -16,10 +16,10 @@ export async function POST(req: Request) {
       await sql`UPDATE accounts SET plan_id = ${body.plan}, quoted_price = ${plan.price}, payment_status = 'pending' WHERE id = ${auth.session.userId}`
       const [event] = await sql`SELECT id FROM events WHERE client_id = ${auth.session.userId} LIMIT 1`
       if (event) {
-        await sql`UPDATE events SET template_id = ${body.theme} WHERE id = ${event.id}`
+        await sql`UPDATE events SET template_id = ${body.theme}, content = jsonb_set(COALESCE(content, '{}'::jsonb), '{opening_style}', to_jsonb(${body.opening}::text), true) WHERE id = ${event.id}`
       } else {
-        await sql`INSERT INTO events(client_id, slug, event_name, event_type, template_id)
-          VALUES (${auth.session.userId}, ${'evento-' + crypto.randomUUID().slice(0, 12)}, 'Nuestra celebración', ${body.plan === 'full' ? 'both' : 'invitation'}, ${body.theme})`
+        await sql`INSERT INTO events(client_id, slug, event_name, event_type, template_id, content)
+          VALUES (${auth.session.userId}, ${'evento-' + crypto.randomUUID().slice(0, 12)}, 'Nuestra celebración', ${body.plan === 'full' ? 'both' : 'invitation'}, ${body.theme}, ${sql.json({ opening_style: body.opening })})`
       }
     })
     return Response.json({ ok: true })

@@ -248,6 +248,14 @@
 .choiceCard a { text-decoration:underline;text-underline-offset:3px; }
 .themeSwatch { padding:28px 8px;text-align:center;border-radius:8px;font-family:Georgia,serif;font-size:1.45rem; }
 .themeSwatch span { font-size:2rem; }
+.openingSwatch { min-height:96px;border-radius:10px;display:grid;place-items:center;overflow:hidden;position:relative;background:#2b2131;color:#f6d89a;font-family:var(--serif); }
+.openingSwatch span { position:relative;z-index:2;font-size:2rem;transition:transform .3s ease; }
+.choiceCard:hover .openingSwatch span { transform:scale(1.15); }
+.openingSwatch[data-opening=envelope] { background:linear-gradient(150deg,#f4dfd2 49%,#d8a98d 50%);color:#6d3b36; }
+.openingSwatch[data-opening=curtain] { background:repeating-linear-gradient(90deg,#722c3a 0 16px,#9b3e50 16px 32px);color:#ffe6a8; }
+.openingSwatch[data-opening=doors] { background:linear-gradient(90deg,#563526 49%,#c79d5e 49% 51%,#563526 51%);color:#f2d79f; }
+.openingSwatch[data-opening=stars] { background:radial-gradient(circle at 20% 25%,#fff 0 1px,transparent 2px),radial-gradient(circle at 75% 65%,#fff 0 1px,transparent 2px),linear-gradient(135deg,#12152f,#44315d);color:#ffe8a7; }
+.openingSwatch[data-opening=none] { background:#f4efe6;color:#725b48; }
 .bankDetails { display:grid;grid-template-columns:auto 1fr;gap:12px 24px;margin:24px 0;overflow-wrap:anywhere; }
 .editorGrid { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start; }
 .preview { width:100%;height:740px;border:1px solid var(--border);border-radius:16px;background:white;position:sticky;top:20px; }

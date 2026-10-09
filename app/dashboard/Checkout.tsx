@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { PLANS, THEMES, money } from '@/lib/catalog'
+import { OPENINGS, PLANS, THEMES, money } from '@/lib/catalog'
 import type { ClientRecord } from '@/lib/data'
 import type { getCatalog } from '@/lib/checkout'
 import s from './dashboard.module.css'
@@ -9,6 +9,7 @@ export default function Checkout({ account, catalog }: { account: ClientRecord; 
   const router = useRouter()
   const [plan, setPlan] = useState('full')
   const [theme, setTheme] = useState('boho')
+  const [opening, setOpening] = useState('envelope')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [reference, setReference] = useState(account.payment_reference ?? '')
@@ -27,8 +28,8 @@ export default function Checkout({ account, catalog }: { account: ClientRecord; 
     <p className={s.pageSubtitle}>Tu cuenta · {account.full_name}</p>
     <h1 className={s.pageTitle}>{account.payment_status === 'draft' ? 'Elegí cómo querés celebrar' : account.payment_status === 'suspended' ? 'Invitación suspendida' : 'Tu invitación está en espera'}</h1>
     {account.payment_status === 'draft' ? <>
-      <p className={s.pageSubtitle}>1. Elegí tu plan · 2. Elegí tu tema · 3. Transferí y esperá la aprobación</p>
-      <form onSubmit={e => { e.preventDefault(); void send('POST', { plan, theme }) }}>
+      <p className={s.pageSubtitle}>1. Elegí tu plan · 2. Elegí el diseño y la apertura · 3. Transferí y esperá la aprobación</p>
+      <form onSubmit={e => { e.preventDefault(); void send('POST', { plan, theme, opening }) }}>
         <div className={s.choiceGrid}>{PLANS.map(p => {
           const price = catalog.plans.find(item => item.id === p.id)?.price
           return <label key={p.id} className={s.choiceCard} data-selected={plan === p.id}>
@@ -40,7 +41,13 @@ export default function Checkout({ account, catalog }: { account: ClientRecord; 
         <div className={s.choiceGrid}>{THEMES.map(t => <label className={s.choiceCard} data-selected={theme === t.id} key={t.id}>
           <input type="radio" name="theme" checked={theme === t.id} onChange={() => setTheme(t.id)} />
           <div className={s.themeSwatch} style={{ background: t.background, color: t.ink }}><span style={{ color: t.color }}>{t.symbol}</span><p>Sofía & Juan</p></div>
-          <strong>{t.name}</strong><a href={'/temas/' + t.id} target="_blank" rel="noreferrer">Ver ejemplo ↗</a>
+          <strong>{t.name}</strong><small>{t.detail}</small><a href={'/temas/' + t.id + '?apertura=' + opening} target="_blank" rel="noreferrer">Ver con esta apertura ↗</a>
+        </label>)}</div>
+        <h2 className={s.sectionTitle}>Elegí cómo empieza la experiencia</h2>
+        <div className={s.choiceGrid}>{OPENINGS.map(item => <label className={s.choiceCard} data-selected={opening === item.id} key={item.id}>
+          <input type="radio" name="opening" checked={opening === item.id} onChange={() => setOpening(item.id)} />
+          <div className={s.openingSwatch} data-opening={item.id}><span>{item.symbol}</span></div>
+          <strong>{item.name}</strong><small>{item.detail}</small>
         </label>)}</div>
         {error && <p className={s.formError} role="alert">{error}</p>}
         {(!catalog.plans.find(p => p.id === plan)?.price || !catalog.bank.holder || !(catalog.bank.alias || catalog.bank.cbu)) && <p className={s.pageSubtitle}>Estamos preparando los precios y datos de transferencia. Tu cuenta ya está creada; volvé más tarde para realizar tu pedido.</p>}

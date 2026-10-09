@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import type { EventRecord } from '@/lib/data'
 import { FIELDS } from '@/lib/invitation'
-import { THEMES } from '@/lib/catalog'
+import { OPENINGS, THEMES } from '@/lib/catalog'
 import Invitation from '@/app/inv/Invitation'
 import s from '../dashboard.module.css'
 export default function Editor({ event, plan }: { event: EventRecord; plan: string }) {
@@ -17,6 +17,7 @@ export default function Editor({ event, plan }: { event: EventRecord; plan: stri
     window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
   function change(key: string, value: string) { revision.current++; setDirty(true); setForm(f => ({ ...f, [key]: value })); setMessage('') }
+  function changeContent(key: string, value: string) { revision.current++; setDirty(true); setForm(f => ({ ...f, content: { ...f.content, [key]: value } })); setMessage('') }
   async function save(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMessage('')
     const savedRevision = revision.current
@@ -37,12 +38,13 @@ export default function Editor({ event, plan }: { event: EventRecord; plan: stri
       <label className={s.formLabel}>Fecha<input className={s.formInput} type="date" value={form.event_date} onChange={e => change('event_date',e.target.value)} required /></label>
       <label className={s.formLabel}>Lugar<input className={s.formInput} value={form.venue} onChange={e => change('venue',e.target.value)} maxLength={300} /></label>
       <label className={s.formLabel}>Tema<select className={s.formSelect} value={form.template_id ?? 'boho'} onChange={e => change('template_id',e.target.value)}>{THEMES.map(t => <option value={t.id} key={t.id}>{t.name}</option>)}</select></label>
+      <label className={s.formLabel}>Apertura animada<select className={s.formSelect} value={form.content.opening_style ?? 'envelope'} onChange={e => changeContent('opening_style',e.target.value)}>{OPENINGS.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select><small className={s.formHint}>Podés reproducirla en la vista previa de la derecha.</small></label>
       <label className={s.formLabel}>Color principal<input type="color" value={form.primary_color} onChange={e => change('primary_color',e.target.value)} /></label>
       <label className={s.formLabel}>Color secundario<input type="color" value={form.secondary_color} onChange={e => change('secondary_color',e.target.value)} /></label>
       {plan !== 'whatsapp' && <label className={s.formLabel}>Capacidad máxima (opcional)<input className={s.formInput} type="number" min="1" value={form.max_capacity ?? ''} onChange={e => change('max_capacity',e.target.value)} /></label>}
       {FIELDS.map(([key,label,type]) => <label className={s.formLabel} key={key}>{label}
-        {type === 'textarea' ? <textarea className={s.formInput} maxLength={2000} value={form.content[key] ?? ''} onChange={e => { revision.current++; setDirty(true); setForm(f => ({ ...f, content: { ...f.content, [key]: e.target.value } })) }} /> :
-          <input className={s.formInput} type={type} maxLength={2000} value={form.content[key] ?? ''} onChange={e => { revision.current++; setDirty(true); setForm(f => ({ ...f, content: { ...f.content, [key]: e.target.value } })) }} />}
+        {type === 'textarea' ? <textarea className={s.formInput} maxLength={2000} value={form.content[key] ?? ''} onChange={e => changeContent(key,e.target.value)} /> :
+          <input className={s.formInput} type={type} maxLength={2000} value={form.content[key] ?? ''} onChange={e => changeContent(key,e.target.value)} />}
       </label>)}
       {message && <p role="status">{message}</p>}<button className={s.btnPrimary} disabled={busy}>{busy ? 'Guardando…' : 'Guardar cambios'}</button>
       <a href={'/inv/' + event.slug} target="_blank" rel="noreferrer" className={s.btnGhost}>Ver invitación publicada ↗</a>

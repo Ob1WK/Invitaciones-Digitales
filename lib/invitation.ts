@@ -1,4 +1,4 @@
-import { THEMES, httpUrl } from './catalog'
+import { OPENINGS, THEMES, httpUrl } from './catalog'
 export const FIELDS = [
   ['headline', 'Título de la celebración', 'text'],
   ['message', 'Mensaje de bienvenida', 'textarea'],
@@ -34,6 +34,9 @@ export function parseInvitation(body: Record<string, unknown>) {
     if (content[key].length > 2000) throw new Error(label + ': máximo 2000 caracteres.')
     if (key.endsWith('_url') && content[key] && !httpUrl(content[key])) throw new Error(label + ': usá un enlace http o https.')
   }
+  const opening = body.content && typeof body.content === 'object' ? (body.content as Record<string,unknown>).opening_style : undefined
+  if (opening !== undefined && (typeof opening !== 'string' || !OPENINGS.some(item => item.id === opening))) throw new Error('Elegí una apertura válida.')
+  content.opening_style = typeof opening === 'string' ? opening : 'envelope'
   if (content.whatsapp && !/^\+?\d{8,15}$/.test(content.whatsapp)) throw new Error('WhatsApp: usá solo código de país y número.')
   if (content.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(content.time)) throw new Error('Hora inválida.')
   for (const key of ['primary_color','secondary_color']) if (typeof body[key] !== 'string' || !/^#[0-9a-f]{6}$/i.test(body[key] as string)) throw new Error('Elegí colores válidos.')

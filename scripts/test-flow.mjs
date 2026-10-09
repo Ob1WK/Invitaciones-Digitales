@@ -30,15 +30,17 @@ try {
   assert.equal(client.role,'client'); assert.equal(client.payment_status,'draft')
   assert.equal((await call('/api/admin/settings',{},clientCookie)).status,403)
   assert.equal((await call('/api/dashboard/invitation',{},clientCookie,'PUT')).status,403)
-  const checkout = await call('/api/checkout',{plan:'full',theme:'boho',price:1,payment_status:'approved'},clientCookie)
+  assert.equal((await call('/api/checkout',{plan:'full',theme:'boho',opening:'inventada'},clientCookie)).status,400)
+  const checkout = await call('/api/checkout',{plan:'full',theme:'boho',opening:'curtain',price:1,payment_status:'approved'},clientCookie)
   assert.equal(checkout.status,200)
   const [ordered] = await db`SELECT quoted_price,payment_status FROM accounts WHERE id = ${client.id}`
   assert.equal(Number(ordered.quoted_price),3000); assert.equal(ordered.payment_status,'pending')
   const [event] = await db`SELECT * FROM events WHERE client_id = ${client.id}`
+  assert.equal(event.content.opening_style,'curtain')
   assert.equal((await fetch(base+'/inv/'+event.slug)).status,404)
   assert.equal((await call('/api/checkout',{reference:'Transferencia de prueba'},clientCookie,'PATCH')).status,200)
   assert.equal((await call('/api/admin/clients/'+client.id,{payment_status:'approved'},adminCookie,'PATCH')).status,200)
-  const value = {event_name:'<script>alert(1)</script> & Celebración',event_date:'2027-11-07',venue:'Salón de prueba',template_id:'boho',primary_color:'#647648',secondary_color:'#9a7070',max_capacity:3,content:{message:'Texto <img src=x onerror=alert(1)>',whatsapp:'5491112345678'}}
+  const value = {event_name:'<script>alert(1)</script> & Celebración',event_date:'2027-11-07',venue:'Salón de prueba',template_id:'boho',primary_color:'#647648',secondary_color:'#9a7070',max_capacity:3,content:{opening_style:'stars',message:'Texto <img src=x onerror=alert(1)>',whatsapp:'5491112345678'}}
   assert.equal((await call('/api/dashboard/invitation',value,clientCookie,'PUT')).status,200)
   for (const [path, heading] of [['/dashboard','Editar mi invitación'], ['/dashboard/editar','Editá tu invitación']]) {
     const view = await fetch(base+path,{headers:{Cookie:clientCookie},redirect:'manual'})
@@ -48,6 +50,7 @@ try {
   const page = await fetch(base+'/inv/'+event.slug); assert.equal(page.status,200)
   const html = await page.text(); assert(!html.includes('<script>alert(1)</script>'))
   assert.equal((await call('/api/dashboard/invitation',{...value,content:{map_url:'javascript:alert(1)'}},clientCookie,'PUT')).status,400)
+  assert.equal((await call('/api/dashboard/invitation',{...value,content:{opening_style:'inventada'}},clientCookie,'PUT')).status,400)
   const gift = await call('/api/gifts',{event_id:event.id,name:'Regalo de prueba',store_url:'https://example.com'},clientCookie)
   assert.equal(gift.status,201)
   const reserves = await Promise.all([1,2].map(n=>call('/api/public/gifts',{slug:event.slug,giftId:gift.data.gift.id,reservedBy:'Invitado '+n})))
