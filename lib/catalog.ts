@@ -22,8 +22,8 @@ export const OPENINGS = [
 ] as const
 export type PlanId = typeof PLANS[number]['id']
 export type OpeningId = typeof OPENINGS[number]['id']
-export function money(value: number | string) {
-  return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(Number(value))
+export function money(value: number | string, whole = false) {
+  return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', ...(whole ? { maximumFractionDigits: 0 } : {}) }).format(Number(value))
 }
 export function hasFeature(plan: string | null, feature: 'invitation' | 'guests' | 'gifts') {
   if (feature === 'gifts') return plan === 'full'

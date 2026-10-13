@@ -18,6 +18,7 @@ Actualizado el 9 de octubre de 2026.
 - Interfaz renovada (13 de octubre de 2026): panel único para cliente y administración (`components/panel`), menú lateral en celulares, esqueletos de carga (`loading.tsx`) y pantallas de error con reintento, avisos y confirmaciones propios en lugar de `alert`/`confirm`, tipografías servidas con `next/font` y landing estática.
 - Editor por secciones con vista previa de celular o escritorio, `Ctrl+S` y opción de descartar; invitados con filtros, exportación y plantilla de Excel; administración con búsqueda, filtros y pagos avisados destacados.
 - Invitación pública: cuenta regresiva aislada, confirmación con botones y selector de cantidad, posibilidad de corregir la respuesta desde el mismo navegador y metadatos para compartir sin indexar.
+- Landing y SEO (13 de octubre de 2026): precios de los planes leídos de la base (se regenera cada minuto y al guardar precios en `/admin/configuracion`), ícono de sobre (`app/icon1.svg`, `app/icon2.png`, `app/favicon.ico`, `app/apple-icon.png`), `robots.txt`, `sitemap.xml`, `manifest`, imagen para compartir, datos estructurados (Organization, WebSite, Service con ofertas y FAQPage), secciones de ocasiones y preguntas frecuentes. Para Google Search Console se puede definir `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`.
 
 ## Publicación en Vercel
 

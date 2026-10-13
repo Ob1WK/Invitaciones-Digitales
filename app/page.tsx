@@ -1,8 +1,51 @@
 import type { CSSProperties } from 'react'
+import type { Metadata } from 'next'
 import Link from 'next/link'
-import { PLANS, THEMES } from '@/lib/catalog'
+import { PLANS, THEMES, money } from '@/lib/catalog'
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, absoluteUrl, jsonLd } from '@/lib/site'
 import LandingNav from '@/components/landing/LandingNav'
 import RevealOnScroll from '@/components/landing/RevealOnScroll'
+
+// Los precios salen de la base: la página se regenera sola cada minuto y al guardar precios en el panel de administración.
+export const revalidate = 60
+
+export const metadata: Metadata = {
+  title: { absolute: `${SITE_NAME} · ${SITE_TITLE}` },
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: '/' },
+  openGraph: { url: '/' },
+}
+
+async function loadPrices(): Promise<Record<string, number | null>> {
+  try {
+    // Import dinámico: si falta la configuración de la base, la landing se muestra igual, sin precios.
+    const { getPlanPrices } = await import('@/lib/checkout')
+    return await getPlanPrices()
+  } catch (error) {
+    console.warn('No se pudieron leer los precios de los planes:', error instanceof Error ? error.message : error)
+    return {}
+  }
+}
+
+const OCCASIONS = [
+  ['romantico', 'Invitaciones digitales para casamientos', 'Un diseño romántico, art deco o editorial para el día más esperado, con itinerario, ubicación y lista de regalos.'],
+  ['artdeco', 'Invitaciones digitales para 15 años', 'Estilos con presencia para una fiesta que se empieza a disfrutar desde la invitación, con música y apertura animada.'],
+  ['moderno', 'Invitaciones digitales para cumpleaños', 'Colores y tipografías con carácter para festejos de cualquier edad, con confirmación de asistencia en un toque.'],
+  ['boho', 'Invitaciones para bautismos y comuniones', 'Tonos cálidos y formas orgánicas para celebraciones íntimas en familia, fáciles de compartir por WhatsApp.'],
+  ['acuarela', 'Invitaciones para baby shower y fiestas infantiles', 'Manchas de color y movimiento suave, con dress code, mapa y lista de regalos para que nadie repita.'],
+  ['editorial', 'Invitaciones digitales para eventos y empresas', 'Un formato sobrio y ordenado para cenas, lanzamientos y encuentros, con confirmación y control de invitados.'],
+] as const
+
+const FAQ = [
+  ['¿Qué es una invitación digital y cómo la comparto?', 'Es una invitación online con un enlace propio. La compartís por WhatsApp, redes sociales o mail, y tus invitados la abren desde el celular: ven la fecha, el lugar, el itinerario y confirman asistencia sin instalar nada.'],
+  ['¿Para qué eventos sirven las invitaciones digitales?', 'Para casamientos, cumpleaños de 15, cumpleaños, bautismos, comuniones, baby showers y eventos de empresa. Elegís un estilo, cargás los datos de tu evento y la invitación queda lista.'],
+  ['¿Cómo confirman asistencia mis invitados?', 'Desde la propia invitación, indicando si van y con cuántas personas. En el plan Esencial la confirmación llega por WhatsApp; en los planes Organizada y Completa las respuestas se guardan en tu panel, ordenadas, y podés exportarlas a Excel.'],
+  ['¿Puedo armar una lista de regalos online?', 'Sí, con el plan Completa. Cargás los regalos y tus invitados reservan el que quieren: cada uno se puede reservar una sola vez, así nadie repite. También podés mostrar tu alias o CBU para quienes prefieran regalar por transferencia.'],
+  ['¿Cómo se paga y qué incluye el precio?', 'Se paga una sola vez por transferencia bancaria. Cuando verificamos el pago, habilitamos tu invitación para que la edites y la publiques. Los precios de cada plan están en la sección de planes.'],
+  ['¿Puedo cambiar la invitación después de publicarla?', 'Sí. Desde el editor modificás nombres, fecha, lugar, colores, mensaje, mapa, itinerario, vestimenta, música y fotos cuando quieras. El enlace sigue siendo el mismo y los cambios se ven al instante.'],
+  ['¿Necesito conocimientos de diseño o programación?', 'No. Elegís entre 6 estilos y 6 aperturas animadas, completás un formulario y ves la vista previa en el momento, en versión celular o escritorio.'],
+  ['¿Se ve bien en el celular?', 'Sí. Las invitaciones están pensadas primero para el celular, que es donde tus invitados las van a abrir, y también se adaptan a tablets y computadoras.'],
+] as const
 
 const STEPS = [
   ['01', 'Elegís tu experiencia', 'Creás tu cuenta y combinás plan, estilo y apertura. Podés probar cada opción antes de decidir.'],
@@ -12,14 +55,67 @@ const STEPS = [
 
 const METRICS = [
   ['06', 'estilos con identidad'],
-  ['05', 'aperturas animadas'],
+  ['06', 'aperturas animadas'],
   ['100%', 'editable por vos'],
   ['24/7', 'tu invitación online'],
 ]
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const prices = await loadPrices()
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': absoluteUrl('/#organization'),
+        name: SITE_NAME,
+        url: absoluteUrl('/'),
+        logo: absoluteUrl('/icons/icon-512.png'),
+        areaServed: { '@type': 'Country', name: 'Argentina' },
+      },
+      {
+        '@type': 'WebSite',
+        '@id': absoluteUrl('/#website'),
+        url: absoluteUrl('/'),
+        name: SITE_NAME,
+        description: SITE_DESCRIPTION,
+        inLanguage: 'es-AR',
+        publisher: { '@id': absoluteUrl('/#organization') },
+      },
+      {
+        '@type': 'Service',
+        '@id': absoluteUrl('/#service'),
+        name: 'Invitaciones digitales con confirmación de asistencia y lista de regalos',
+        serviceType: 'Invitaciones digitales',
+        description: SITE_DESCRIPTION,
+        provider: { '@id': absoluteUrl('/#organization') },
+        areaServed: { '@type': 'Country', name: 'Argentina' },
+        url: absoluteUrl('/'),
+        hasOfferCatalog: {
+          '@type': 'OfferCatalog',
+          name: 'Planes',
+          itemListElement: PLANS.filter(plan => prices[plan.id]).map(plan => ({
+            '@type': 'Offer',
+            name: `Plan ${plan.name}`,
+            description: plan.description,
+            price: String(prices[plan.id]),
+            priceCurrency: 'ARS',
+            availability: 'https://schema.org/InStock',
+            url: absoluteUrl('/registro'),
+          })),
+        },
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': absoluteUrl('/#preguntas'),
+        mainEntity: FAQ.map(([question, answer]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } })),
+      },
+    ],
+  }
+
   return (
     <main className="landing">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
       <a href="#plantillas" className="skip-link">Saltar al contenido</a>
       <LandingNav />
       <RevealOnScroll />
@@ -29,10 +125,10 @@ export default function LandingPage() {
         <div className="hero-content">
           <p className="hero-eyebrow"><span>✦</span> Tu evento empieza acá</p>
           <h1 className="hero-title">
-            Una invitación que se siente <em>tan única como tu historia.</em>
+            Invitaciones digitales que se sienten <em>tan únicas como tu historia.</em>
           </h1>
           <p className="hero-desc">
-            Diseñá, personalizá y compartí una experiencia digital inolvidable. Confirmaciones, regalos y cada detalle de tu evento, en un solo lugar.
+            Diseñá y compartí tu invitación digital para casamientos, 15 años, cumpleaños y todo tipo de eventos. Confirmaciones de asistencia, lista de regalos y cada detalle, en un solo lugar.
           </p>
           <div className="hero-buttons">
             <Link href="/registro" className="btn-primary btn-lg">Crear mi invitación <span>→</span></Link>
@@ -112,6 +208,24 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <section className="section occasions-section" id="ocasiones">
+        <div className="section-inner">
+          <div className="center-heading" data-reveal>
+            <p className="section-eyebrow">PARA CADA CELEBRACIÓN</p>
+            <h2 className="section-title">Invitaciones digitales para <em>cada ocasión.</em></h2>
+            <p className="section-desc">Un estilo para cada momento: elegí el que mejor acompaña tu evento y personalizalo con tus datos, tus colores y tu música.</p>
+          </div>
+          <div className="occasions-grid">
+            {OCCASIONS.map(([theme, title, description], index) => (
+              <Link href={`/temas/${theme}`} className="occasion" data-reveal key={title} style={{ '--delay': `${(index % 3) * 80}ms` } as CSSProperties}>
+                <h3>{title}</h3><p>{description}</p>
+                <span>Ver el diseño <b aria-hidden="true">→</b></span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="section experience-section" id="experiencia">
         <div className="section-inner experience-grid">
           <div className="experience-copy" data-reveal>
@@ -146,13 +260,19 @@ export default function LandingPage() {
           <div className="center-heading" data-reveal>
             <p className="section-eyebrow">UNA OPCIÓN PARA CADA EVENTO</p>
             <h2 className="section-title">Elegí cuánto querés <em>simplificar.</em></h2>
-            <p className="section-desc">Los precios se muestran al crear tu cuenta. Elegís con calma y pagás una sola vez por transferencia.</p>
+            <p className="section-desc">Pagás una sola vez por transferencia bancaria y tu invitación queda habilitada para editar y compartir.</p>
           </div>
           <div className="plans-grid">
             {PLANS.map((plan, index) => (
               <article className={`plan-card${'featured' in plan ? ' plan-card--featured' : ''}`} data-reveal key={plan.name} style={{ '--delay': `${index * 90}ms` } as CSSProperties}>
                 {'featured' in plan && <span className="plan-popular">MÁS ELEGIDO</span>}
-                <p>{plan.eyebrow}</p><h3>{plan.name}</h3><span className="plan-rule" />
+                <p>{plan.eyebrow}</p><h3>{plan.name}</h3>
+                <div className="plan-price">
+                  {prices[plan.id]
+                    ? <><strong>{money(prices[plan.id]!, true)}</strong><small>pago único</small></>
+                    : <small>Precio a confirmar</small>}
+                </div>
+                <span className="plan-rule" />
                 <p>{plan.description}</p>
                 <ul>{plan.features.map(feature => <li key={feature}><span>✓</span>{feature}</li>)}</ul>
                 <Link href="/registro" aria-label={`Elegir el plan ${plan.name}`}>Elegir este plan <span aria-hidden="true">→</span></Link>
@@ -179,6 +299,23 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <section className="section faq-section" id="preguntas">
+        <div className="section-inner faq-inner">
+          <div className="center-heading" data-reveal>
+            <p className="section-eyebrow">PREGUNTAS FRECUENTES</p>
+            <h2 className="section-title">Todo lo que querés saber <em>antes de empezar.</em></h2>
+          </div>
+          <div className="faq-list">
+            {FAQ.map(([question, answer], index) => (
+              <details className="faq-item" data-reveal key={question} style={{ '--delay': `${(index % 4) * 60}ms` } as CSSProperties}>
+                <summary><h3>{question}</h3><span aria-hidden="true" /></summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="cta-section" id="contacto">
         <div className="cta-glow" aria-hidden="true" />
         <div className="cta-inner" data-reveal>
@@ -194,7 +331,7 @@ export default function LandingPage() {
         <div className="footer-inner">
           <a href="#inicio" className="brand brand--footer"><span className="brand-mark">✦</span><span><strong>INVITACIONES</strong><small>DIGITALES</small></span></a>
           <p>Diseños digitales para momentos que quedan.</p>
-          <div className="footer-links"><a href="#plantillas">Diseños</a><a href="#experiencia">Experiencia</a><a href="#planes">Planes</a><Link href="/login">Panel cliente</Link></div>
+          <div className="footer-links"><a href="#plantillas">Diseños</a><a href="#experiencia">Experiencia</a><a href="#ocasiones">Ocasiones</a><a href="#planes">Planes</a><a href="#preguntas">Preguntas</a><Link href="/registro">Crear cuenta</Link><Link href="/login">Panel cliente</Link></div>
           <p className="footer-copy">© {new Date().getFullYear()} Invitaciones Digitales · Hecho con cuidado en Argentina</p>
         </div>
       </footer>

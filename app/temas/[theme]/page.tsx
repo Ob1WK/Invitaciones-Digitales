@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { OPENINGS, THEMES } from '@/lib/catalog'
 import { getSession } from '@/lib/auth/session'
+import { pageSeo, themeSeo } from '@/lib/site'
 import Invitation from '@/app/inv/Invitation'
 import ThemeToolbar from './ThemeToolbar'
 
@@ -9,8 +10,9 @@ type Props = { params: Promise<{ theme: string }>; searchParams: Promise<{ apert
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { theme: id } = await params
-  const theme = THEMES.find(t => t.id === id)
-  return theme ? { title: `Diseño ${theme.name}`, description: `${theme.detail}. Mirá cómo se ve una invitación con este estilo.` } : {}
+  const seo = themeSeo(id)
+  // Las variantes ?apertura=... son la misma página: se indexa una sola URL.
+  return seo ? pageSeo({ ...seo, path: `/temas/${id}` }) : {}
 }
 
 export default async function Page({ params, searchParams }: Props) {
@@ -20,7 +22,10 @@ export default async function Page({ params, searchParams }: Props) {
   const client = session?.role === 'client'
   const choosing = client && session.payment_status === 'draft'
 
+  const seo = themeSeo(theme)
+
   return <>
+    <h1 className="sr-only">{seo?.title}: ejemplo con apertura animada, confirmación de asistencia y lista de regalos</h1>
     <ThemeToolbar
       theme={theme}
       opening={opening}

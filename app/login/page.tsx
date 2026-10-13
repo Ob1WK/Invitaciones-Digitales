@@ -5,7 +5,7 @@ import { getSession } from '@/lib/auth/session'
 import AuthLayout from '@/components/auth/AuthLayout'
 import AuthForm from '@/components/auth/AuthForm'
 
-export const metadata: Metadata = { title: 'Ingresar', description: 'Ingresá a tu panel para editar tu invitación y ver las confirmaciones.' }
+export const metadata: Metadata = { title: 'Ingresar', description: 'Ingresá a tu panel para editar tu invitación y ver las confirmaciones.', robots: { index: false, follow: true } }
 
 export default async function LoginPage() {
   // Con sesión válida no tiene sentido volver a ingresar.

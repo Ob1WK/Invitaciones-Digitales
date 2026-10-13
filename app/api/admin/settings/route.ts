@@ -1,6 +1,7 @@
 import { requireAdmin } from '@/lib/auth/admin'
 import { db } from '@/lib/db'
 import { PLANS } from '@/lib/catalog'
+import { revalidatePath } from 'next/cache'
 export async function POST(req: Request) {
   const denied = await requireAdmin()
   if (denied) return denied
@@ -12,5 +13,7 @@ export async function POST(req: Request) {
     for (const plan of PLANS) await sql`UPDATE plans SET price = ${Number(body[plan.id])} WHERE id = ${plan.id}`
     await sql`UPDATE business_settings SET holder = ${body.holder.trim()}, bank = ${body.bank.trim()}, alias = ${body.alias.trim()}, cbu = ${body.cbu.trim()} WHERE id = true`
   })
+  // La landing muestra los precios: se vuelve a generar apenas se guardan.
+  revalidatePath('/')
   return Response.json({ ok: true })
 }

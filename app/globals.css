@@ -514,6 +514,38 @@ img, svg { display: block; max-width: 100%; }
 .plan-card a span { transition: transform var(--trans); }
 .plan-card a:hover span { transform: translateX(5px); }
 
+/* Precio de los planes */
+.plan-price { min-height: 62px; margin-top: 16px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.plan-price strong { color: #f3d9a4; font: 400 2.5rem/1 var(--serif); letter-spacing: -.03em; }
+.plan-price small { color: rgba(255,255,255,.5); font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; }
+
+/* Ocasiones */
+.occasions-section { background: var(--cream-2); }
+.occasions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.occasion { min-width: 0; padding: 30px 28px 26px; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 18px; background: rgba(255,255,255,.62); transition: transform var(--trans), box-shadow var(--trans), border-color var(--trans); }
+.occasion:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md); transform: translateY(-5px); }
+.occasion h3 { margin-bottom: 12px; color: var(--text); font: 400 1.32rem/1.28 var(--serif); }
+.occasion p { color: var(--text-mid); font-size: .84rem; font-weight: 300; line-height: 1.75; }
+.occasion > span { margin-top: auto; padding-top: 22px; color: var(--gold-ink); font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; }
+.occasion > span b { display: inline-block; font-weight: 400; transition: transform var(--trans); }
+.occasion:hover > span b { transform: translateX(5px); }
+
+/* Preguntas frecuentes */
+.faq-section { background: var(--cream); }
+.faq-inner { max-width: 860px; }
+.faq-list { display: grid; gap: 12px; }
+.faq-item { border: 1px solid var(--border); border-radius: 16px; background: rgba(255,255,255,.7); transition: border-color var(--trans), box-shadow var(--trans); }
+.faq-item[open] { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+.faq-item summary { padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; gap: 18px; cursor: pointer; list-style: none; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary:focus-visible { outline: 2px solid var(--gold-dark); outline-offset: -2px; border-radius: 16px; }
+.faq-item h3 { color: var(--text); font: 400 1.12rem/1.4 var(--serif); }
+.faq-item summary > span { width: 14px; height: 14px; flex: none; position: relative; }
+.faq-item summary > span::before, .faq-item summary > span::after { content: ''; position: absolute; inset: 50% 0 auto; height: 1.5px; background: var(--gold-dark); transition: transform var(--trans); }
+.faq-item summary > span::after { transform: rotate(90deg); }
+.faq-item[open] summary > span::after { transform: rotate(0); }
+.faq-item p { padding: 0 24px 22px; max-width: 70ch; color: var(--text-mid); font-size: .9rem; font-weight: 300; line-height: 1.85; }
+
 /* Pasos */
 .steps-section { background: var(--cream); }
 .steps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -607,6 +639,7 @@ img, svg { display: block; max-width: 100%; }
   .section-heading .section-desc { max-width: 620px; margin: auto; }
   .templates-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .plans-grid { grid-template-columns: 1fr; max-width: 620px; margin: auto; }
+  .occasions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .plan-card > p:not(:first-of-type) { min-height: auto; }
   .steps-grid { grid-template-columns: 1fr; }
   .step, .step + .step { padding: 28px 0; border-left: 0; border-top: 1px solid var(--border); }
@@ -615,6 +648,9 @@ img, svg { display: block; max-width: 100%; }
 }
 
 @media (max-width: 620px) {
+  .occasions-grid { grid-template-columns: 1fr; }
+  .faq-item summary { padding: 18px; }
+  .faq-item p { padding: 0 18px 20px; }
   .nav { padding-inline: 1rem; }
   .nav-inner { height: 68px; }
   .nav-links { top: 68px; }
