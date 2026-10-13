@@ -311,6 +311,9 @@ a.checkItem:hover > svg { color: var(--gold-ink); transform: translateX(3px); }
 .openingSwatch[data-opening=curtain] { color: #ffe6a8; background: repeating-linear-gradient(90deg, #722c3a 0 16px, #9b3e50 16px 32px); }
 .openingSwatch[data-opening=doors] { color: #f2d79f; background: linear-gradient(90deg, #563526 49%, #c79d5e 49% 51%, #563526 51%); }
 .openingSwatch[data-opening=stars] { color: #ffe8a7; background: radial-gradient(circle at 20% 25%, #fff 0 1px, transparent 2px), radial-gradient(circle at 75% 65%, #fff 0 1px, transparent 2px), linear-gradient(135deg, #12152f, #44315d); }
+.openingSwatch[data-opening=petals] { color: #fff; background: radial-gradient(circle at 50% 50%, #fff6 0 18%, transparent 19%), conic-gradient(from 0deg, #e7a2b3, #f4c7d2, #e7a2b3, #f4c7d2, #e7a2b3, #f4c7d2, #e7a2b3); }
+.openingSwatch[data-opening=polaroid] { color: #fffdf8; background: linear-gradient(140deg, #b98aa0, #7d9bb3) 50% 38% / 38% 40% no-repeat, linear-gradient(#fffdf8, #fffdf8) 50% 46% / 46% 58% no-repeat, linear-gradient(135deg, #efe4d8, #dccbbb); }
+.openingSwatch[data-opening=polaroid] span { color: #fff; text-shadow: 0 1px 4px #0006; }
 .openingSwatch[data-opening=none] { color: #725b48; background: #f4efe6; }
 
 .checkoutLayout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }

@@ -1,12 +1,18 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { OPENINGS, THEMES, httpUrl } from '@/lib/catalog'
 import type { InvitationData } from '@/lib/invitation'
+import { Divider, HeroCrest, HeroDecor, Icon, type IconName } from './Decor'
+import Opening, { OPENING_TIMING, scatter } from './Opening'
+import { invitationFonts } from './fonts'
 import s from './invitation.module.css'
 
 type Gift = { id: string; name: string; description: string; status: string; image_url?: string; store_url?: string; price_range?: string }
 
 const UNITS = [['días', 86400], ['horas', 3600], ['min', 60], ['seg', 1]] as const
+const TIME_ZONE = 'America/Argentina/Buenos_Aires'
+const AMBIENT = scatter(14, 23)
+const AMBIENT_THEMES = ['romantico', 'boho', 'artdeco', 'acuarela']
 
 // Componente aparte: solo la cuenta regresiva se vuelve a dibujar cada segundo.
 function Countdown({ target }: { target: number }) {
@@ -35,13 +41,34 @@ function CopyValue({ value, label }: { value: string; label: string }) {
   return <button type="button" onClick={copy} aria-live="polite">{state === 'ok' ? '✓ Copiado' : state === 'error' ? 'Seleccioná para copiar' : `Copiar ${label}`}</button>
 }
 
+// "Sofía & Juan" o "Sofía y Juan" se muestran como pareja; cualquier otro nombre queda entero.
+function splitNames(name: string) {
+  const parts = name.split(/\s+(?:&|y|e)\s+|\s*&\s*/i).map(part => part.trim()).filter(Boolean)
+  return parts.length === 2 && parts.every(part => part.split(/\s+/).length <= 3) ? parts : [name.trim()]
+}
+
+function initial(text: string) {
+  return Array.from(text.replace(/^[^\p{L}\p{N}]+/u, ''))[0]?.toUpperCase() ?? ''
+}
+
+function Section({ id, kind, icon, eyebrow, title, index, theme, children }: { id?: string; kind: string; icon: IconName; eyebrow: string; title: string; index: number; theme: string; children: ReactNode }) {
+  return <section id={id} className={s.section} data-section={kind} data-reveal>
+    <div className={s.sectionHead}>
+      <span className={s.icon}><Icon name={icon} /></span>
+      <p className={s.eyebrow}><span className={s.index}>{String(index).padStart(2, '0')}</span>{eyebrow}</p>
+      <h2>{title}</h2>
+      <Divider theme={theme} />
+    </div>
+    <div className={s.sectionBody}>{children}</div>
+  </section>
+}
+
 // preview: no envía respuestas ni reservas. embedded: se muestra dentro del editor, ya abierta.
 export default function Invitation({ event, preview = false, embedded = false }: { event: InvitationData; preview?: boolean; embedded?: boolean }) {
   const theme = THEMES.find(item => item.id === event.template_id) ?? THEMES[2]
   const c = event.content
   const openingStyle = OPENINGS.some(item => item.id === c.opening_style) ? c.opening_style : 'envelope'
-  const [opened, setOpened] = useState(embedded || openingStyle === 'none')
-  const [openingNow, setOpeningNow] = useState(false)
+  const [phase, setPhase] = useState<'closed' | 'opening' | 'open'>(embedded || openingStyle === 'none' ? 'open' : 'closed')
   const [playing, setPlaying] = useState(false)
   const [message, setMessage] = useState('')
   const [rsvpDone, setRsvpDone] = useState<null | { name: string; status: string }>(null)
@@ -55,14 +82,17 @@ export default function Invitation({ event, preview = false, embedded = false }:
   const giftRef = useRef<HTMLDetailsElement>(null)
   const invitationRef = useRef<HTMLElement>(null)
   const openingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Retraso con el que aparece la portada: coincide con el momento en que la apertura la deja ver.
+  const [heroDelay, setHeroDelay] = useState(150)
   const key = useRef('')
   const time = event.event_date ? new Date(event.event_date.slice(0, 10) + 'T' + (c.time || '12:00') + ':00-03:00') : null
   const target = time && !Number.isNaN(time.getTime()) ? time.getTime() : 0
+  const storyVisible = phase !== 'closed'
 
   useEffect(() => () => { if (openingTimer.current) clearTimeout(openingTimer.current) }, [])
 
   useEffect(() => {
-    if (!opened || !invitationRef.current) return
+    if (!storyVisible || !invitationRef.current) return
     const elements = invitationRef.current.querySelectorAll<HTMLElement>('[data-reveal]')
     if (!('IntersectionObserver' in window)) {
       elements.forEach(element => { element.dataset.visible = 'true' })
@@ -75,10 +105,10 @@ export default function Invitation({ event, preview = false, embedded = false }:
           observer.unobserve(entry.target)
         }
       })
-    }, { threshold: 0.14 })
+    }, { threshold: 0.12 })
     elements.forEach(element => observer.observe(element))
     return () => observer.disconnect()
-  }, [opened, theme.id])
+  }, [storyVisible, theme.id])
 
   async function toggleMusic() {
     if (!audio.current) return
@@ -90,17 +120,19 @@ export default function Invitation({ event, preview = false, embedded = false }:
   }
 
   function openInvitation() {
-    if (openingNow) return
-    setOpeningNow(true)
+    if (phase !== 'closed') return
     if (c.music_url) void toggleMusic()
-    const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 950
-    openingTimer.current = setTimeout(() => { setOpened(true); setOpeningNow(false) }, delay)
+    const timing = OPENING_TIMING[openingStyle] ?? { ms: 0, reveal: 0 }
+    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : timing.ms
+    setHeroDelay(Math.round(duration * timing.reveal))
+    setPhase('opening')
+    openingTimer.current = setTimeout(() => setPhase('open'), duration)
   }
 
   function replayOpening() {
     if (openingStyle === 'none') return
     if (openingTimer.current) clearTimeout(openingTimer.current)
-    setOpeningNow(false); setOpened(false)
+    setPhase('closed')
     invitationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
@@ -156,46 +188,86 @@ export default function Invitation({ event, preview = false, embedded = false }:
     finally { setGiftBusy(null) }
   }
 
-  const date = target ? time!.toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Nuestra fecha especial'
+  const dateOf = (options: Intl.DateTimeFormatOptions) => target ? time!.toLocaleDateString('es-AR', { timeZone: TIME_ZONE, ...options }) : ''
+  const date = dateOf({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) || 'Nuestra fecha especial'
+  const shortDate = dateOf({ day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, ' · ')
   const calendarDate = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
   const calendarUrl = target ? 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(event.event_name) + '&dates=' + calendarDate(target) + '/' + calendarDate(target + 4 * 3600000) + '&location=' + encodeURIComponent(event.venue || '') : ''
-  const itinerary = c.itinerary ? c.itinerary.split('\n').map(line => line.trim()).filter(Boolean) : []
+  const itinerary = c.itinerary ? c.itinerary.split('\n').map(line => line.trim()).filter(Boolean).map(line => {
+    const match = line.match(/^(\d{1,2}[:.]\d{2})\s*(?:h(?:s|rs)?\.?)?\s*[·•|—–:-]?\s*(.+)$/i)
+    return match ? { time: match[1].replace('.', ':'), label: match[2] } : { time: '', label: line }
+  }) : []
   const music = httpUrl(c.music_url)
+  const photo = httpUrl(c.photo_url)
+  const names = splitNames(event.event_name)
+  const monogram = names.length === 2 ? `${initial(names[0])}&${initial(names[1])}` : initial(names[0])
+  const showGifts = Boolean(c.bank_alias || c.bank_cbu || event.plan_id === 'full')
+  const headline = c.headline || 'Estás invitado'
+  let sectionIndex = 0
+  const next = () => ++sectionIndex
 
-  return <article ref={invitationRef} className={s.invitation} data-theme={theme.id} data-preview={embedded || undefined} style={{ '--paper': theme.background, '--ink': theme.ink, '--accent': event.primary_color || theme.color, '--secondary': event.secondary_color || theme.color } as React.CSSProperties}>
-    {music && <><audio ref={audio} src={music} loop preload="none" /><button type="button" className={s.music} data-playing={playing || undefined} onClick={toggleMusic} aria-label={playing ? 'Pausar música' : 'Reproducir música'} aria-pressed={playing}><span aria-hidden="true">♫</span>{playing ? 'Pausar' : 'Música'}</button></>}
-    {!opened ? <section className={s.opening} data-opening={openingStyle} data-leaving={openingNow || undefined}>
-      <span className={s.openingPanel} aria-hidden="true" /><span className={s.openingPanel} aria-hidden="true" />
-      <div className={s.sparkles} aria-hidden="true"><i /><i /><i /><i /><i /></div>
-      <p>UNA INVITACIÓN PARA VOS</p>
-      <button type="button" className={s.openingCard} onClick={openInvitation} disabled={openingNow} aria-label={'Abrir invitación de ' + event.event_name}>
-        <span className={s.openingSymbol}>{theme.symbol}</span><strong>{event.event_name}</strong><small>{openingNow ? 'Abriendo…' : 'Tocá para abrir'}</small>
-      </button>
-    </section> : <div className={s.story}>
+  return <article ref={invitationRef} className={`${s.invitation} ${invitationFonts}`} data-theme={theme.id} data-phase={phase} data-preview={embedded || undefined}
+    style={{ '--paper': theme.background, '--ink': theme.ink, '--accent': event.primary_color || theme.color, '--secondary': event.secondary_color || theme.color, '--hero-delay': `${heroDelay}ms` } as CSSProperties}>
+    {music && <><audio ref={audio} src={music} loop preload="none" /><button type="button" className={s.music} data-playing={playing || undefined} onClick={toggleMusic} aria-label={playing ? 'Pausar música' : 'Reproducir música'} aria-pressed={playing}><span className={s.bars} aria-hidden="true"><i /><i /><i /></span>{playing ? 'Pausar' : 'Música'}</button></>}
+    {phase !== 'open' && <Opening style={openingStyle} names={names} monogram={monogram} headline={headline} date={shortDate || date} photo={photo} leaving={phase === 'opening'} onOpen={openInvitation} eventName={event.event_name} />}
+    {storyVisible && <div className={s.story}>
+      {AMBIENT_THEMES.includes(theme.id) && <div className={s.ambient} aria-hidden="true">
+        {AMBIENT.map(([x, y, size, delay], i) => <i key={i} style={{ left: `${x * 100}%`, '--z': size.toFixed(2), '--d': `${(delay * -16).toFixed(1)}s`, '--t': `${(14 + y * 10).toFixed(1)}s` } as CSSProperties} />)}
+      </div>}
       <nav className={s.nav} aria-label="Secciones de la invitación">
-        <a href="#celebracion">Inicio</a><a href="#ubicacion">Lugar</a>
-        {(c.bank_alias || c.bank_cbu || event.plan_id === 'full') && <a href="#regalos">Regalos</a>}
-        <a href="#asistencia">Confirmar</a>
-        {preview && openingStyle !== 'none' && <button type="button" className={s.replay} onClick={replayOpening}>↻ Ver apertura</button>}
+        <a href="#celebracion" className={s.navMark} aria-label="Inicio">{monogram}</a>
+        <span className={s.navLinks}>
+          <a href="#ubicacion">Lugar</a>
+          {itinerary.length > 0 && <a href="#itinerario">Agenda</a>}
+          {showGifts && <a href="#regalos">Regalos</a>}
+          <a href="#asistencia">Confirmar</a>
+        </span>
+        {preview && openingStyle !== 'none' && <button type="button" className={s.replay} onClick={replayOpening} aria-label="Ver la apertura otra vez"><span aria-hidden="true">↻</span><span className={s.replayText} aria-hidden="true"> Ver apertura</span></button>}
       </nav>
-      <header id="celebracion" className={s.hero} data-reveal>
-        <span className={s.ornament} aria-hidden="true">{theme.symbol}</span><p>{c.headline || 'ESTÁS INVITADO'}</p>
-        <h1>{event.event_name}</h1><p className={s.date}>{date}{c.time ? ' · ' + c.time + ' h' : ''}</p>
-        {httpUrl(c.photo_url) && <img className={s.cover} src={httpUrl(c.photo_url)} alt={event.event_name} fetchPriority="high" />}
-        {c.message && <p className={s.prose}>{c.message}</p>}
+
+      <header id="celebracion" className={s.hero}>
+        <div className={s.heroDecor} aria-hidden="true"><HeroDecor theme={theme.id} /></div>
+        {theme.id === 'editorial' && <p className={s.masthead}><span>Nº 01</span><span>Edición especial</span><span>{dateOf({ month: 'long', year: 'numeric' }) || 'Próximamente'}</span></p>}
+        <HeroCrest theme={theme.id} monogram={monogram} />
+        <p className={s.eyebrow}>{headline}</p>
+        <h1 className={s.names} data-pair={names.length === 2 || undefined}>
+          {names.length === 2 ? <><span>{names[0]}</span><span className={s.amp}>&</span><span>{names[1]}</span></> : <span>{names[0]}</span>}
+        </h1>
+        {target > 0 ? <div className={s.dateBlock}>
+          <span>{dateOf({ weekday: 'long' })}</span>
+          <b>{dateOf({ day: '2-digit' })}</b>
+          <span>{dateOf({ month: 'long' })}{' '}<br />{dateOf({ year: 'numeric' })}</span>
+          {c.time && <small>{c.time} h</small>}
+        </div> : <p className={s.dateText}>{date}</p>}
+        {photo && <figure className={s.cover}><img src={photo} alt={event.event_name} fetchPriority="high" /></figure>}
+        {c.message && <p className={s.lead} data-long={c.message.length > 140 || undefined}>{c.message}</p>}
         {target > 0 && <Countdown target={target} />}
-        {calendarUrl && <a className={s.button} target="_blank" rel="noreferrer" href={calendarUrl}>Agendar la fecha</a>}
+        {calendarUrl && <a className={s.button} target="_blank" rel="noreferrer" href={calendarUrl}><Icon name="calendar" size={17} />Agendar la fecha</a>}
+        <a href="#ubicacion" className={s.scrollCue} aria-label="Ir a los detalles"><span>Deslizá</span><Icon name="down" size={18} /></a>
       </header>
-      <section id="ubicacion" className={s.section} data-section="location" data-reveal><p>DÓNDE CELEBRAMOS</p><h2>Te esperamos</h2><p>{event.venue || 'Pronto compartiremos el lugar'}</p>{c.time && <p className={s.muted}>{c.time} h</p>}{httpUrl(c.map_url) && <a className={s.button} href={httpUrl(c.map_url)} target="_blank" rel="noreferrer">Cómo llegar ↗</a>}</section>
-      {itinerary.length > 0 && <section className={s.section} data-section="itinerary" data-reveal><p>EL GRAN DÍA</p><h2>Itinerario</h2><ol className={s.timeline}>{itinerary.map((line, index) => <li key={index}>{line}</li>)}</ol></section>}
-      {c.dress_code && <section className={s.section} data-section="dress" data-reveal><p>VESTIMENTA</p><h2>Dress code</h2><p className={s.prose}>{c.dress_code}</p></section>}
-      {(c.bank_alias || c.bank_cbu || event.plan_id === 'full') && <section id="regalos" className={s.section} data-section="gifts" data-reveal><p>MESA DE REGALOS</p><h2>Con todo nuestro amor</h2><p>Tu presencia es nuestro mayor regalo.</p>
+
+      {theme.id === 'moderno' && <div className={s.marquee} aria-hidden="true"><div>{Array.from({ length: 2 }, (_, half) => <span key={half}>{Array.from({ length: 4 }, (_, i) => <span key={i}>{event.event_name}<i>✦</i>{shortDate || headline}<i>✦</i></span>)}</span>)}</div></div>}
+
+      <Section id="ubicacion" kind="location" icon="pin" eyebrow="Dónde celebramos" title="Te esperamos" index={next()} theme={theme.id}>
+        <p className={s.venue}>{event.venue || 'Pronto compartiremos el lugar'}</p>
+        {c.time && <p className={s.muted}>{date} · {c.time} h</p>}
+        {httpUrl(c.map_url) && <a className={s.button} href={httpUrl(c.map_url)} target="_blank" rel="noreferrer"><Icon name="pin" size={17} />Cómo llegar</a>}
+      </Section>
+
+      {itinerary.length > 0 && <Section id="itinerario" kind="itinerary" icon="clock" eyebrow="El gran día" title="Itinerario" index={next()} theme={theme.id}>
+        <ol className={s.timeline}>{itinerary.map((item, index) => <li key={index}>{item.time && <time>{item.time}</time>}<span>{item.label}</span></li>)}</ol>
+      </Section>}
+
+      {c.dress_code && <Section kind="dress" icon="dress" eyebrow="Vestimenta" title="Dress code" index={next()} theme={theme.id}><p className={s.prose}>{c.dress_code}</p></Section>}
+
+      {showGifts && <Section id="regalos" kind="gifts" icon="gift" eyebrow="Mesa de regalos" title="Con todo nuestro amor" index={next()} theme={theme.id}>
+        <p className={s.prose}>Tu presencia es nuestro mayor regalo. Si además querés hacernos un obsequio, te dejamos estas opciones.</p>
         {(c.bank_alias || c.bank_cbu) && <div className={s.bank}>
-          {(c.bank_holder || c.bank_name) && <p>{[c.bank_holder, c.bank_name].filter(Boolean).join(' · ')}</p>}
-          {c.bank_alias && <p>Alias: <strong>{c.bank_alias}</strong> <CopyValue value={c.bank_alias} label="alias" /></p>}
-          {c.bank_cbu && <p>CBU / CVU: <strong>{c.bank_cbu}</strong> <CopyValue value={c.bank_cbu} label="CBU" /></p>}
+          {(c.bank_holder || c.bank_name) && <p className={s.bankHolder}>{[c.bank_holder, c.bank_name].filter(Boolean).join(' · ')}</p>}
+          {c.bank_alias && <p><span>Alias</span><strong>{c.bank_alias}</strong><CopyValue value={c.bank_alias} label="alias" /></p>}
+          {c.bank_cbu && <p><span>CBU / CVU</span><strong>{c.bank_cbu}</strong><CopyValue value={c.bank_cbu} label="CBU" /></p>}
         </div>}
-        {event.plan_id === 'full' && <details ref={giftRef} className={s.giftList} onToggle={e => { if (e.currentTarget.open) void loadGifts() }}><summary className={s.button}>Ver lista de regalos</summary>
+        {event.plan_id === 'full' && <details ref={giftRef} className={s.giftList} onToggle={e => { if (e.currentTarget.open) void loadGifts() }}><summary className={s.button}><Icon name="gift" size={17} />Ver lista de regalos</summary>
           <p role="status" className={s.feedback}>{giftMessage}</p>
           <div className={s.giftGrid}>{gifts.map(gift => <div key={gift.id} className={s.gift} data-status={gift.status}>
             {httpUrl(gift.image_url) && <img src={httpUrl(gift.image_url)} alt="" loading="lazy" />}<h3>{gift.name}</h3>{gift.description && <p>{gift.description}</p>}{gift.price_range && <p className={s.muted}>{gift.price_range}</p>}
@@ -205,10 +277,12 @@ export default function Invitation({ event, preview = false, embedded = false }:
           </div>)}</div>
           <button type="button" className={s.close} onClick={() => { if (giftRef.current) { giftRef.current.open = false; giftRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' }) } }}>Cerrar la lista</button>
         </details>}
-      </section>}
-      <section id="asistencia" className={s.section} data-section="rsvp" data-reveal><p>¿NOS ACOMPAÑÁS?</p><h2>Confirmá tu asistencia</h2>{c.deadline && <p>Te pedimos que confirmes antes del {c.deadline.split('-').reverse().join('/')}.</p>}
+      </Section>}
+
+      <Section id="asistencia" kind="rsvp" icon="rsvp" eyebrow="¿Nos acompañás?" title="Confirmá tu asistencia" index={next()} theme={theme.id}>
+        {c.deadline && <p className={s.prose}>Te pedimos que confirmes antes del <strong>{c.deadline.split('-').reverse().join('/')}</strong>.</p>}
         {rsvpDone ? <div className={s.thanks} role="status">
-          <span aria-hidden="true">{rsvpDone.status === 'confirmed' ? '♡' : '✉'}</span>
+          <span aria-hidden="true"><Icon name={rsvpDone.status === 'confirmed' ? 'heart' : 'rsvp'} size={40} /></span>
           <h3>{rsvpDone.status === 'confirmed' ? `¡Gracias${rsvpDone.name ? ', ' + rsvpDone.name : ''}! Te esperamos.` : `Gracias por avisarnos${rsvpDone.name ? ', ' + rsvpDone.name : ''}.`}</h3>
           <p>{rsvpDone.status === 'confirmed' ? 'Tu confirmación quedó guardada.' : 'Te vamos a extrañar. Tu respuesta quedó guardada.'}</p>
           <button type="button" className={s.close} onClick={() => setRsvpDone(null)}>Corregir mi respuesta</button>
@@ -231,9 +305,20 @@ export default function Invitation({ event, preview = false, embedded = false }:
           <button className={s.button} disabled={sending || (!preview && event.plan_id === 'whatsapp' && !c.whatsapp)}>{sending ? 'Enviando…' : event.plan_id === 'whatsapp' ? 'Confirmar por WhatsApp' : 'Enviar mi respuesta'}</button>
         </form>}
         <p role="status" className={s.feedback}>{message}</p>
-      </section>
-      {httpUrl(c.album_url) && <section className={s.section} data-section="album" data-reveal><p>UN RECUERDO COMPARTIDO</p><h2>Nuestro álbum</h2><p>{c.album_message || 'Compartí tus fotos y videos del gran día.'}</p><a href={httpUrl(c.album_url)} target="_blank" rel="noreferrer" className={s.button}>Abrir álbum ↗</a></section>}
-      <footer className={s.section} data-section="footer" data-reveal><span className={s.ornament} aria-hidden="true">{theme.symbol}</span><h2>{event.event_name}</h2><p>{date}</p><a href="#celebracion">↑ Volver al inicio</a></footer>
+      </Section>
+
+      {httpUrl(c.album_url) && <Section kind="album" icon="camera" eyebrow="Un recuerdo compartido" title="Nuestro álbum" index={next()} theme={theme.id}>
+        <p className={s.prose}>{c.album_message || 'Compartí tus fotos y videos del gran día.'}</p>
+        <a href={httpUrl(c.album_url)} target="_blank" rel="noreferrer" className={s.button}><Icon name="camera" size={17} />Abrir álbum</a>
+      </Section>}
+
+      <footer className={s.footer} data-reveal>
+        <span className={s.monogram} aria-hidden="true">{monogram}</span>
+        <p className={s.footerNames}>{event.event_name}</p>
+        <p className={s.muted}>{date}</p>
+        <p className={s.footerNote}>Gracias por ser parte de este día</p>
+        <a href="#celebracion">↑ Volver al inicio</a>
+      </footer>
     </div>}
   </article>
 }

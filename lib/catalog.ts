@@ -12,10 +12,12 @@ export const THEMES = [
   { id: 'acuarela', name: 'Acuarela', detail: 'Manchas de color, aire y transiciones fluidas', color: '#8d629d', background: '#f6effb', ink: '#403548', symbol: '✿' },
 ] as const
 export const OPENINGS = [
-  { id: 'envelope', name: 'Sobre clásico', detail: 'Un sobre se abre y revela la invitación', symbol: '✉' },
-  { id: 'curtain', name: 'Telón de gala', detail: 'Dos cortinas se apartan para comenzar', symbol: '◖◗' },
-  { id: 'doors', name: 'Puertas de salón', detail: 'Puertas dobles se abren hacia la celebración', symbol: '◇' },
-  { id: 'stars', name: 'Noche estrellada', detail: 'Un cielo de luces se transforma en la invitación', symbol: '✦' },
+  { id: 'envelope', name: 'Sobre con lacre', detail: 'Se rompe el sello, se abre el sobre y sale la tarjeta', symbol: '✉' },
+  { id: 'curtain', name: 'Telón de gala', detail: 'Cortinas de terciopelo se recogen y revelan la invitación', symbol: '◖◗' },
+  { id: 'doors', name: 'Puertas de salón', detail: 'Puertas talladas se abren y entrás a la celebración', symbol: '◇' },
+  { id: 'stars', name: 'Noche estrellada', detail: 'Un cielo con estrellas fugaces se vuelve luz', symbol: '✦' },
+  { id: 'petals', name: 'Lluvia de pétalos', detail: 'Una flor se abre en una explosión de pétalos', symbol: '❀' },
+  { id: 'polaroid', name: 'Foto instantánea', detail: 'Un flash revela tu foto como una polaroid', symbol: '◰' },
   { id: 'none', name: 'Sin apertura', detail: 'La invitación aparece directamente', symbol: '→' },
 ] as const
 export type PlanId = typeof PLANS[number]['id']
