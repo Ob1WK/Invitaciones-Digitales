@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { db } from './db'
 import { getSession } from './auth/session'
 import { redirect } from 'next/navigation'
@@ -35,7 +36,7 @@ export type ClientRecord = {
   events: EventRecord[]
 }
 
-export async function getClient(clientId: string) {
+export const getClient = cache(async function getClient(clientId: string) {
   const user = await getSession()
   if (!user || (user.role !== 'admin' && user.userId !== clientId)) redirect('/login')
   const rows = await db<ClientRecord[]>`
@@ -49,7 +50,7 @@ export async function getClient(clientId: string) {
     LIMIT 1
   `
   return rows[0] ?? null
-}
+})
 
 export async function listClients() {
   const user = await getSession()
@@ -66,7 +67,7 @@ export async function listClients() {
   `
 }
 
-export async function getEventForClient(clientId: string) {
+export const getEventForClient = cache(async function getEventForClient(clientId: string) {
   const user = await getSession()
   if (!user || (user.role !== 'admin' && user.userId !== clientId)) redirect('/login')
   const rows = await db<EventRecord[]>`
@@ -74,4 +75,4 @@ export async function getEventForClient(clientId: string) {
     FROM events e WHERE client_id = ${clientId} ORDER BY created_at LIMIT 1
   `
   return rows[0] ?? null
-}
+})

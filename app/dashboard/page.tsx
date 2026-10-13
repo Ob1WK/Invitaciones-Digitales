@@ -1,12 +1,17 @@
+import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/auth/session'
 import { db } from '@/lib/db'
 import { getClient, getEventForClient } from '@/lib/data'
-import { redirect } from 'next/navigation'
-import Link from 'next/link'
-import styles from './dashboard.module.css'
+import { getCatalog } from '@/lib/checkout'
+import { PLANS, hasFeature } from '@/lib/catalog'
+import Icon from '@/components/ui/Icon'
+import Countdown from '@/components/panel/Countdown'
+import s from '@/components/panel/panel.module.css'
 import CopyInviteLink from './CopyInviteLink'
 import Checkout from './Checkout'
-import { getCatalog } from '@/lib/checkout'
+
+const DEFAULT_EVENT_NAME = 'Nuestra celebración'
 
 export default async function DashboardPage() {
   const user = await getSession()
@@ -15,88 +20,117 @@ export default async function DashboardPage() {
   if (!client) redirect('/login')
   if (user.payment_status !== 'approved') return <Checkout account={client} catalog={await getCatalog()} />
 
-  // Contadores
-  let confirmed = 0, pending = 0, declined = 0, totalGuests = 0
-  let totalGifts = 0, availableGifts = 0, deliveredGifts = 0
+  const showGuests = hasFeature(user.plan_id, 'guests') && event?.event_type !== 'gift_list'
+  const showGifts = hasFeature(user.plan_id, 'gifts') && event?.event_type !== 'invitation'
+  const [[guests], [gifts]] = await Promise.all([
+    showGuests && event ? db<{ total: number; people: number; confirmed: number; pending: number; declined: number }[]>`
+      SELECT count(*)::int AS total,
+        COALESCE(sum(party_size) FILTER (WHERE rsvp_status = 'confirmed'), 0)::int AS people,
+        count(*) FILTER (WHERE rsvp_status = 'confirmed')::int AS confirmed,
+        count(*) FILTER (WHERE rsvp_status = 'pending')::int AS pending,
+        count(*) FILTER (WHERE rsvp_status = 'declined')::int AS declined
+      FROM guests WHERE event_id = ${event.id}` : [null],
+    showGifts && event ? db<{ total: number; available: number; reserved: number; delivered: number }[]>`
+      SELECT count(*)::int AS total,
+        count(*) FILTER (WHERE status = 'available')::int AS available,
+        count(*) FILTER (WHERE status = 'reserved')::int AS reserved,
+        count(*) FILTER (WHERE status = 'delivered')::int AS delivered
+      FROM gifts WHERE event_id = ${event.id}` : [null],
+  ])
 
-  if (event) {
-    if (event.event_type !== 'gift_list') {
-      const guests = await db<Array<{ rsvp_status: string; party_size: number }>>`
-        SELECT rsvp_status, party_size FROM guests WHERE event_id = ${event.id}
-      `
-      totalGuests = guests.length
-      confirmed = guests
-        .filter(g => g.rsvp_status === 'confirmed')
-        .reduce((total, guest) => total + (guest.party_size || 1), 0)
-      pending = guests.filter(g => g.rsvp_status === 'pending').length
-      declined = guests.filter(g => g.rsvp_status === 'declined').length
-    }
-    if (event.event_type !== 'invitation') {
-      const gifts = await db<Array<{ status: string }>>`SELECT status FROM gifts WHERE event_id = ${event.id}`
-      totalGifts = gifts.length
-      availableGifts = gifts.filter(g => g.status === 'available').length
-      deliveredGifts = gifts.filter(g => g.status === 'delivered').length
-    }
-  }
+  const c = event?.content ?? {}
+  const firstName = client.full_name?.trim().split(' ')[0]
+  const eventDate = event?.event_date ? new Date(event.event_date.slice(0, 10) + 'T' + (c.time || '12:00') + ':00-03:00') : null
+  const target = eventDate && !Number.isNaN(eventDate.getTime()) ? eventDate.getTime() : 0
+  const dateLabel = eventDate && target ? eventDate.toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : null
 
-  const capacityPct = event?.max_capacity ? Math.round((confirmed / event.max_capacity) * 100) : null
+  const checklist = [
+    { done: !!event && event.event_name !== DEFAULT_EVENT_NAME, label: 'Nombres o título del evento', section: 'basico' },
+    { done: !!event?.event_date, label: 'Fecha y hora', section: 'basico' },
+    { done: !!event?.venue, label: 'Lugar de la celebración', section: 'basico' },
+    { done: !!c.message, label: 'Mensaje de bienvenida', section: 'contenido' },
+    { done: !!c.photo_url, label: 'Foto de portada', section: 'multimedia' },
+    { done: !!c.map_url, label: 'Mapa para llegar', section: 'basico' },
+    ...(user.plan_id === 'whatsapp' ? [{ done: !!c.whatsapp, label: 'WhatsApp para confirmaciones', section: 'confirmaciones' }] : [{ done: !!c.deadline, label: 'Fecha límite para confirmar', section: 'confirmaciones' }]),
+  ]
+  const completed = checklist.filter(item => item.done).length
+  const progress = Math.round(completed / checklist.length * 100)
+  const capacityPct = event?.max_capacity && guests ? Math.round(guests.people / event.max_capacity * 100) : null
 
   return (
-    <div className={styles.page}>
-      <div className={styles.pageHeader}>
+    <div className={s.page}>
+      <header className={s.pageHeader}>
         <div>
-          <h1 className={styles.pageTitle}>Hola, {client?.full_name?.split(' ')[0] ?? 'bienvenida'} 👋</h1>
-          <p className={styles.pageSubtitle}>
-            {event?.event_date
-              ? `Tu evento es el ${new Date(event.event_date.slice(0,10) + 'T12:00:00-03:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })}`
-              : 'Panel de tu evento'}
-          </p>
+          <p className={s.eyebrow}>Plan {PLANS.find(p => p.id === user.plan_id)?.name}</p>
+          <h1 className={s.pageTitle}>{firstName ? `Hola, ${firstName}` : 'Te damos la bienvenida'}</h1>
+          <p className={s.pageSubtitle}>{dateLabel ? `Tu evento es el ${dateLabel}.` : 'Elegí la fecha de tu evento desde el editor para activar la cuenta regresiva.'}</p>
         </div>
+        <div className={s.headerActions}>
+          <Link href="/dashboard/editar" className={s.btnPrimary}><Icon name="edit" size={16} />Editar invitación</Link>
+        </div>
+      </header>
+
+      <div className={s.grid2}>
+        <section className={`${s.card} ${s.highlight}`} aria-labelledby="share-title">
+          <div className={s.cardHeader}>
+            <div><h2 id="share-title" className={s.cardTitle}>Tu invitación está publicada</h2><p className={s.cardDesc}>Compartí este enlace con tus invitados. Cada cambio que guardes se ve al instante.</p></div>
+          </div>
+          {event?.slug && <CopyInviteLink slug={event.slug} eventName={event.event_name} />}
+        </section>
+
+        <section className={s.card} aria-labelledby="countdown-title">
+          <div className={s.cardHeader}>
+            <div><h2 id="countdown-title" className={s.cardTitle}>Cuenta regresiva</h2>
+              <p className={s.cardDesc}>{target ? 'Tiempo restante hasta la celebración.' : 'Aparece cuando cargues la fecha del evento.'}</p></div>
+            <Icon name="calendar" size={22} className={s.navTrail} />
+          </div>
+          {target ? <Countdown target={target} /> : <Link href="/dashboard/editar#basico" className={`${s.btnSoft} ${s.sm}`}>Cargar fecha</Link>}
+        </section>
       </div>
 
-      <Link href="/dashboard/editar" className={styles.btnPrimary}>Editar mi invitación →</Link>
-      {event?.slug && <CopyInviteLink slug={event.slug} />}
-
-      {/* Stats invitados */}
-      {user.plan_id !== 'whatsapp' && (
-        <div className={styles.statsSection}>
-          <h2 className={styles.sectionTitle}>Invitados</h2>
-          <div className={styles.statsGrid}>
-            <div className={styles.statCard}><span className={styles.statNum}>{totalGuests}</span><span className={styles.statLabel}>Total</span></div>
-            <div className={`${styles.statCard} ${styles.statCardGreen}`}><span className={styles.statNum}>{confirmed}</span><span className={styles.statLabel}>Confirmados ✓</span></div>
-            <div className={`${styles.statCard} ${styles.statCardAmber}`}><span className={styles.statNum}>{pending}</span><span className={styles.statLabel}>Sin respuesta</span></div>
-            <div className={`${styles.statCard} ${styles.statCardRed}`}><span className={styles.statNum}>{declined}</span><span className={styles.statLabel}>No asisten</span></div>
-          </div>
-          {event?.max_capacity && capacityPct !== null && (
-            <div className={styles.capacityBar}>
-              <div className={styles.capacityInfo}>
-                <span>{confirmed} de {event.max_capacity} lugares ocupados</span>
-                <span className={styles.capacityPct}>{capacityPct}%</span>
-              </div>
-              <div className={styles.barTrack}><div className={styles.barFill} style={{ width: `${Math.min(capacityPct, 100)}%` }} /></div>
-              <p className={styles.capacityFree}>
-                {event.max_capacity - confirmed > 0
-                  ? `Quedan ${event.max_capacity - confirmed} lugares disponibles`
-                  : '¡Capacidad completa!'}
-              </p>
-            </div>
-          )}
-          <Link href="/dashboard/invitados" className={styles.btnPrimary}>Gestionar invitados →</Link>
+      {progress < 100 && <section className={s.card} aria-labelledby="checklist-title">
+        <div className={s.cardHeader}>
+          <div><h2 id="checklist-title" className={s.cardTitle}>Completá tu invitación</h2><p className={s.cardDesc}>{completed} de {checklist.length} pasos listos. Tus invitados verán una invitación más completa.</p></div>
+          <span className={s.badge} data-tone="gold">{progress}%</span>
         </div>
-      )}
-
-      {/* Stats regalos */}
-      {user.plan_id === 'full' && (
-        <div className={styles.statsSection}>
-          <h2 className={styles.sectionTitle}>Lista de regalos</h2>
-          <div className={styles.statsGrid}>
-            <div className={styles.statCard}><span className={styles.statNum}>{totalGifts}</span><span className={styles.statLabel}>Total regalos</span></div>
-            <div className={`${styles.statCard} ${styles.statCardAmber}`}><span className={styles.statNum}>{availableGifts}</span><span className={styles.statLabel}>Disponibles</span></div>
-            <div className={`${styles.statCard} ${styles.statCardGreen}`}><span className={styles.statNum}>{deliveredGifts}</span><span className={styles.statLabel}>Entregados</span></div>
-          </div>
-          <Link href="/dashboard/regalos" className={styles.btnPrimary}>Gestionar regalos →</Link>
+        <div className={s.progressTrack} style={{ marginBottom: 12 }}><div className={s.progressFill} style={{ width: `${progress}%` }} /></div>
+        <div className={s.checklist}>
+          {checklist.map(item => <Link key={item.label} href={`/dashboard/editar#${item.section}`} className={s.checkItem} data-done={item.done || undefined}>
+            <span className={s.checkMark}><Icon name="check" size={14} /></span><span>{item.label}</span><Icon name="arrowRight" size={16} />
+          </Link>)}
         </div>
-      )}
+      </section>}
+
+      {guests && <section className={s.card} aria-labelledby="guests-title">
+        <div className={s.cardHeader}>
+          <div><h2 id="guests-title" className={s.cardTitle}>Confirmaciones</h2><p className={s.cardDesc}>Las respuestas de tu invitación llegan acá automáticamente.</p></div>
+          <Link href="/dashboard/invitados" className={`${s.btnGhost} ${s.sm}`}>Ver invitados<Icon name="arrowRight" size={15} /></Link>
+        </div>
+        <div className={s.stats}>
+          <div className={s.stat}><span className={s.statLabel}>Respuestas</span><span className={s.statValue}>{guests.total}</span></div>
+          <div className={s.stat} data-tone="green"><span className={s.statLabel}>Personas que asisten</span><span className={s.statValue}>{guests.people}</span><span className={s.statHint}>{guests.confirmed} {guests.confirmed === 1 ? 'confirmación' : 'confirmaciones'}</span></div>
+          <div className={s.stat} data-tone="amber"><span className={s.statLabel}>Sin respuesta</span><span className={s.statValue}>{guests.pending}</span></div>
+          <div className={s.stat} data-tone="red"><span className={s.statLabel}>No asisten</span><span className={s.statValue}>{guests.declined}</span></div>
+        </div>
+        {event?.max_capacity && capacityPct !== null && <div className={s.progress} style={{ marginTop: 20 }}>
+          <div className={s.progressInfo}><span>{guests.people} de {event.max_capacity} lugares ocupados</span><b>{capacityPct}%</b></div>
+          <div className={s.progressTrack}><div className={s.progressFill} style={{ width: `${Math.min(capacityPct, 100)}%` }} /></div>
+          <p className={s.hint}>{event.max_capacity - guests.people > 0 ? `Quedan ${event.max_capacity - guests.people} lugares disponibles.` : 'Se completó la capacidad. Las nuevas confirmaciones quedarán bloqueadas.'}</p>
+        </div>}
+      </section>}
+
+      {gifts && <section className={s.card} aria-labelledby="gifts-title">
+        <div className={s.cardHeader}>
+          <div><h2 id="gifts-title" className={s.cardTitle}>Lista de regalos</h2><p className={s.cardDesc}>Tus invitados reservan desde la invitación y cada regalo se reserva una sola vez.</p></div>
+          <Link href="/dashboard/regalos" className={`${s.btnGhost} ${s.sm}`}>Gestionar regalos<Icon name="arrowRight" size={15} /></Link>
+        </div>
+        <div className={s.stats}>
+          <div className={s.stat}><span className={s.statLabel}>En la lista</span><span className={s.statValue}>{gifts.total}</span></div>
+          <div className={s.stat} data-tone="amber"><span className={s.statLabel}>Disponibles</span><span className={s.statValue}>{gifts.available}</span></div>
+          <div className={s.stat}><span className={s.statLabel}>Reservados</span><span className={s.statValue}>{gifts.reserved}</span></div>
+          <div className={s.stat} data-tone="green"><span className={s.statLabel}>Entregados</span><span className={s.statValue}>{gifts.delivered}</span></div>
+        </div>
+      </section>}
     </div>
   )
 }

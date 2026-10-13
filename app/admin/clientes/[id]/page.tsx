@@ -1,119 +1,83 @@
-import { getClient } from '@/lib/data'
+import type { Metadata } from 'next'
 import Link from 'next/link'
-import styles from '../../admin.module.css'
-import { PLANS, money } from '@/lib/catalog'
-import ClientsTable from '../ClientsTable'
+import { notFound } from 'next/navigation'
+import { getClient } from '@/lib/data'
+import { db } from '@/lib/db'
+import { OPENINGS, PLANS, THEMES, money, paymentState } from '@/lib/catalog'
+import Icon from '@/components/ui/Icon'
+import s from '@/components/panel/panel.module.css'
+import ClientActions from '../ClientActions'
 
-const TEMPLATE_LABELS: Record<string, string> = {
-  'boda-template-1-romantico': 'Romántico',
-  'boda-template-2-moderno':   'Moderno',
-  'boda-template-3-boho':      'Boho',
-  'boda-template-4-artdeco':   'Art Deco',
-  'boda-template-5-editorial': 'Editorial',
-  'boda-template-6-acuarela':  'Acuarela',
-}
+export const metadata: Metadata = { title: 'Ficha de cliente' }
+
+const formatDate = (value: string | null | undefined, withTime = false) => value
+  ? new Date(value).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric', ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}) })
+  : '—'
 
 export default async function ClientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
   const client = await getClient(id)
-
-  if (!client) {
-    return <div className={styles.page}>Cliente no encontrado</div>
-  }
+  if (!client) notFound()
 
   const event = client.events?.[0]
+  const [counts] = event ? await db<{ guests: number; people: number; gifts: number; reserved: number }[]>`
+    SELECT (SELECT count(*) FROM guests WHERE event_id = ${event.id})::int AS guests,
+      (SELECT COALESCE(sum(party_size), 0) FROM guests WHERE event_id = ${event.id} AND rsvp_status = 'confirmed')::int AS people,
+      (SELECT count(*) FROM gifts WHERE event_id = ${event.id})::int AS gifts,
+      (SELECT count(*) FROM gifts WHERE event_id = ${event.id} AND status <> 'available')::int AS reserved` : [null]
+  const plan = PLANS.find(p => p.id === client.plan_id)
+  const theme = THEMES.find(t => t.id === event?.template_id)
+  const opening = OPENINGS.find(o => o.id === event?.content?.opening_style)
+  const state = paymentState(client)
+  const published = client.payment_status === 'approved' && event?.slug
 
   return (
-    <div className={styles.page}>
-      <div className={styles.pageHeader}>
+    <div className={s.page}>
+      <Link href="/admin/clientes" className={s.backLink}><Icon name="arrowLeft" size={15} />Clientes</Link>
+      <header className={s.pageHeader}>
         <div>
-          <Link href="/admin/clientes" className={styles.backLink}>← Volver a clientes</Link>
-          <h1 className={styles.pageTitle}>{client.full_name || client.email}</h1>
+          <span className={s.badge} data-tone={state.tone} style={{ width: 'fit-content' }}>{state.label}</span>
+          <h1 className={s.pageTitle}>{client.full_name || client.email}</h1>
+          <p className={s.pageSubtitle}>{client.email} · cliente desde el {formatDate(client.created_at)}</p>
         </div>
-      </div>
+        <ClientActions client={client} afterDelete="/admin/clientes" />
+      </header>
 
-      <ClientsTable clients={[client]} />
-      <div className={styles.detailGrid}>
-        <div className={styles.detailCard}>
-          <h2 className={styles.detailCardTitle}>Información del Evento</h2>
-          <div className={styles.infoList}>
-            <div className={styles.infoItem}>
-              <span className={styles.infoLabel}>Evento:</span>
-              <span className={styles.infoValue}>{event?.event_name || '—'}</span>
-            </div>
-            <div className={styles.infoItem}>
-              <span className={styles.infoLabel}>Slug (URL):</span>
-              <span className={styles.infoValue}>{event?.slug || '—'}</span>
-            </div>
-            <div className={styles.infoItem}>
-              <span className={styles.infoLabel}>Ruta pública:</span>
-              <a href={`/inv/${event?.slug}/index.html`} target="_blank" className={styles.infoValueLink}>
-                /inv/{event?.slug} ↗
-              </a>
-            </div>
+      {counts && <div className={s.stats}>
+        <div className={s.stat}><span className={s.statLabel}>Respuestas</span><span className={s.statValue}>{counts.guests}</span></div>
+        <div className={s.stat} data-tone="green"><span className={s.statLabel}>Personas confirmadas</span><span className={s.statValue}>{counts.people}</span></div>
+        <div className={s.stat}><span className={s.statLabel}>Regalos</span><span className={s.statValue}>{counts.gifts}</span><span className={s.statHint}>{counts.reserved} reservados</span></div>
+      </div>}
+
+      <div className={s.grid2}>
+        <section className={s.card} aria-labelledby="payment-title">
+          <div className={s.cardHeader}><div><h2 id="payment-title" className={s.cardTitle}>Plan y pago</h2></div><Icon name="card" size={20} className={s.navTrail} /></div>
+          <dl className={s.infoList}>
+            <div><dt>Plan</dt><dd>{plan ? `${plan.name}` : 'Todavía no eligió'}</dd></div>
+            <div><dt>Incluye</dt><dd>{plan?.detail ?? '—'}</dd></div>
+            <div><dt>Importe</dt><dd>{client.quoted_price ? money(client.quoted_price) : '—'}</dd></div>
+            <div><dt>Referencia</dt><dd>{client.payment_reference || 'Sin aviso de pago'}</dd></div>
+            <div><dt>Aviso de pago</dt><dd>{formatDate(client.payment_reported_at, true)}</dd></div>
+          </dl>
+        </section>
+
+        <section className={s.card} aria-labelledby="event-title">
+          <div className={s.cardHeader}><div><h2 id="event-title" className={s.cardTitle}>Invitación</h2></div>
+            {published && <a href={`/inv/${event.slug}`} target="_blank" rel="noreferrer" className={`${s.btnGhost} ${s.sm}`}><Icon name="external" size={14} />Abrir</a>}
           </div>
-        </div>
-
-        <div className={styles.detailCard}>
-          <h2 className={styles.detailCardTitle}>Plan y pago</h2>
-          <p>{PLANS.find(p => p.id === client.plan_id)?.detail || 'Todavía no eligió un plan'}</p>
-          {client.quoted_price && <p>{money(client.quoted_price)}</p>}
-          <p>Transferencia: {client.payment_reference || 'Sin aviso de pago'}</p>
-          <p>El cliente edita su invitación desde su panel después de la habilitación.</p>
-        </div>
-
-        <div className={styles.detailCard}>
-          <h2 className={styles.detailCardTitle}>Selección de Plantilla</h2>
-          {event?.template_id ? (
-            <div className={styles.infoList}>
-              <div className={styles.infoItem}>
-                <span className={styles.infoLabel}>Plantilla:</span>
-                <span className={styles.infoValue}>
-                  {TEMPLATE_LABELS[event.template_id] ?? event.template_id}
-                </span>
-              </div>
-              <div className={styles.infoItem}>
-                <span className={styles.infoLabel}>Color principal:</span>
-                <span className={styles.infoValue} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ display: 'inline-block', width: '16px', height: '16px', background: event.primary_color ?? '#c9a876', borderRadius: '50%', border: '1px solid rgba(0,0,0,0.1)', flexShrink: 0 }} />
-                  {event.primary_color}
-                </span>
-              </div>
-              <div className={styles.infoItem}>
-                <span className={styles.infoLabel}>Color secundario:</span>
-                <span className={styles.infoValue} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ display: 'inline-block', width: '16px', height: '16px', background: event.secondary_color ?? '#9a7070', borderRadius: '50%', border: '1px solid rgba(0,0,0,0.1)', flexShrink: 0 }} />
-                  {event.secondary_color}
-                </span>
-              </div>
-              <div className={styles.infoItem}>
-                <span className={styles.infoLabel}>Estado:</span>
-                <span>
-                  {event.template_status === 'ready'
-                    ? <span className={styles.badgeActive}>Lista ✓</span>
-                    : <span className={styles.badgeInactive}>Pendiente</span>
-                  }
-                </span>
-              </div>
-
-              <div style={{ marginTop: '8px' }}>
-                <a
-                  href={`/temas/${event.template_id}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={styles.infoValueLink}
-                  style={{ fontSize: '0.82rem' }}
-                >
-                  Ver plantilla ↗
-                </a>
-              </div>
-            </div>
-          ) : (
-            <p style={{ fontSize: '0.88rem', color: 'var(--text-soft)' }}>
-              El cliente aún no eligió una plantilla.
-            </p>
-          )}
-        </div>
+          {event ? <dl className={s.infoList}>
+            <div><dt>Evento</dt><dd>{event.event_name}</dd></div>
+            <div><dt>Fecha</dt><dd>{event.event_date ? formatDate(String(event.event_date).slice(0, 10) + 'T12:00:00') : '—'}</dd></div>
+            <div><dt>Lugar</dt><dd>{event.venue || '—'}</dd></div>
+            <div><dt>Enlace</dt><dd>{published ? <a href={`/inv/${event.slug}`} target="_blank" rel="noreferrer">/inv/{event.slug}</a> : <span>/inv/{event.slug} <small className={s.cellSub}>(sin publicar)</small></span>}</dd></div>
+            <div><dt>Diseño</dt><dd>{theme ? <><a href={`/temas/${theme.id}?apertura=${opening?.id ?? 'envelope'}`} target="_blank" rel="noreferrer">{theme.name}</a> · {opening?.name ?? 'Sobre clásico'}</> : '—'}</dd></div>
+            <div><dt>Colores</dt><dd>
+              {[event.primary_color ?? theme?.color, event.secondary_color ?? theme?.color].filter(Boolean).map((color, i) => <span key={i} className={s.swatch} style={{ background: color! }} title={color!} />)}
+              <span className={s.cellSub} style={{ margin: 0 }}>{[event.primary_color, event.secondary_color].filter(Boolean).join(' · ') || 'Del tema'}</span>
+            </dd></div>
+          </dl> : <p className={s.cardDesc}>El cliente todavía no tiene una invitación creada.</p>}
+        </section>
       </div>
     </div>
   )

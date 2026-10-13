@@ -15,6 +15,9 @@ Actualizado el 9 de octubre de 2026.
 - Invitación pública generada con React, sin ejecutar HTML ingresado por clientes; enlaces restringidos a HTTP/HTTPS.
 - Confirmaciones persistentes con control de cupo y reintentos sin duplicar; reservas de regalos atómicas y panel para marcar la entrega.
 - Navegación para regresar al inicio, al panel y desde las vistas previas.
+- Interfaz renovada (13 de octubre de 2026): panel único para cliente y administración (`components/panel`), menú lateral en celulares, esqueletos de carga (`loading.tsx`) y pantallas de error con reintento, avisos y confirmaciones propios en lugar de `alert`/`confirm`, tipografías servidas con `next/font` y landing estática.
+- Editor por secciones con vista previa de celular o escritorio, `Ctrl+S` y opción de descartar; invitados con filtros, exportación y plantilla de Excel; administración con búsqueda, filtros y pagos avisados destacados.
+- Invitación pública: cuenta regresiva aislada, confirmación con botones y selector de cantidad, posibilidad de corregir la respuesta desde el mismo navegador y metadatos para compartir sin indexar.
 
 ## Publicación en Vercel
 

@@ -1,47 +1,30 @@
+import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/auth/session'
 import { getEventForClient } from '@/lib/data'
-import { redirect } from 'next/navigation'
-import Link from 'next/link'
-import styles from './dashboard.module.css'
+import { hasFeature } from '@/lib/catalog'
+import PanelShell, { type NavItem } from '@/components/panel/PanelShell'
+
+export const metadata: Metadata = { title: { default: 'Mi panel', template: '%s · Mi panel' }, robots: { index: false } }
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await getSession()
   if (!user || user.role !== 'client') redirect('/login')
   const event = await getEventForClient(user.userId)
+  const approved = user.payment_status === 'approved'
+
+  const items: NavItem[] = [{ href: '/dashboard', label: approved ? 'Resumen' : 'Mi pedido', icon: 'home', exact: true }]
+  if (approved) items.push({ href: '/dashboard/editar', label: 'Editar invitación', icon: 'edit' })
+  if (approved && hasFeature(user.plan_id, 'guests')) items.push({ href: '/dashboard/invitados', label: 'Invitados', icon: 'users' })
+  if (approved && hasFeature(user.plan_id, 'gifts')) items.push({ href: '/dashboard/regalos', label: 'Lista de regalos', icon: 'gift' })
+
+  const secondary: NavItem[] = []
+  if (approved && event?.slug) secondary.push({ href: `/inv/${event.slug}`, label: 'Ver mi invitación', icon: 'eye', external: true })
+  secondary.push({ href: '/', label: 'Ir al sitio', icon: 'arrowLeft', external: false, exact: true })
 
   return (
-    <div className={styles.layout}>
-      <aside className={styles.sidebar}>
-        <div className={styles.sidebarLogoWrap}>
-        <span className={styles.sidebarLogoSymbol}>✦</span>
-        <div>
-          <p className={styles.sidebarLogoTop}>INVITACIONES</p>
-          <p className={styles.sidebarLogoBottom}>DIGITALES</p>
-        </div>
-      </div>
-        {event && <p className={styles.eventName}>{event.event_name}</p>}
-        <nav className={styles.sidebarNav}>
-          <Link href="/dashboard" className={styles.navLink}>🏠 Mi panel</Link>
-          <Link href="/" className={styles.navLink}>← Volver al inicio</Link>
-          {user.payment_status === 'approved' && <Link href="/dashboard/editar" className={styles.navLink}>✎ Editar invitación</Link>}
-          {user.payment_status === 'approved' && ['panel','full'].includes(user.plan_id ?? '') && (
-            <Link href="/dashboard/invitados" className={styles.navLink}>👥 Invitados</Link>
-          )}
-          {user.payment_status === 'approved' && user.plan_id === 'full' && (
-            <Link href="/dashboard/regalos" className={styles.navLink}>🎁 Lista de regalos</Link>
-          )}
-          {user.payment_status === 'approved' && event?.slug && (
-            <a href={`/inv/${event.slug}`} target="_blank" rel="noreferrer" className={styles.navLinkExternal}>
-              Ver mi invitación ↗
-            </a>
-          )}
-        </nav>
-        <div className={styles.sidebarFooter}>
-          <p className={styles.userEmail}>{user.email}</p>
-          <form action="/api/auth/signout" method="POST"><button type="submit" className={styles.logoutBtn}>Cerrar sesión</button></form>
-        </div>
-      </aside>
-      <main className={styles.main}>{children}</main>
-    </div>
+    <PanelShell area="Mi celebración" context={approved ? event?.event_name : null} items={items} secondary={secondary} email={user.email}>
+      {children}
+    </PanelShell>
   )
 }

@@ -1,14 +1,18 @@
+import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/auth/session'
 import { db } from '@/lib/db'
 import { getEventForClient } from '@/lib/data'
-import { redirect } from 'next/navigation'
+import { hasFeature } from '@/lib/catalog'
+import s from '@/components/panel/panel.module.css'
 import GuestsClient from './GuestsClient'
-import styles from '../dashboard.module.css'
+
+export const metadata: Metadata = { title: 'Invitados' }
 
 export default async function InvitadosPage() {
   const user = await getSession()
   if (!user || user.role !== 'client') redirect('/login')
-  if (user.payment_status !== 'approved' || !['panel','full'].includes(user.plan_id ?? '')) redirect('/dashboard')
+  if (user.payment_status !== 'approved' || !hasFeature(user.plan_id, 'guests')) redirect('/dashboard')
   const event = await getEventForClient(user.userId)
   if (!event || event.event_type === 'gift_list') redirect('/dashboard')
 
@@ -19,21 +23,15 @@ export default async function InvitadosPage() {
   }>>`SELECT * FROM guests WHERE event_id = ${event.id} ORDER BY created_at`
 
   return (
-    <div className={styles.page}>
-      <div className={styles.pageHeader}>
+    <div className={s.page}>
+      <header className={s.pageHeader}>
         <div>
-          <h1 className={styles.pageTitle}>Invitados</h1>
-          <p className={styles.pageSubtitle}>
-            {guests.length} invitados
-            {event.max_capacity ? ` · capacidad: ${event.max_capacity}` : ''}
-          </p>
+          <p className={s.eyebrow}>Confirmaciones</p>
+          <h1 className={s.pageTitle}>Invitados</h1>
+          <p className={s.pageSubtitle}>Cada respuesta de tu invitación se suma acá. También podés corregir estados, cargar invitados o exportar la lista.</p>
         </div>
-      </div>
-      <GuestsClient
-        initialGuests={guests}
-        eventId={event.id}
-        maxCapacity={event.max_capacity}
-      />
+      </header>
+      <GuestsClient initialGuests={[...guests]} eventId={event.id} maxCapacity={event.max_capacity} />
     </div>
   )
 }

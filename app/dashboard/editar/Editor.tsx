@@ -1,53 +1,269 @@
 'use client'
-import { useState, useRef, useEffect } from 'react'
-import Link from 'next/link'
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import type { EventRecord } from '@/lib/data'
-import { FIELDS } from '@/lib/invitation'
-import { OPENINGS, THEMES } from '@/lib/catalog'
+import { OPENINGS, THEMES, hasFeature, httpUrl } from '@/lib/catalog'
+import { sendJson } from '@/lib/request'
+import { toast } from '@/lib/toast'
 import Invitation from '@/app/inv/Invitation'
-import s from '../dashboard.module.css'
+import Icon, { type IconName } from '@/components/ui/Icon'
+import s from '@/components/panel/panel.module.css'
+
+type Form = Omit<EventRecord, 'event_date' | 'venue' | 'primary_color' | 'secondary_color' | 'max_capacity'> & {
+  event_date: string; venue: string; primary_color: string; secondary_color: string; max_capacity: number | string | null
+}
+type ContentField = { key: string; label: string; type?: 'text' | 'textarea' | 'url' | 'tel' | 'date' | 'time'; hint?: string; placeholder?: string; optional?: boolean }
+
+const SECTIONS: { id: string; title: string; summary: string; icon: IconName }[] = [
+  { id: 'basico', title: 'Datos principales', summary: 'Nombres, fecha, hora y lugar', icon: 'calendar' },
+  { id: 'diseno', title: 'Diseño', summary: 'Estilo, apertura y colores', icon: 'palette' },
+  { id: 'contenido', title: 'Contenido', summary: 'Mensaje, itinerario y vestimenta', icon: 'edit' },
+  { id: 'confirmaciones', title: 'Confirmaciones', summary: 'Cómo responden tus invitados', icon: 'users' },
+  { id: 'regalos', title: 'Mesa de regalos', summary: 'Datos para transferencias', icon: 'gift' },
+  { id: 'multimedia', title: 'Fotos y música', summary: 'Portada, canción y álbum', icon: 'image' },
+]
+
+const CONTENT: Record<string, ContentField[]> = {
+  contenido: [
+    { key: 'message', label: 'Mensaje de bienvenida', type: 'textarea', placeholder: 'Queremos compartir este día tan especial con vos…', optional: true },
+    { key: 'itinerary', label: 'Itinerario', type: 'textarea', hint: 'Escribí un momento por línea. Ej.: 18:00 · Ceremonia', placeholder: '18:00 · Ceremonia\n19:30 · Recepción\n21:00 · Fiesta', optional: true },
+    { key: 'dress_code', label: 'Código de vestimenta', type: 'textarea', placeholder: 'Elegante sport', optional: true },
+  ],
+  regalos: [
+    { key: 'bank_holder', label: 'Titular de la cuenta', optional: true },
+    { key: 'bank_name', label: 'Banco', optional: true },
+    { key: 'bank_alias', label: 'Alias', hint: 'Tus invitados podrán copiarlo con un toque.', optional: true },
+    { key: 'bank_cbu', label: 'CBU / CVU', optional: true },
+  ],
+  multimedia: [
+    { key: 'photo_url', label: 'Foto de portada', type: 'url', hint: 'Pegá el enlace directo a una imagen (https://…). Podés subirla a Google Fotos, Drive o Imgur.', placeholder: 'https://…', optional: true },
+    { key: 'music_url', label: 'Música de fondo', type: 'url', hint: 'Enlace directo a un archivo MP3 o M4A. Suena cuando el invitado abre la invitación.', placeholder: 'https://…/cancion.mp3', optional: true },
+    { key: 'album_url', label: 'Álbum compartido', type: 'url', hint: 'Un álbum de Google Fotos o Drive donde tus invitados suban sus fotos.', placeholder: 'https://photos.app.goo.gl/…', optional: true },
+    { key: 'album_message', label: 'Indicaciones para el álbum', type: 'textarea', placeholder: 'Subí tus fotos y videos del gran día.', optional: true },
+  ],
+}
+
+function normalize(event: EventRecord): Form {
+  const theme = THEMES.find(t => t.id === event.template_id) ?? THEMES[2]
+  return {
+    ...event,
+    template_id: event.template_id ?? theme.id,
+    event_date: event.event_date?.slice(0, 10) ?? '',
+    venue: event.venue ?? '',
+    primary_color: event.primary_color ?? theme.color,
+    secondary_color: event.secondary_color ?? theme.color,
+    max_capacity: event.max_capacity ?? '',
+    content: { opening_style: 'envelope', ...event.content },
+  }
+}
+
 export default function Editor({ event, plan }: { event: EventRecord; plan: string }) {
-  const [form, setForm] = useState({ ...event, event_date: event.event_date?.slice(0,10) ?? '', venue: event.venue ?? '', primary_color: event.primary_color ?? THEMES.find(t => t.id === event.template_id)?.color ?? '#647648', secondary_color: event.secondary_color ?? '#9a7070' })
-  const [message, setMessage] = useState('')
+  const router = useRouter()
+  const [saved, setSaved] = useState(() => normalize(event))
+  const [form, setForm] = useState(saved)
   const [busy, setBusy] = useState(false)
-  const [dirty, setDirty] = useState(false)
-  const revision = useRef(0)
+  const [error, setError] = useState('')
+  const [device, setDevice] = useState<'phone' | 'desktop'>('phone')
+  const [, startRefresh] = useTransition()
+  const formRef = useRef<HTMLFormElement>(null)
+  const dirty = JSON.stringify(form) !== JSON.stringify(saved)
+
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => { if (dirty) { e.preventDefault(); e.returnValue = '' } }
-    window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn)
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
-  function change(key: string, value: string) { revision.current++; setDirty(true); setForm(f => ({ ...f, [key]: value })); setMessage('') }
-  function changeContent(key: string, value: string) { revision.current++; setDirty(true); setForm(f => ({ ...f, content: { ...f.content, [key]: value } })); setMessage('') }
-  async function save(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setMessage('')
-    const savedRevision = revision.current
-    try {
-      const res = await fetch('/api/dashboard/invitation', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error)
-      if (savedRevision === revision.current) setDirty(false)
-      setMessage('✓ Cambios guardados. Tu enlace público ya está actualizado.')
-    } catch (err) { setMessage(err instanceof Error ? err.message : 'No pudimos conectar. Tus cambios siguen en el formulario.') }
-    finally { setBusy(false) }
+
+  // Abre la sección indicada en la dirección (desde la lista de pasos del panel).
+  useEffect(() => {
+    const id = window.location.hash.slice(1)
+    const target = id && document.getElementById(id)
+    if (target instanceof HTMLDetailsElement) { target.open = true; target.scrollIntoView({ block: 'start' }) }
+  }, [])
+
+  const set = (key: keyof Form, value: string) => { setForm(f => ({ ...f, [key]: value })); setError('') }
+  const setContent = (key: string, value: string) => { setForm(f => ({ ...f, content: { ...f.content, [key]: value } })); setError('') }
+
+  function chooseTheme(id: string) {
+    const previous = THEMES.find(t => t.id === form.template_id)
+    const next = THEMES.find(t => t.id === id)!
+    setForm(f => ({
+      ...f,
+      template_id: id,
+      // Si los colores seguían los del tema anterior, acompañan al nuevo tema.
+      primary_color: !previous || f.primary_color === previous.color ? next.color : f.primary_color,
+      secondary_color: !previous || f.secondary_color === previous.color ? next.color : f.secondary_color,
+    }))
   }
-  return <div className={s.page}>
-    <Link href="/dashboard" className={s.btnGhost} onClick={e => { if (dirty && !confirm('Tenés cambios sin guardar. ¿Querés salir?')) e.preventDefault() }}>← Volver a mi panel</Link>
-    <h1 className={s.pageTitle}>Editá tu invitación</h1><p className={s.pageSubtitle}>La vista previa cambia mientras editás. Guardá para actualizar lo que ven tus invitados.</p>
-    <div className={s.editorGrid}><form className={s.formCard} onSubmit={save}>
-      <label className={s.formLabel}>Nombres / nombre del evento<input className={s.formInput} value={form.event_name} onChange={e => change('event_name',e.target.value)} required maxLength={160} /></label>
-      <label className={s.formLabel}>Fecha<input className={s.formInput} type="date" value={form.event_date} onChange={e => change('event_date',e.target.value)} required /></label>
-      <label className={s.formLabel}>Lugar<input className={s.formInput} value={form.venue} onChange={e => change('venue',e.target.value)} maxLength={300} /></label>
-      <label className={s.formLabel}>Tema<select className={s.formSelect} value={form.template_id ?? 'boho'} onChange={e => change('template_id',e.target.value)}>{THEMES.map(t => <option value={t.id} key={t.id}>{t.name}</option>)}</select></label>
-      <label className={s.formLabel}>Apertura animada<select className={s.formSelect} value={form.content.opening_style ?? 'envelope'} onChange={e => changeContent('opening_style',e.target.value)}>{OPENINGS.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select><small className={s.formHint}>Podés reproducirla en la vista previa de la derecha.</small></label>
-      <label className={s.formLabel}>Color principal<input type="color" value={form.primary_color} onChange={e => change('primary_color',e.target.value)} /></label>
-      <label className={s.formLabel}>Color secundario<input type="color" value={form.secondary_color} onChange={e => change('secondary_color',e.target.value)} /></label>
-      {plan !== 'whatsapp' && <label className={s.formLabel}>Capacidad máxima (opcional)<input className={s.formInput} type="number" min="1" value={form.max_capacity ?? ''} onChange={e => change('max_capacity',e.target.value)} /></label>}
-      {FIELDS.map(([key,label,type]) => <label className={s.formLabel} key={key}>{label}
-        {type === 'textarea' ? <textarea className={s.formInput} maxLength={2000} value={form.content[key] ?? ''} onChange={e => changeContent(key,e.target.value)} /> :
-          <input className={s.formInput} type={type} maxLength={2000} value={form.content[key] ?? ''} onChange={e => changeContent(key,e.target.value)} />}
-      </label>)}
-      {message && <p role="status">{message}</p>}<button className={s.btnPrimary} disabled={busy}>{busy ? 'Guardando…' : 'Guardar cambios'}</button>
-      <a href={'/inv/' + event.slug} target="_blank" rel="noreferrer" className={s.btnGhost}>Ver invitación publicada ↗</a>
-    </form><div><p className={s.pageSubtitle}>Vista previa · {dirty ? 'Cambios sin guardar' : 'Guardada'}</p><Invitation event={{ ...form, plan_id: plan }} preview /></div></div>
+
+  const save = useCallback(async () => {
+    if (busy) return
+    // Un campo inválido dentro de una sección cerrada no puede mostrar su aviso: se abre primero.
+    const invalid = formRef.current?.querySelector<HTMLElement>('input:invalid, select:invalid, textarea:invalid')
+    if (invalid) {
+      const details = invalid.closest('details')
+      if (details) details.open = true
+      requestAnimationFrame(() => formRef.current?.reportValidity())
+      return
+    }
+    setBusy(true); setError('')
+    const snapshot = form
+    try {
+      await sendJson('/api/dashboard/invitation', 'PUT', snapshot)
+      setSaved(snapshot)
+      toast('Cambios guardados. Tu invitación publicada ya está actualizada.', 'success')
+      startRefresh(() => router.refresh())
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No pudimos guardar. Tus cambios siguen en el formulario.')
+    } finally { setBusy(false) }
+  }, [busy, form, router])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); void save() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [save])
+
+  function openSection(id: string) {
+    const target = document.getElementById(id)
+    if (target instanceof HTMLDetailsElement) { target.open = true; target.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+  }
+
+  const theme = THEMES.find(t => t.id === form.template_id) ?? THEMES[2]
+  const photo = httpUrl(form.content.photo_url)
+
+  const contentInput = (field: ContentField) => {
+    const value = form.content[field.key] ?? ''
+    return <label className={s.field} key={field.key}>
+      <span className={s.label}>{field.label}{field.optional && <em> · opcional</em>}</span>
+      {field.type === 'textarea'
+        ? <textarea className={s.textarea} maxLength={2000} value={value} placeholder={field.placeholder} onChange={e => setContent(field.key, e.target.value)} />
+        : <input className={s.input} type={field.type ?? 'text'} maxLength={2000} value={value} placeholder={field.placeholder} onChange={e => setContent(field.key, e.target.value)} />}
+      {field.hint && <span className={s.hint}>{field.hint}</span>}
+    </label>
+  }
+
+  const section = (id: string, children: React.ReactNode, open = false) => {
+    const info = SECTIONS.find(item => item.id === id)!
+    return <details id={id} className={s.editorSection} open={open}>
+      <summary><Icon name={info.icon} size={20} /><span><strong>{info.title}</strong><small>{info.summary}</small></span><Icon name="chevronDown" size={18} /></summary>
+      <div className={s.editorFields}>{children}</div>
+    </details>
+  }
+
+  return <div className={`${s.page} ${s.pageWide}`}>
+    <header className={s.pageHeader}>
+      <div>
+        <p className={s.eyebrow}>Editor</p>
+        <h1 className={s.pageTitle}>Personalizá tu invitación</h1>
+        <p className={s.pageSubtitle}>La vista previa cambia mientras escribís. Guardá para publicar los cambios en tu enlace.</p>
+      </div>
+      <div className={s.headerActions}>
+        <a href={'/inv/' + event.slug} target="_blank" rel="noreferrer" className={s.btnGhost}><Icon name="external" size={16} />Ver publicada</a>
+      </div>
+    </header>
+
+    <div className={s.editorLayout}>
+      <form ref={formRef} className={s.editorForm} onSubmit={e => { e.preventDefault(); void save() }}>
+        <nav className={s.editorTabs} aria-label="Secciones del editor">
+          {SECTIONS.map(item => <button key={item.id} type="button" className={s.chip} onClick={() => openSection(item.id)}><Icon name={item.icon} size={14} />{item.title}</button>)}
+        </nav>
+
+        {section('basico', <>
+          <label className={s.field}><span className={s.label}>Nombres o título del evento</span>
+            <input className={s.input} value={form.event_name} onChange={e => set('event_name', e.target.value)} required minLength={2} maxLength={160} placeholder="Sofía & Juan" />
+          </label>
+          <label className={s.field}><span className={s.label}>Frase superior <em>· opcional</em></span>
+            <input className={s.input} value={form.content.headline ?? ''} onChange={e => setContent('headline', e.target.value)} maxLength={2000} placeholder="NOS CASAMOS" />
+            <span className={s.hint}>Aparece arriba de los nombres. Ej.: Nos casamos, Mis 15, Celebramos.</span>
+          </label>
+          <div className={s.fieldRow}>
+            <label className={s.field}><span className={s.label}>Fecha</span><input className={s.input} type="date" value={form.event_date} onChange={e => set('event_date', e.target.value)} required /></label>
+            <label className={s.field}><span className={s.label}>Hora <em>· opcional</em></span><input className={s.input} type="time" value={form.content.time ?? ''} onChange={e => setContent('time', e.target.value)} /></label>
+          </div>
+          <label className={s.field}><span className={s.label}>Lugar</span><input className={s.input} value={form.venue} onChange={e => set('venue', e.target.value)} maxLength={300} placeholder="Salón, dirección y ciudad" /></label>
+          <label className={s.field}><span className={s.label}>Enlace de Google Maps <em>· opcional</em></span>
+            <input className={s.input} type="url" value={form.content.map_url ?? ''} onChange={e => setContent('map_url', e.target.value)} maxLength={2000} placeholder="https://maps.app.goo.gl/…" />
+            <span className={s.hint}>En Google Maps tocá “Compartir” y copiá el enlace.</span>
+          </label>
+        </>, true)}
+
+        {section('diseno', <>
+          <div className={s.field}><span className={s.label}>Estilo</span>
+            <div className={s.choiceGrid} style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10 }} role="radiogroup" aria-label="Estilo de la invitación">
+              {THEMES.map(t => <label key={t.id} className={s.choiceCard} style={{ padding: 10, gap: 6 }}>
+                <input type="radio" name="template" value={t.id} checked={form.template_id === t.id} onChange={() => chooseTheme(t.id)} />
+                <div className={s.themeSwatch} data-theme={t.id} style={{ background: t.background, color: t.ink, minHeight: 74, padding: 10 }}><span style={{ color: t.color, fontSize: '1.3rem' }}>{t.symbol}</span></div>
+                <small style={{ color: 'var(--text)', fontWeight: 500 }}>{t.name}</small>
+              </label>)}
+            </div>
+          </div>
+          <label className={s.field}><span className={s.label}>Apertura animada</span>
+            <select className={s.select} value={form.content.opening_style ?? 'envelope'} onChange={e => setContent('opening_style', e.target.value)}>{OPENINGS.map(item => <option value={item.id} key={item.id}>{item.name} — {item.detail}</option>)}</select>
+            <span className={s.hint}>Podés reproducirla con “Ver apertura” en la vista previa.</span>
+          </label>
+          <div className={s.fieldRow}>
+            <label className={s.field}><span className={s.label}>Color principal</span>
+              <span className={s.colorField}><input type="color" value={form.primary_color} onChange={e => set('primary_color', e.target.value)} /><code>{form.primary_color}</code></span>
+            </label>
+            <label className={s.field}><span className={s.label}>Color de detalles</span>
+              <span className={s.colorField}><input type="color" value={form.secondary_color} onChange={e => set('secondary_color', e.target.value)} /><code>{form.secondary_color}</code></span>
+            </label>
+          </div>
+          {(form.primary_color !== theme.color || form.secondary_color !== theme.color) && <button type="button" className={`${s.btnSoft} ${s.sm}`} style={{ justifySelf: 'start' }} onClick={() => setForm(f => ({ ...f, primary_color: theme.color, secondary_color: theme.color }))}><Icon name="refresh" size={14} />Usar los colores del tema {theme.name}</button>}
+        </>)}
+
+        {section('contenido', CONTENT.contenido.map(contentInput))}
+
+        {section('confirmaciones', <>
+          {plan === 'whatsapp'
+            ? <label className={s.field}><span className={s.label}>WhatsApp para recibir confirmaciones</span>
+                <input className={s.input} type="tel" inputMode="tel" value={form.content.whatsapp ?? ''} onChange={e => setContent('whatsapp', e.target.value.replace(/[^\d+]/g, ''))} maxLength={16} placeholder="5491122334455" required />
+                <span className={s.hint}>Código de país y número, sin espacios ni guiones. Ej.: 5491122334455.</span>
+              </label>
+            : <p className={s.formNotice}><Icon name="info" />Las respuestas llegan a tu sección Invitados. No necesitás configurar nada más.</p>}
+          <div className={s.fieldRow}>
+            <label className={s.field}><span className={s.label}>Confirmar hasta <em>· opcional</em></span><input className={s.input} type="date" value={form.content.deadline ?? ''} onChange={e => setContent('deadline', e.target.value)} /></label>
+            {hasFeature(plan, 'guests') && <label className={s.field}><span className={s.label}>Capacidad máxima <em>· opcional</em></span>
+              <input className={s.input} type="number" min="1" inputMode="numeric" value={form.max_capacity ?? ''} onChange={e => set('max_capacity', e.target.value)} placeholder="Sin límite" />
+            </label>}
+          </div>
+        </>)}
+
+        {section('regalos', <>
+          <p className={s.hint}>Si completás el alias o el CBU, aparece una sección para regalar por transferencia.{hasFeature(plan, 'gifts') ? ' Los regalos de tu lista se cargan desde Lista de regalos.' : ''}</p>
+          <div className={s.fieldRow}>{CONTENT.regalos.map(contentInput)}</div>
+        </>)}
+
+        {section('multimedia', <>
+          {photo && <div role="img" aria-label="Vista de la foto de portada" style={{ height: 160, borderRadius: 12, background: `center / cover no-repeat url(${JSON.stringify(photo)}), var(--cream-2)` }} />}
+          {CONTENT.multimedia.map(contentInput)}
+        </>)}
+
+        {error && <p className={s.formError} role="alert"><Icon name="alert" size={16} />{error}</p>}
+
+        <div className={s.saveBar} role="region" aria-label="Guardar cambios">
+          <p><span className={s.dot} data-dirty={dirty || undefined} />{dirty ? 'Tenés cambios sin guardar' : 'Todo guardado'} <kbd>Ctrl S</kbd></p>
+          <button type="button" className={`${s.iconBtn} ${s.previewJump}`} onClick={() => document.getElementById('vista-previa')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} aria-label="Ir a la vista previa" title="Vista previa"><Icon name="eye" size={16} /></button>
+          {dirty && <button type="button" className={`${s.btnGhost} ${s.sm}`} onClick={() => { setForm(saved); setError('') }} disabled={busy}>Descartar</button>}
+          <button className={`${s.btnPrimary} ${s.sm}`} disabled={busy || !dirty}>{busy ? <><span className={s.spinner} />Guardando…</> : <><Icon name="check" size={15} />Guardar</>}</button>
+        </div>
+      </form>
+
+      <section id="vista-previa" className={s.editorPreview} aria-label="Vista previa">
+        <div className={s.previewBar}>
+          <span><span className={s.dot} data-dirty={dirty || undefined} />Vista previa {dirty ? '· sin guardar' : ''}</span>
+          <div className={s.segmented} role="group" aria-label="Tamaño de la vista previa">
+            <button type="button" aria-pressed={device === 'phone'} onClick={() => setDevice('phone')} aria-label="Celular" title="Celular"><Icon name="phone" size={16} /></button>
+            <button type="button" aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')} aria-label="Escritorio" title="Escritorio"><Icon name="monitor" size={16} /></button>
+          </div>
+        </div>
+        <div className={s.device} data-mode={device}>
+          <Invitation event={{ ...form, plan_id: plan }} preview embedded />
+        </div>
+      </section>
+    </div>
   </div>
 }

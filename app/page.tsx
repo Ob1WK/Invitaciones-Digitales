@@ -1,30 +1,8 @@
-'use client'
-
-import { useEffect, useState, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import Link from 'next/link'
-import { THEMES } from '@/lib/catalog'
-
-const PLANS = [
-  {
-    name: 'Esencial',
-    eyebrow: 'Para compartir fácil',
-    description: 'Tu invitación completa con confirmación directa por WhatsApp.',
-    features: ['Diseño y apertura a elección', 'Editor de contenido', 'Confirmación por WhatsApp'],
-  },
-  {
-    name: 'Organizada',
-    eyebrow: 'La favorita',
-    description: 'Recibí y ordená las respuestas de tus invitados desde el panel.',
-    features: ['Todo lo del plan Esencial', 'Confirmaciones en el panel', 'Gestión de invitados'],
-    featured: true,
-  },
-  {
-    name: 'Completa',
-    eyebrow: 'Toda la experiencia',
-    description: 'Sumá una lista de regalos reservable a la experiencia de tu evento.',
-    features: ['Todo lo del plan Organizada', 'Lista de regalos', 'Reservas en tiempo real'],
-  },
-]
+import { PLANS, THEMES } from '@/lib/catalog'
+import LandingNav from '@/components/landing/LandingNav'
+import RevealOnScroll from '@/components/landing/RevealOnScroll'
 
 const STEPS = [
   ['01', 'Elegís tu experiencia', 'Creás tu cuenta y combinás plan, estilo y apertura. Podés probar cada opción antes de decidir.'],
@@ -40,66 +18,11 @@ const METRICS = [
 ]
 
 export default function LandingPage() {
-  const [menuOpen, setMenuOpen] = useState(false)
-
-  useEffect(() => {
-    const nav = document.getElementById('nav')
-    const handleScroll = () => nav?.classList.toggle('scrolled', window.scrollY > 28)
-    handleScroll()
-    window.addEventListener('scroll', handleScroll, { passive: true })
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const elements = document.querySelectorAll<HTMLElement>('[data-reveal]')
-    if (reducedMotion || !('IntersectionObserver' in window)) {
-      elements.forEach(element => { element.dataset.visible = 'true' })
-      return () => window.removeEventListener('scroll', handleScroll)
-    }
-
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return
-        ;(entry.target as HTMLElement).dataset.visible = 'true'
-        observer.unobserve(entry.target)
-      })
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px' })
-    elements.forEach(element => observer.observe(element))
-
-    return () => {
-      window.removeEventListener('scroll', handleScroll)
-      observer.disconnect()
-    }
-  }, [])
-
-  const closeMenu = () => setMenuOpen(false)
-
   return (
     <main className="landing">
-      <nav className="nav" id="nav" aria-label="Navegación principal">
-        <div className="nav-inner">
-          <Link href="#inicio" className="brand" onClick={closeMenu} aria-label="Invitaciones Digitales, inicio">
-            <span className="brand-mark" aria-hidden="true">✦</span>
-            <span><strong>INVITACIONES</strong><small>DIGITALES</small></span>
-          </Link>
-          <ul className={`nav-links${menuOpen ? ' nav-links--open' : ''}`}>
-            <li><a href="#plantillas" onClick={closeMenu}>Diseños</a></li>
-            <li><a href="#experiencia" onClick={closeMenu}>Experiencia</a></li>
-            <li><a href="#planes" onClick={closeMenu}>Planes</a></li>
-            <li><a href="#como-funciona" onClick={closeMenu}>Cómo funciona</a></li>
-          </ul>
-          <div className="nav-actions">
-            <Link href="/login" className="btn-nav-login">Ingresar</Link>
-            <Link href="/registro" className="btn-nav-cta">Crear invitación</Link>
-            <button
-              className={`hamburger${menuOpen ? ' hamburger--open' : ''}`}
-              onClick={() => setMenuOpen(value => !value)}
-              aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
-              aria-expanded={menuOpen}
-            >
-              <span /><span /><span />
-            </button>
-          </div>
-        </div>
-      </nav>
+      <a href="#plantillas" className="skip-link">Saltar al contenido</a>
+      <LandingNav />
+      <RevealOnScroll />
 
       <section className="hero" id="inicio">
         <div className="hero-aura" aria-hidden="true" />
@@ -227,12 +150,12 @@ export default function LandingPage() {
           </div>
           <div className="plans-grid">
             {PLANS.map((plan, index) => (
-              <article className={`plan-card${plan.featured ? ' plan-card--featured' : ''}`} data-reveal key={plan.name} style={{ '--delay': `${index * 90}ms` } as CSSProperties}>
-                {plan.featured && <span className="plan-popular">MÁS ELEGIDO</span>}
+              <article className={`plan-card${'featured' in plan ? ' plan-card--featured' : ''}`} data-reveal key={plan.name} style={{ '--delay': `${index * 90}ms` } as CSSProperties}>
+                {'featured' in plan && <span className="plan-popular">MÁS ELEGIDO</span>}
                 <p>{plan.eyebrow}</p><h3>{plan.name}</h3><span className="plan-rule" />
                 <p>{plan.description}</p>
                 <ul>{plan.features.map(feature => <li key={feature}><span>✓</span>{feature}</li>)}</ul>
-                <Link href="/registro">Elegir este plan <span>→</span></Link>
+                <Link href="/registro" aria-label={`Elegir el plan ${plan.name}`}>Elegir este plan <span aria-hidden="true">→</span></Link>
               </article>
             ))}
           </div>
@@ -269,7 +192,7 @@ export default function LandingPage() {
 
       <footer className="footer">
         <div className="footer-inner">
-          <Link href="#inicio" className="brand brand--footer"><span className="brand-mark">✦</span><span><strong>INVITACIONES</strong><small>DIGITALES</small></span></Link>
+          <a href="#inicio" className="brand brand--footer"><span className="brand-mark">✦</span><span><strong>INVITACIONES</strong><small>DIGITALES</small></span></a>
           <p>Diseños digitales para momentos que quedan.</p>
           <div className="footer-links"><a href="#plantillas">Diseños</a><a href="#experiencia">Experiencia</a><a href="#planes">Planes</a><Link href="/login">Panel cliente</Link></div>
           <p className="footer-copy">© {new Date().getFullYear()} Invitaciones Digitales · Hecho con cuidado en Argentina</p>

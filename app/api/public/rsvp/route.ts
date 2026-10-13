@@ -38,17 +38,23 @@ export async function POST(req: Request) {
       `
       const event = events[0]
       if (!event) throw new Error('EVENT_NOT_AVAILABLE')
-      if (submissionKey) {
-        const [existing] = await sql`SELECT id FROM guests WHERE event_id = ${event.id} AND submission_key = ${submissionKey}`
-        if (existing) return existing.id
-      }
+      // La misma clave identifica la respuesta de este navegador: un reintento o una corrección la actualiza sin duplicarla.
+      const [existing] = submissionKey
+        ? await sql<Array<{ id: string }>>`SELECT id FROM guests WHERE event_id = ${event.id} AND submission_key = ${submissionKey}`
+        : []
 
       if (status === 'confirmed' && event.max_capacity !== null) {
         const [count] = await sql<Array<{ total: string }>>`
           SELECT COALESCE(SUM(party_size), 0)::text AS total
-          FROM guests WHERE event_id = ${event.id} AND rsvp_status = 'confirmed'
+          FROM guests WHERE event_id = ${event.id} AND rsvp_status = 'confirmed' AND id IS DISTINCT FROM ${existing?.id ?? null}
         `
         if (Number(count.total) + partySize > event.max_capacity) throw new Error('CAPACITY_EXCEEDED')
+      }
+
+      if (existing) {
+        await sql`UPDATE guests SET name = ${name}, rsvp_status = ${status}, party_size = ${status === 'confirmed' ? partySize : 1},
+          notes = ${notes || null}, responded_at = now() WHERE id = ${existing.id}`
+        return existing.id
       }
 
       const [guest] = await sql<Array<{ id: string }>>`

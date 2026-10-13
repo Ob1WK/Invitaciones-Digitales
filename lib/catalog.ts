@@ -1,7 +1,7 @@
 export const PLANS = [
-  { id: 'whatsapp', name: 'Esencial', detail: 'Invitación + confirmación por WhatsApp' },
-  { id: 'panel', name: 'Organizada', detail: 'Invitación + confirmaciones en tu panel' },
-  { id: 'full', name: 'Completa', detail: 'Invitación + confirmaciones en tu panel + lista de regalos' },
+  { id: 'whatsapp', name: 'Esencial', detail: 'Invitación + confirmación por WhatsApp', eyebrow: 'Para compartir fácil', description: 'Tu invitación completa con confirmación directa por WhatsApp.', features: ['Diseño y apertura a elección', 'Editor de contenido', 'Confirmación por WhatsApp'] },
+  { id: 'panel', name: 'Organizada', detail: 'Invitación + confirmaciones en tu panel', eyebrow: 'La favorita', description: 'Recibí y ordená las respuestas de tus invitados desde el panel.', features: ['Todo lo del plan Esencial', 'Confirmaciones en el panel', 'Gestión de invitados y Excel'], featured: true },
+  { id: 'full', name: 'Completa', detail: 'Invitación + confirmaciones en tu panel + lista de regalos', eyebrow: 'Toda la experiencia', description: 'Sumá una lista de regalos reservable a la experiencia de tu evento.', features: ['Todo lo del plan Organizada', 'Lista de regalos', 'Reservas sin duplicados'] },
 ] as const
 export const THEMES = [
   { id: 'romantico', name: 'Romántico', detail: 'Flores suaves, arcos y movimiento delicado', color: '#985b67', background: '#fff4f4', ink: '#442b34', symbol: '❀' },
@@ -31,4 +31,14 @@ export function hasFeature(plan: string | null, feature: 'invitation' | 'guests'
 export function httpUrl(value: unknown) {
   if (typeof value !== 'string' || !value.trim()) return ''
   try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) ? url.href : '' } catch { return '' }
+}
+export const PAYMENT_STATUS: Record<string, { label: string; tone: string }> = {
+  draft: { label: 'Sin pedido', tone: '' },
+  pending: { label: 'Esperando pago', tone: 'amber' },
+  reported: { label: 'Pago avisado', tone: 'gold' },
+  approved: { label: 'Habilitada', tone: 'green' },
+  suspended: { label: 'Suspendida', tone: 'red' },
+}
+export function paymentState(client: { payment_status: string; payment_reported_at: string | null }) {
+  return PAYMENT_STATUS[client.payment_status === 'pending' && client.payment_reported_at ? 'reported' : client.payment_status] ?? PAYMENT_STATUS.draft
 }

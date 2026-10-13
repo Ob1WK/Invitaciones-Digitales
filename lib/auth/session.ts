@@ -1,10 +1,12 @@
+import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { db } from '@/lib/db'
 import { createSessionToken, SESSION_COOKIE, verifySessionToken, type Session } from './session-token'
 
 const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000
 
-export async function getSession() {
+// cache(): el layout y la página comparten la misma consulta dentro de una petición.
+export const getSession = cache(async function getSession() {
   const store = await cookies()
   const token = await verifySessionToken(store.get(SESSION_COOKIE)?.value)
   if (!token) return null
@@ -12,7 +14,7 @@ export async function getSession() {
     SELECT email, role, plan_id, payment_status FROM accounts WHERE id = ${token.userId} AND is_active = true
   `
   return account ? { ...token, ...account } : null
-}
+})
 
 export async function startSession(user: Omit<Session, 'exp'>) {
   const exp = Date.now() + SESSION_DURATION_MS

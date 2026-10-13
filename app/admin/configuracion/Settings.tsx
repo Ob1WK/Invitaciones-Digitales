@@ -2,22 +2,64 @@
 import { useState } from 'react'
 import { PLANS } from '@/lib/catalog'
 import type { getCatalog } from '@/lib/checkout'
-import s from '../../dashboard/dashboard.module.css'
+import { sendJson } from '@/lib/request'
+import { toast } from '@/lib/toast'
+import Icon from '@/components/ui/Icon'
+import s from '@/components/panel/panel.module.css'
+
 export default function Settings({ catalog }: { catalog: Awaited<ReturnType<typeof getCatalog>> }) {
-  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [dirty, setDirty] = useState(false)
+
   async function save(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault(); setBusy(true); setMessage('')
+    e.preventDefault(); setBusy(true); setError('')
     try {
-      const res = await fetch('/api/admin/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(e.currentTarget))) })
-      const data = await res.json(); setMessage(res.ok ? 'Precios y datos de transferencia guardados. Los pedidos existentes conservan su importe.' : data.error)
-    } catch { setMessage('No pudimos guardar los cambios.') } finally { setBusy(false) }
+      await sendJson('/api/admin/settings', 'POST', Object.fromEntries(new FormData(e.currentTarget)))
+      setDirty(false)
+      toast('Configuración guardada. Los pedidos existentes conservan su importe.', 'success')
+    } catch (err) { setError(err instanceof Error ? err.message : 'No pudimos guardar los cambios.') }
+    finally { setBusy(false) }
   }
-  return <div className={s.page}><h1 className={s.pageTitle}>Precios y transferencias</h1>
-    <p className={s.pageSubtitle}>Estos datos aparecen después del registro. No se puede realizar un pedido hasta que los completes.</p>
-    <form className={s.formCard} onSubmit={save}>
-      {PLANS.map(p => <label className={s.formLabel} key={p.id}>{p.detail} · ARS<input name={p.id} className={s.formInput} required type="number" min="0.01" step="0.01" defaultValue={catalog.plans.find(row => row.id === p.id)?.price ?? ''} /></label>)}
-      {([['holder','Titular'],['bank','Banco'],['alias','Alias'],['cbu','CBU / CVU']] as const).map(([key,label]) => <label className={s.formLabel} key={key}>{label}<input name={key} className={s.formInput} defaultValue={catalog.bank[key]} maxLength={160} required={key === 'holder'} /></label>)}
-      {message && <p role="status">{message}</p>}<button className={s.btnPrimary} disabled={busy}>{busy ? 'Guardando…' : 'Guardar configuración'}</button>
-    </form></div>
+
+  return <div className={s.page} style={{ width: 'min(860px, 100%)' }}>
+    <header className={s.pageHeader}>
+      <div>
+        <p className={s.eyebrow}>Configuración</p>
+        <h1 className={s.pageTitle}>Precios y cobros</h1>
+        <p className={s.pageSubtitle}>Los clientes ven estos datos al elegir su plan. Hasta completarlos no se pueden hacer pedidos.</p>
+      </div>
+    </header>
+    <form className={s.form} onSubmit={save} onChange={() => setDirty(true)}>
+      <section className={s.card}>
+        <div className={s.cardHeader}><div><h2 className={s.cardTitle}>Precios por plan</h2><p className={s.cardDesc}>En pesos argentinos. Pago único.</p></div><Icon name="card" size={20} className={s.navTrail} /></div>
+        <div className={s.form}>
+          {PLANS.map(p => <label className={s.field} key={p.id}>
+            <span className={s.label}>{p.name} <em>· {p.detail}</em></span>
+            <span className={s.inputGroup}>
+              <span aria-hidden="true" style={{ position: 'absolute', left: 15, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-soft)' }}>$</span>
+              <input name={p.id} className={s.input} style={{ paddingLeft: 32 }} required type="number" inputMode="decimal" min="0.01" step="0.01" defaultValue={catalog.plans.find(row => row.id === p.id)?.price ?? ''} />
+            </span>
+          </label>)}
+        </div>
+      </section>
+      <section className={s.card}>
+        <div className={s.cardHeader}><div><h2 className={s.cardTitle}>Datos para transferencias</h2><p className={s.cardDesc}>Completá el alias o un CBU/CVU de 22 dígitos.</p></div><Icon name="lock" size={20} className={s.navTrail} /></div>
+        <div className={s.form}>
+          <div className={s.fieldRow}>
+            <label className={s.field}><span className={s.label}>Titular</span><input name="holder" className={s.input} defaultValue={catalog.bank?.holder} maxLength={160} required /></label>
+            <label className={s.field}><span className={s.label}>Banco <em>· opcional</em></span><input name="bank" className={s.input} defaultValue={catalog.bank?.bank} maxLength={160} /></label>
+          </div>
+          <div className={s.fieldRow}>
+            <label className={s.field}><span className={s.label}>Alias</span><input name="alias" className={s.input} defaultValue={catalog.bank?.alias} maxLength={160} /></label>
+            <label className={s.field}><span className={s.label}>CBU / CVU</span><input name="cbu" className={s.input} defaultValue={catalog.bank?.cbu} maxLength={22} inputMode="numeric" pattern="\d{22}" title="22 dígitos" /></label>
+          </div>
+        </div>
+      </section>
+      {error && <p className={s.formError} role="alert"><Icon name="alert" size={16} />{error}</p>}
+      <div className={s.formActions}>
+        <button className={s.btnPrimary} disabled={busy}>{busy ? <><span className={s.spinner} />Guardando…</> : <><Icon name="check" size={16} />{dirty ? 'Guardar cambios' : 'Guardar configuración'}</>}</button>
+      </div>
+    </form>
+  </div>
 }
