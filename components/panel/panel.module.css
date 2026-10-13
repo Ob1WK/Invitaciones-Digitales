@@ -233,8 +233,8 @@
 .emptyIcon { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; color: var(--gold-ink); background: rgba(200, 166, 109, .14); }
 
 /* ── Compartir enlace ── */
-.share { display: grid; gap: 14px; }
-.shareBox { padding: 6px 6px 6px 16px; display: flex; align-items: center; gap: 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--cream); }
+.share { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.shareBox { min-width: 0; padding: 6px 6px 6px 16px; display: flex; align-items: center; gap: 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--cream); }
 .shareBox > svg { color: var(--gold-ink); }
 .shareUrl { flex: 1; min-width: 0; overflow: hidden; color: var(--text); font: 400 .88rem ui-monospace, SFMono-Regular, Menlo, monospace; text-overflow: ellipsis; white-space: nowrap; }
 .shareActions { display: flex; gap: 8px; flex-wrap: wrap; }
