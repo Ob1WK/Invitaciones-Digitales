@@ -9,7 +9,7 @@ const subscribe = () => () => {}
 export default function CopyInviteLink({ slug, eventName }: { slug: string; eventName: string }) {
   const [copied, setCopied] = useState(false)
   const origin = useSyncExternalStore(subscribe, () => window.location.origin, () => process.env.NEXT_PUBLIC_APP_URL ?? '')
-  const path = `/inv/${slug}`
+  const path = `/${slug}`
   const url = origin + path
 
   async function copy() {

@@ -64,13 +64,13 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
 
         <section className={s.card} aria-labelledby="event-title">
           <div className={s.cardHeader}><div><h2 id="event-title" className={s.cardTitle}>Invitación</h2></div>
-            {published && <a href={`/inv/${event.slug}`} target="_blank" rel="noreferrer" className={`${s.btnGhost} ${s.sm}`}><Icon name="external" size={14} />Abrir</a>}
+            {published && <a href={`/${event.slug}`} target="_blank" rel="noreferrer" className={`${s.btnGhost} ${s.sm}`}><Icon name="external" size={14} />Abrir</a>}
           </div>
           {event ? <dl className={s.infoList}>
             <div><dt>Evento</dt><dd>{event.event_name}</dd></div>
             <div><dt>Fecha</dt><dd>{event.event_date ? formatDate(String(event.event_date).slice(0, 10) + 'T12:00:00') : '—'}</dd></div>
             <div><dt>Lugar</dt><dd>{event.venue || '—'}</dd></div>
-            <div><dt>Enlace</dt><dd>{published ? <a href={`/inv/${event.slug}`} target="_blank" rel="noreferrer">/inv/{event.slug}</a> : <span>/inv/{event.slug} <small className={s.cellSub}>(sin publicar)</small></span>}</dd></div>
+            <div><dt>Enlace</dt><dd>{published ? <a href={`/${event.slug}`} target="_blank" rel="noreferrer">/{event.slug}</a> : <span>/{event.slug} <small className={s.cellSub}>(sin publicar)</small></span>}</dd></div>
             <div><dt>Diseño</dt><dd>{theme ? <><a href={`/temas/${theme.id}?apertura=${opening?.id ?? 'envelope'}`} target="_blank" rel="noreferrer">{theme.name}</a> · {opening?.name ?? 'Sobre clásico'}</> : '—'}</dd></div>
             <div><dt>Colores</dt><dd>
               {[event.primary_color ?? theme?.color, event.secondary_color ?? theme?.color].filter(Boolean).map((color, i) => <span key={i} className={s.swatch} style={{ background: color! }} title={color!} />)}

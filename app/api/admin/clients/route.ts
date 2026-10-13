@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/auth/admin'
 import { db } from '@/lib/db'
+import { slugError } from '@/lib/slug'
 
 const EVENT_TYPES = new Set(['invitation', 'gift_list', 'both'])
 
@@ -18,9 +19,11 @@ export async function POST(req: Request) {
   const maxCapacity = body?.max_capacity ? Number(body.max_capacity) : null
 
   if (!email || !email.includes('@') || password.length < 8 || Buffer.byteLength(password) > 72 || !eventName ||
-      !EVENT_TYPES.has(eventType) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+      !EVENT_TYPES.has(eventType)) {
     return NextResponse.json({ error: 'Revisá los datos obligatorios. La contraseña debe tener 8 caracteres o más.' }, { status: 400 })
   }
+  const slugProblem = slugError(slug)
+  if (slugProblem) return NextResponse.json({ error: slugProblem }, { status: 400 })
   if (maxCapacity !== null && (!Number.isInteger(maxCapacity) || maxCapacity < 1)) {
     return NextResponse.json({ error: 'La capacidad máxima no es válida.' }, { status: 400 })
   }

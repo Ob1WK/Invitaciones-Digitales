@@ -19,7 +19,7 @@ export async function POST(req: Request) {
         await sql`UPDATE events SET template_id = ${body.theme}, content = jsonb_set(COALESCE(content, '{}'::jsonb), '{opening_style}', to_jsonb(${body.opening}::text), true) WHERE id = ${event.id}`
       } else {
         await sql`INSERT INTO events(client_id, slug, event_name, event_type, template_id, content)
-          VALUES (${auth.session.userId}, ${'evento-' + crypto.randomUUID().slice(0, 12)}, 'Nuestra celebración', ${body.plan === 'full' ? 'both' : 'invitation'}, ${body.theme}, ${sql.json({ opening_style: body.opening })})`
+          VALUES (${auth.session.userId}, ${'evento-' + crypto.randomUUID().replace(/-/g, '').slice(0, 10)}, 'Nuestra celebración', ${body.plan === 'full' ? 'both' : 'invitation'}, ${body.theme}, ${sql.json({ opening_style: body.opening })})`
       }
     })
     return Response.json({ ok: true })

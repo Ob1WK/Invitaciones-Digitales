@@ -19,7 +19,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (approved && hasFeature(user.plan_id, 'gifts')) items.push({ href: '/dashboard/regalos', label: 'Lista de regalos', icon: 'gift' })
 
   const secondary: NavItem[] = []
-  if (approved && event?.slug) secondary.push({ href: `/inv/${event.slug}`, label: 'Ver mi invitación', icon: 'eye', external: true })
+  if (approved && event?.slug) secondary.push({ href: `/${event.slug}`, label: 'Ver mi invitación', icon: 'eye', external: true })
   secondary.push({ href: '/', label: 'Ir al sitio', icon: 'arrowLeft', external: false, exact: true })
 
   return (

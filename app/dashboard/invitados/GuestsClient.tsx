@@ -5,6 +5,7 @@ import { request } from '@/lib/request'
 import { confirmAction, toast } from '@/lib/toast'
 import Icon from '@/components/ui/Icon'
 import { parseGuestLine, parseGuestList, type ParsedGuest } from '@/lib/guest-list'
+import { guestCode } from '@/lib/slug'
 import s from '@/components/panel/panel.module.css'
 
 type Status = 'pending' | 'confirmed' | 'declined'
@@ -168,7 +169,7 @@ export default function GuestsClient({ initialGuests, eventId, slug, eventName, 
   }
 
   // Enlace personal: abre la invitación con el nombre del invitado y la cantidad de personas.
-  const inviteLink = (guest: Guest) => `${window.location.origin}/inv/${slug}?i=${guest.id}`
+  const inviteLink = (guest: Guest) => `${window.location.origin}/${slug}/${guestCode(guest)}`
 
   async function copyLink(guest: Guest) {
     try { await navigator.clipboard.writeText(inviteLink(guest)); toast(`Enlace de ${guest.name} copiado.`, 'success') }
@@ -310,7 +311,7 @@ export default function GuestsClient({ initialGuests, eventId, slug, eventName, 
                     <td><div className={s.cellActions}>
                       <button type="button" className={s.iconBtn} onClick={() => copyLink(g)} aria-label={`Copiar el enlace de ${g.name}`} title="Copiar enlace personal"><Icon name="link" size={16} /></button>
                       {whatsappLink(g) && <a className={s.iconBtn} href={whatsappLink(g)!} target="_blank" rel="noreferrer" aria-label={`Enviar la invitación a ${g.name} por WhatsApp`} title="Enviar por WhatsApp"><Icon name="message" size={16} /></a>}
-                      <a className={s.iconBtn} href={`/inv/${slug}?i=${g.id}`} target="_blank" rel="noreferrer" aria-label={`Ver la invitación de ${g.name}`} title="Ver su invitación"><Icon name="eye" size={16} /></a>
+                      <a className={s.iconBtn} href={`/${slug}/${guestCode(g)}`} target="_blank" rel="noreferrer" aria-label={`Ver la invitación de ${g.name}`} title="Ver su invitación"><Icon name="eye" size={16} /></a>
                       <button type="button" className={s.iconBtn} data-tone="danger" onClick={() => deleteGuest(g)} disabled={updating === g.id} aria-label={`Eliminar a ${g.name}`} title="Eliminar"><Icon name="trash" size={16} /></button>
                     </div></td>
                   </tr>

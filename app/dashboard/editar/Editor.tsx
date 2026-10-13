@@ -1,9 +1,10 @@
 'use client'
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import type { EventRecord } from '@/lib/data'
 import { OPENINGS, THEMES, hasFeature, httpUrl } from '@/lib/catalog'
 import { sendJson } from '@/lib/request'
+import { slugError, slugify, typingSlug } from '@/lib/slug'
 import { toast } from '@/lib/toast'
 import Invitation from '@/app/inv/Invitation'
 import Icon, { type IconName } from '@/components/ui/Icon'
@@ -57,8 +58,11 @@ function normalize(event: EventRecord): Form {
   }
 }
 
+const noopSubscribe = () => () => {}
+
 export default function Editor({ event, plan }: { event: EventRecord; plan: string }) {
   const router = useRouter()
+  const host = useSyncExternalStore(noopSubscribe, () => window.location.host, () => 'invitaciones-digitales.com.ar')
   const [saved, setSaved] = useState(() => normalize(event))
   const [form, setForm] = useState(saved)
   const [busy, setBusy] = useState(false)
@@ -67,6 +71,27 @@ export default function Editor({ event, plan }: { event: EventRecord; plan: stri
   const [, startRefresh] = useTransition()
   const formRef = useRef<HTMLFormElement>(null)
   const dirty = JSON.stringify(form) !== JSON.stringify(saved)
+
+  // Dirección de la invitación: se valida el formato al escribir y la disponibilidad con una consulta.
+  const [slugCheck, setSlugCheck] = useState<{ slug: string; available: boolean; message: string; suggestions: string[] } | null>(null)
+  const slugChanged = form.slug !== saved.slug
+  const slugProblem = slugChanged ? slugError(form.slug) : null
+  const slugStatus: 'same' | 'invalid' | 'checking' | 'free' | 'taken' = !slugChanged ? 'same' : slugProblem ? 'invalid'
+    : slugCheck?.slug !== form.slug ? 'checking' : slugCheck.available ? 'free' : 'taken'
+
+  useEffect(() => {
+    if (form.slug === saved.slug || slugError(form.slug)) return
+    const controller = new AbortController()
+    const slug = form.slug
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch('/api/dashboard/slug?slug=' + encodeURIComponent(slug), { signal: controller.signal })
+        const data = await res.json()
+        setSlugCheck({ slug, available: !!data.available, message: data.error ?? '', suggestions: Array.isArray(data.suggestions) ? data.suggestions : [] })
+      } catch { /* sin respuesta: el servidor vuelve a validar al guardar */ }
+    }, 450)
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [form.slug, saved.slug])
 
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => { if (dirty) { e.preventDefault(); e.returnValue = '' } }
@@ -98,6 +123,8 @@ export default function Editor({ event, plan }: { event: EventRecord; plan: stri
 
   const save = useCallback(async () => {
     if (busy) return
+    if (slugError(form.slug) && form.slug !== saved.slug) { toast('Revisá la dirección de tu invitación.', 'error'); return }
+    if (slugCheck && slugCheck.slug === form.slug && !slugCheck.available) { toast('Esa dirección ya está en uso. Elegí otra.', 'error'); return }
     // Un campo inválido dentro de una sección cerrada no puede mostrar su aviso: se abre primero.
     const invalid = formRef.current?.querySelector<HTMLElement>('input:invalid, select:invalid, textarea:invalid')
     if (invalid) {
@@ -116,7 +143,7 @@ export default function Editor({ event, plan }: { event: EventRecord; plan: stri
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pudimos guardar. Tus cambios siguen en el formulario.')
     } finally { setBusy(false) }
-  }, [busy, form, router])
+  }, [busy, form, router, saved.slug, slugCheck])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -161,7 +188,7 @@ export default function Editor({ event, plan }: { event: EventRecord; plan: stri
         <p className={s.pageSubtitle}>La vista previa cambia mientras escribís. Guardá para publicar los cambios en tu enlace.</p>
       </div>
       <div className={s.headerActions}>
-        <a href={'/inv/' + event.slug} target="_blank" rel="noreferrer" className={s.btnGhost}><Icon name="external" size={16} />Ver publicada</a>
+        <a href={'/' + saved.slug} target="_blank" rel="noreferrer" className={s.btnGhost}><Icon name="external" size={16} />Ver publicada</a>
       </div>
     </header>
 
@@ -172,6 +199,32 @@ export default function Editor({ event, plan }: { event: EventRecord; plan: stri
         </nav>
 
         {section('basico', <>
+          <div className={s.field}>
+            <label htmlFor="slug" className={s.label}>Dirección de tu invitación</label>
+            <div className={s.slugField} data-status={slugStatus}>
+              <span aria-hidden="true">{host}/</span>
+              <input id="slug" value={form.slug} onChange={e => set('slug', typingSlug(e.target.value))} onBlur={() => set('slug', slugify(form.slug))}
+                minLength={3} maxLength={60} required autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="sofia-y-juan" aria-describedby="slug-hint" />
+            </div>
+            <span id="slug-hint" className={s.hint} role="status" data-tone={slugStatus === 'free' ? 'ok' : slugStatus === 'invalid' || slugStatus === 'taken' ? 'error' : undefined}>
+              {slugStatus === 'checking' ? 'Revisando disponibilidad…'
+                : slugStatus === 'free' ? '¡Está disponible!'
+                : slugStatus === 'invalid' ? slugProblem
+                : slugStatus === 'taken' ? (slugCheck?.message || 'Esa dirección ya está en uso. Elegí otra.')
+                : 'Es el enlace que vas a compartir. Podés personalizarlo, por ejemplo con los nombres.'}
+              {slugChanged && slugStatus !== 'invalid' && ' Si ya compartiste el enlace anterior, dejará de funcionar.'}
+            </span>
+            {slugStatus === 'taken' && !!slugCheck?.suggestions.length && (
+              <div className={s.chips} role="group" aria-label="Direcciones disponibles parecidas">
+                {slugCheck.suggestions.map(option => <button key={option} type="button" className={s.chip} onClick={() => set('slug', option)}>{option}</button>)}
+              </div>
+            )}
+            {slugify(form.event_name) && slugify(form.event_name) !== form.slug && slugError(slugify(form.event_name)) === null && (
+              <button type="button" className={`${s.btnSoft} ${s.sm}`} style={{ justifySelf: 'start' }} onClick={() => set('slug', slugify(form.event_name))}>
+                <Icon name="link" size={14} />Usar “{slugify(form.event_name)}”
+              </button>
+            )}
+          </div>
           <label className={s.field}><span className={s.label}>Nombres o título del evento</span>
             <input className={s.input} value={form.event_name} onChange={e => set('event_name', e.target.value)} required minLength={2} maxLength={160} placeholder="Sofía & Juan" />
           </label>

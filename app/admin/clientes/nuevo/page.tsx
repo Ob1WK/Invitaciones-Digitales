@@ -97,7 +97,7 @@ export default function NuevoClientePage() {
                 <Icon name="link" size={16} />
                 <input required pattern="[a-z0-9]+(-[a-z0-9]+)*" type="text" className={s.input} value={form.slug} onChange={e => { setSlugEdited(true); set('slug', slugify(e.target.value) + (e.target.value.endsWith('-') ? '-' : '')) }} placeholder="boda-naza-gaby" />
               </span>
-              <span className={s.hint}>Quedará en /inv/{form.slug || 'boda-naza-gaby'}. Solo minúsculas, números y guiones.</span>
+              <span className={s.hint}>Quedará en /{form.slug || 'boda-naza-gaby'}. Solo minúsculas, números y guiones.</span>
             </label>
             <div className={s.fieldRow}>
               <label className={s.field}><span className={s.label}>Fecha <em>· opcional</em></span>
