@@ -19,20 +19,20 @@ const PETALS = scatter(26, 5)
 
 type Props = {
   style: string; names: string[]; monogram: string; headline: string; date: string; photo: string
-  leaving: boolean; onOpen: () => void; eventName: string
+  leaving: boolean; onOpen: () => void; eventName: string; guestName?: string
 }
 
 function Names({ names }: { names: string[] }) {
   return <strong className={o.names}>{names.length === 2 ? <>{names[0]}<em> & </em>{names[1]}</> : names[0]}</strong>
 }
 
-export default function Opening({ style, names, monogram, headline, date, photo, leaving, onOpen, eventName }: Props) {
+export default function Opening({ style, names, monogram, headline, date, photo, leaving, onOpen, eventName, guestName }: Props) {
   const label = 'Abrir la invitación de ' + eventName
   const hint = (text: string) => <small className={o.hint}>{leaving ? 'Abriendo…' : text}</small>
   let scene: ReactNode
 
   if (style === 'envelope') scene = <>
-    <p className={o.kicker}>Una invitación para vos</p>
+    <p className={o.kicker}>{guestName ? `Una invitación para ${guestName}` : 'Una invitación para vos'}</p>
     <button type="button" className={o.envelope} onClick={onOpen} disabled={leaving} aria-label={label}>
       <span className={o.envInside} />
       <span className={o.letter}><small>{headline}</small><Names names={names} /><span>{date}</span></span>

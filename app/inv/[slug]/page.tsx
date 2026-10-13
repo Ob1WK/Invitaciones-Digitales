@@ -3,7 +3,8 @@ import { cache } from 'react'
 import { notFound } from 'next/navigation'
 import { db } from '@/lib/db'
 import { httpUrl } from '@/lib/catalog'
-import type { InvitationData } from '@/lib/invitation'
+import type { GuestPass, InvitationData } from '@/lib/invitation'
+import { GUEST_ID, invitedCountSupported } from '@/lib/guests'
 import Invitation from '../Invitation'
 
 export const dynamic = 'force-dynamic'
@@ -19,6 +20,21 @@ const getInvitation = cache(async (slug: string) => {
   return event ?? null
 })
 
+// Enlace personal de un invitado: /inv/<slug>?i=<id del invitado>. Solo revela su nombre y cuántas personas incluye.
+async function getGuestPass(slug: string, id: string | undefined): Promise<GuestPass | null> {
+  if (!id || !GUEST_ID.test(id)) return null
+  try {
+    type Row = { id: string; name: string; rsvp_status: GuestPass['status']; party_size: number; invited_count: number | null }
+    const [row] = await invitedCountSupported()
+      ? await db<Row[]>`SELECT g.id, g.name, g.rsvp_status, g.party_size, g.invited_count FROM guests g JOIN events e ON e.id = g.event_id WHERE g.id = ${id} AND e.slug = ${slug}`
+      : await db<Row[]>`SELECT g.id, g.name, g.rsvp_status, g.party_size, NULL::integer AS invited_count FROM guests g JOIN events e ON e.id = g.event_id WHERE g.id = ${id} AND e.slug = ${slug}`
+    return row ? { id: row.id, name: row.name, invited: row.invited_count, status: row.rsvp_status, party: row.party_size } : null
+  } catch (error) {
+    console.error('No se pudo leer la invitación personal', error)
+    return null
+  }
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const event = await getInvitation((await params).slug)
   if (!event) return { title: 'Invitación no disponible', robots: { index: false } }
@@ -33,8 +49,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 }
 
-export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
-  const event = await getInvitation((await params).slug)
+export default async function Page({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ i?: string }> }) {
+  const [{ slug }, query] = await Promise.all([params, searchParams])
+  const event = await getInvitation(slug)
   if (!event) notFound()
-  return <Invitation event={event} />
+  const guest = await getGuestPass(slug, typeof query.i === 'string' ? query.i : undefined)
+  return <Invitation event={event} guest={guest} />
 }

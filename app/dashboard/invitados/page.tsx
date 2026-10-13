@@ -17,7 +17,7 @@ export default async function InvitadosPage() {
   if (!event || event.event_type === 'gift_list') redirect('/dashboard')
 
   const guests = await db<Array<{
-    id: string; event_id: string; name: string; phone: string | null
+    id: string; event_id: string; name: string; phone: string | null; invited_count: number | null
     rsvp_status: 'pending' | 'confirmed' | 'declined'; party_size: number
     responded_at: string | null; notes: string | null; created_at: string
   }>>`SELECT * FROM guests WHERE event_id = ${event.id} ORDER BY created_at`
@@ -28,10 +28,10 @@ export default async function InvitadosPage() {
         <div>
           <p className={s.eyebrow}>Confirmaciones</p>
           <h1 className={s.pageTitle}>Invitados</h1>
-          <p className={s.pageSubtitle}>Cada respuesta de tu invitación se suma acá. También podés corregir estados, cargar invitados o exportar la lista.</p>
+          <p className={s.pageSubtitle}>Cada respuesta de tu invitación se suma acá. Si querés, cargá tu lista y mandá a cada invitado un enlace con su nombre y la cantidad de personas.</p>
         </div>
       </header>
-      <GuestsClient initialGuests={[...guests]} eventId={event.id} maxCapacity={event.max_capacity} />
+      <GuestsClient initialGuests={guests.map(g => ({ ...g, invited_count: g.invited_count ?? null }))} eventId={event.id} slug={event.slug} eventName={event.event_name} maxCapacity={event.max_capacity} />
     </div>
   )
 }

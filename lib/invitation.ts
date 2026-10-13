@@ -17,6 +17,8 @@ export const FIELDS = [
   ['album_url', 'Enlace al álbum compartido', 'url'],
   ['album_message', 'Indicaciones para subir fotos', 'textarea'],
 ] as const
+// Invitado cargado por el anfitrión que abre su enlace personal (?i=<id>).
+export type GuestPass = { id: string; name: string; invited: number | null; status: 'pending' | 'confirmed' | 'declined'; party: number }
 export type InvitationData = {
   slug: string; event_name: string; event_date: string | null; venue: string | null
   template_id: string | null; primary_color: string | null; secondary_color: string | null

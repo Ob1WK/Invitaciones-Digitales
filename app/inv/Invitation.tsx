@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { OPENINGS, THEMES, httpUrl } from '@/lib/catalog'
-import type { InvitationData } from '@/lib/invitation'
+import type { GuestPass, InvitationData } from '@/lib/invitation'
 import { Divider, HeroCrest, HeroDecor, Icon, type IconName } from './Decor'
 import Opening, { OPENING_TIMING, scatter } from './Opening'
 import { invitationFonts } from './fonts'
@@ -64,40 +64,46 @@ function Section({ id, kind, icon, eyebrow, title, index, theme, children }: { i
 }
 
 // preview: no envía respuestas ni reservas. embedded: se muestra dentro del editor, ya abierta.
-export default function Invitation({ event, preview = false, embedded = false }: { event: InvitationData; preview?: boolean; embedded?: boolean }) {
+export default function Invitation({ event, guest = null, preview = false, embedded = false }: { event: InvitationData; guest?: GuestPass | null; preview?: boolean; embedded?: boolean }) {
   const theme = THEMES.find(item => item.id === event.template_id) ?? THEMES[2]
   const c = event.content
   const openingStyle = OPENINGS.some(item => item.id === c.opening_style) ? c.opening_style : 'envelope'
   const [phase, setPhase] = useState<'closed' | 'opening' | 'open'>(embedded || openingStyle === 'none' ? 'open' : 'closed')
   const [playing, setPlaying] = useState(false)
   const [message, setMessage] = useState('')
-  const [rsvpDone, setRsvpDone] = useState<null | { name: string; status: string }>(null)
+  // Un invitado que ya respondió vuelve a ver su confirmación, con la opción de corregirla.
+  const [rsvpDone, setRsvpDone] = useState<null | { name: string; status: string }>(guest && guest.status !== 'pending' ? { name: guest.name.split(' ')[0], status: guest.status } : null)
   const [sending, setSending] = useState(false)
   const [gifts, setGifts] = useState<Gift[]>([])
   const [giftMessage, setGiftMessage] = useState('')
   const [giftBusy, setGiftBusy] = useState<string | null>(null)
+  const [mine, setMine] = useState<Record<string, string>>({})
   const [status, setStatus] = useState('confirmed')
-  const [partySize, setPartySize] = useState(1)
+  const maxParty = guest?.invited ?? 20
+  const [partySize, setPartySize] = useState(guest ? Math.min(maxParty, guest.status === 'confirmed' ? guest.party : maxParty) : 1)
   const audio = useRef<HTMLAudioElement>(null)
-  const giftRef = useRef<HTMLDetailsElement>(null)
+  const giftDialog = useRef<HTMLDialogElement>(null)
   const invitationRef = useRef<HTMLElement>(null)
   const openingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Retraso con el que aparece la portada: coincide con el momento en que la apertura la deja ver.
   const [heroDelay, setHeroDelay] = useState(150)
   const key = useRef('')
+  // Número del anfitrión: solo dígitos, para wa.me.
+  const hostWhatsapp = (c.whatsapp || '').replace(/\D/g, '')
+  const giftWhatsappUrl = (guest: string, gift: string) => 'https://wa.me/' + hostWhatsapp + '?text=' + encodeURIComponent(`Hola! Soy ${guest} y quiero regalarte ${gift}.`)
   const time = event.event_date ? new Date(event.event_date.slice(0, 10) + 'T' + (c.time || '12:00') + ':00-03:00') : null
   const target = time && !Number.isNaN(time.getTime()) ? time.getTime() : 0
   const storyVisible = phase !== 'closed'
 
-  useEffect(() => () => { if (openingTimer.current) clearTimeout(openingTimer.current) }, [])
+  useEffect(() => () => {
+    if (openingTimer.current) clearTimeout(openingTimer.current)
+    document.documentElement.style.overflow = ''
+  }, [])
 
+  const revealObserver = useRef<IntersectionObserver | null>(null)
   useEffect(() => {
-    if (!storyVisible || !invitationRef.current) return
-    const elements = invitationRef.current.querySelectorAll<HTMLElement>('[data-reveal]')
-    if (!('IntersectionObserver' in window)) {
-      elements.forEach(element => { element.dataset.visible = 'true' })
-      return
-    }
+    if (!storyVisible) return
+    if (!('IntersectionObserver' in window)) { revealObserver.current = null; return }
     const observer = new IntersectionObserver(entries => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
@@ -106,9 +112,17 @@ export default function Invitation({ event, preview = false, embedded = false }:
         }
       })
     }, { threshold: 0.12 })
-    elements.forEach(element => observer.observe(element))
-    return () => observer.disconnect()
+    revealObserver.current = observer
+    return () => { observer.disconnect(); revealObserver.current = null }
   }, [storyVisible, theme.id])
+
+  // Sin dependencias: si el cliente agrega itinerario, dress code, etc. en el editor, esas secciones nuevas también se revelan.
+  useEffect(() => {
+    if (!storyVisible || !invitationRef.current) return
+    const pending = invitationRef.current.querySelectorAll<HTMLElement>('[data-reveal]:not([data-visible])')
+    if (!revealObserver.current) pending.forEach(element => { element.dataset.visible = 'true' })
+    else pending.forEach(element => revealObserver.current!.observe(element))
+  })
 
   async function toggleMusic() {
     if (!audio.current) return
@@ -141,7 +155,7 @@ export default function Invitation({ event, preview = false, embedded = false }:
     if (preview) { setMessage('Esta es una vista previa: las respuestas no se envían.'); return }
     setSending(true); setMessage('')
     const form = new FormData(e.currentTarget)
-    const name = String(form.get('name') || '').trim()
+    const name = guest ? guest.name : String(form.get('name') || '').trim()
     const notes = String(form.get('notes') || '').trim()
     if (event.plan_id === 'whatsapp') {
       const text = name + ': ' + (status === 'confirmed' ? `Confirmo asistencia (${partySize} ${partySize === 1 ? 'persona' : 'personas'})` : 'No podré asistir') + '.' + (notes ? ' ' + notes : '')
@@ -154,10 +168,11 @@ export default function Invitation({ event, preview = false, embedded = false }:
         if (!key.current) key.current = crypto.randomUUID()
         try { sessionStorage.setItem('rsvp-' + event.slug, key.current) } catch {}
       }
-      const res = await fetch('/api/public/rsvp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: event.slug, name, status, notes, partySize: status === 'confirmed' ? partySize : 1, submissionKey: key.current }) })
+      const res = await fetch('/api/public/rsvp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: event.slug, name, status, notes, partySize: status === 'confirmed' ? partySize : 1, submissionKey: key.current, ...(guest ? { guestId: guest.id } : {}) }) })
       const data = await res.json().catch(() => null)
       if (!res.ok) throw new Error(data?.error)
       setRsvpDone({ name: name.split(' ')[0], status })
+      setStatus(status)
     } catch (err) { setMessage(err instanceof Error && err.message ? err.message : 'No pudimos guardar tu respuesta. Revisá tu conexión e intentá nuevamente.') }
     finally { setSending(false) }
   }
@@ -173,17 +188,32 @@ export default function Invitation({ event, preview = false, embedded = false }:
     } catch { setGiftMessage('No pudimos cargar los regalos. Cerrá y volvé a abrir la lista para reintentar.') }
   }
 
+  function openGifts() {
+    const dialog = giftDialog.current
+    if (!dialog) return
+    if (!dialog.open) dialog.showModal()
+    document.documentElement.style.overflow = 'hidden'
+    void loadGifts()
+  }
+
   async function reserve(e: React.FormEvent<HTMLFormElement>, gift: Gift) {
     e.preventDefault()
-    if (preview) { setGiftMessage('Vista previa: no se reservan regalos.'); return }
+    const reservedBy = String(new FormData(e.currentTarget).get('name') || '').trim()
+    if (preview) {
+      // En la vista previa no se guarda nada, pero se muestra cómo lo ve el invitado, con el botón de WhatsApp incluido.
+      setGifts(list => list.map(item => item.id === gift.id ? { ...item, status: 'reserved' } : item))
+      setMine(current => ({ ...current, [gift.id]: reservedBy }))
+      setGiftMessage('Vista previa: la reserva no se guarda, pero así lo ven tus invitados.')
+      return
+    }
     setGiftBusy(gift.id); setGiftMessage('')
-    const reservedBy = new FormData(e.currentTarget).get('name')
     try {
       const res = await fetch('/api/public/gifts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: event.slug, giftId: gift.id, reservedBy }) })
       const data = await res.json()
       if (!res.ok) { if (res.status === 409) await loadGifts(); throw new Error(data.error) }
       setGifts(list => list.map(item => item.id === gift.id ? { ...item, status: 'reserved' } : item))
-      setGiftMessage(`¡Gracias! “${gift.name}” quedó reservado a tu nombre.`)
+      setMine(current => ({ ...current, [gift.id]: reservedBy }))
+      setGiftMessage(`¡Gracias! “${gift.name}” quedó reservado a tu nombre.${hostWhatsapp ? ' Podés avisarle por WhatsApp.' : ''}`)
     } catch (err) { setGiftMessage(err instanceof Error ? err.message : 'No pudimos reservar. Intentá nuevamente.') }
     finally { setGiftBusy(null) }
   }
@@ -209,21 +239,14 @@ export default function Invitation({ event, preview = false, embedded = false }:
   return <article ref={invitationRef} className={`${s.invitation} ${invitationFonts}`} data-theme={theme.id} data-phase={phase} data-preview={embedded || undefined}
     style={{ '--paper': theme.background, '--ink': theme.ink, '--accent': event.primary_color || theme.color, '--secondary': event.secondary_color || theme.color, '--hero-delay': `${heroDelay}ms` } as CSSProperties}>
     {music && <><audio ref={audio} src={music} loop preload="none" /><button type="button" className={s.music} data-playing={playing || undefined} onClick={toggleMusic} aria-label={playing ? 'Pausar música' : 'Reproducir música'} aria-pressed={playing}><span className={s.bars} aria-hidden="true"><i /><i /><i /></span>{playing ? 'Pausar' : 'Música'}</button></>}
-    {phase !== 'open' && <Opening style={openingStyle} names={names} monogram={monogram} headline={headline} date={shortDate || date} photo={photo} leaving={phase === 'opening'} onOpen={openInvitation} eventName={event.event_name} />}
+    {phase !== 'open' && <Opening guestName={guest?.name} style={openingStyle} names={names} monogram={monogram} headline={headline} date={shortDate || date} photo={photo} leaving={phase === 'opening'} onOpen={openInvitation} eventName={event.event_name} />}
     {storyVisible && <div className={s.story}>
       {AMBIENT_THEMES.includes(theme.id) && <div className={s.ambient} aria-hidden="true">
         {AMBIENT.map(([x, y, size, delay], i) => <i key={i} style={{ left: `${x * 100}%`, '--z': size.toFixed(2), '--d': `${(delay * -16).toFixed(1)}s`, '--t': `${(14 + y * 10).toFixed(1)}s` } as CSSProperties} />)}
       </div>}
-      <nav className={s.nav} aria-label="Secciones de la invitación">
-        <a href="#celebracion" className={s.navMark} aria-label="Inicio">{monogram}</a>
-        <span className={s.navLinks}>
-          <a href="#ubicacion">Lugar</a>
-          {itinerary.length > 0 && <a href="#itinerario">Agenda</a>}
-          {showGifts && <a href="#regalos">Regalos</a>}
-          <a href="#asistencia">Confirmar</a>
-        </span>
-        {preview && openingStyle !== 'none' && <button type="button" className={s.replay} onClick={replayOpening} aria-label="Ver la apertura otra vez"><span aria-hidden="true">↻</span><span className={s.replayText} aria-hidden="true"> Ver apertura</span></button>}
-      </nav>
+      {preview && openingStyle !== 'none' && <div className={s.replayBar}>
+        <button type="button" className={s.replay} onClick={replayOpening} aria-label="Ver la apertura otra vez"><span aria-hidden="true">↻ Ver apertura</span></button>
+      </div>}
 
       <header id="celebracion" className={s.hero}>
         <div className={s.heroDecor} aria-hidden="true"><HeroDecor theme={theme.id} /></div>
@@ -239,6 +262,11 @@ export default function Invitation({ event, preview = false, embedded = false }:
           <span>{dateOf({ month: 'long' })}{' '}<br />{dateOf({ year: 'numeric' })}</span>
           {c.time && <small>{c.time} h</small>}
         </div> : <p className={s.dateText}>{date}</p>}
+        {guest && <aside className={s.pass} aria-label="Datos de tu invitación">
+          <span>Invitación para</span>
+          <strong>{guest.name}</strong>
+          {guest.invited && <em>Válida para {guest.invited} {guest.invited === 1 ? 'persona' : 'personas'}</em>}
+        </aside>}
         {photo && <figure className={s.cover}><img src={photo} alt={event.event_name} fetchPriority="high" /></figure>}
         {c.message && <p className={s.lead} data-long={c.message.length > 140 || undefined}>{c.message}</p>}
         {target > 0 && <Countdown target={target} />}
@@ -267,16 +295,7 @@ export default function Invitation({ event, preview = false, embedded = false }:
           {c.bank_alias && <p><span>Alias</span><strong>{c.bank_alias}</strong><CopyValue value={c.bank_alias} label="alias" /></p>}
           {c.bank_cbu && <p><span>CBU / CVU</span><strong>{c.bank_cbu}</strong><CopyValue value={c.bank_cbu} label="CBU" /></p>}
         </div>}
-        {event.plan_id === 'full' && <details ref={giftRef} className={s.giftList} onToggle={e => { if (e.currentTarget.open) void loadGifts() }}><summary className={s.button}><Icon name="gift" size={17} />Ver lista de regalos</summary>
-          <p role="status" className={s.feedback}>{giftMessage}</p>
-          <div className={s.giftGrid}>{gifts.map(gift => <div key={gift.id} className={s.gift} data-status={gift.status}>
-            {httpUrl(gift.image_url) && <img src={httpUrl(gift.image_url)} alt="" loading="lazy" />}<h3>{gift.name}</h3>{gift.description && <p>{gift.description}</p>}{gift.price_range && <p className={s.muted}>{gift.price_range}</p>}
-            {gift.status === 'available' ? <>{httpUrl(gift.store_url) && <a href={httpUrl(gift.store_url)} target="_blank" rel="noreferrer">Ver en tienda ↗</a>}
-              <form onSubmit={e => reserve(e, gift)}><label>Tu nombre<input name="name" required minLength={2} maxLength={120} autoComplete="name" /></label><button className={s.button} disabled={giftBusy === gift.id}>{giftBusy === gift.id ? 'Reservando…' : 'Reservar este regalo'}</button></form>
-            </> : <strong className={s.reserved}>✓ {gift.status === 'delivered' ? 'Ya regalado' : 'Reservado'}</strong>}
-          </div>)}</div>
-          <button type="button" className={s.close} onClick={() => { if (giftRef.current) { giftRef.current.open = false; giftRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' }) } }}>Cerrar la lista</button>
-        </details>}
+        {event.plan_id === 'full' && <button type="button" className={s.button} onClick={openGifts}><Icon name="gift" size={17} />Ver lista de regalos</button>}
       </Section>}
 
       <Section id="asistencia" kind="rsvp" icon="rsvp" eyebrow="¿Nos acompañás?" title="Confirmá tu asistencia" index={next()} theme={theme.id}>
@@ -287,18 +306,20 @@ export default function Invitation({ event, preview = false, embedded = false }:
           <p>{rsvpDone.status === 'confirmed' ? 'Tu confirmación quedó guardada.' : 'Te vamos a extrañar. Tu respuesta quedó guardada.'}</p>
           <button type="button" className={s.close} onClick={() => setRsvpDone(null)}>Corregir mi respuesta</button>
         </div> : <form className={s.rsvp} onSubmit={submit}>
-          <label>Nombre y apellido<input name="name" required minLength={2} maxLength={120} autoComplete="name" placeholder="Como figura en la invitación" /></label>
+          {guest
+            ? <p className={s.respondingAs}>Respondés por <strong>{guest.name}</strong></p>
+            : <label>Nombre y apellido<input name="name" required minLength={2} maxLength={120} autoComplete="name" placeholder="Como figura en la invitación" /></label>}
           <fieldset className={s.choice}>
             <legend>¿Vas a venir?</legend>
             <label><input type="radio" name="status" value="confirmed" checked={status === 'confirmed'} onChange={() => setStatus('confirmed')} /><span>Sí, voy a estar</span></label>
             <label><input type="radio" name="status" value="declined" checked={status === 'declined'} onChange={() => setStatus('declined')} /><span>No voy a poder</span></label>
           </fieldset>
           {status === 'confirmed' && <div className={s.stepperField}>
-            <span id="party-label">¿Cuántas personas?</span>
+            <span id="party-label">¿Cuántas personas?{guest?.invited ? <small> (hasta {guest.invited})</small> : null}</span>
             <div className={s.stepper} role="group" aria-labelledby="party-label">
               <button type="button" onClick={() => setPartySize(n => Math.max(1, n - 1))} disabled={partySize <= 1} aria-label="Una persona menos">−</button>
               <output aria-live="polite">{partySize}</output>
-              <button type="button" onClick={() => setPartySize(n => Math.min(20, n + 1))} disabled={partySize >= 20} aria-label="Una persona más">+</button>
+              <button type="button" onClick={() => setPartySize(n => Math.min(maxParty, n + 1))} disabled={partySize >= maxParty} aria-label="Una persona más">+</button>
             </div>
           </div>}
           <label><span>Mensaje para {event.event_name.length > 40 ? 'los anfitriones' : event.event_name} <small>(opcional)</small></span><textarea name="notes" maxLength={500} placeholder="Restricciones alimentarias, un saludo…" /></label>
@@ -320,5 +341,26 @@ export default function Invitation({ event, preview = false, embedded = false }:
         <a href="#celebracion">↑ Volver al inicio</a>
       </footer>
     </div>}
+
+    {storyVisible && event.plan_id === 'full' && <dialog ref={giftDialog} className={s.giftDialog} aria-labelledby="gift-dialog-title"
+      onClose={() => { document.documentElement.style.overflow = '' }}
+      onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close() }}>
+      <header className={s.giftHead}>
+        <div><p className={s.eyebrow}>Mesa de regalos</p><h3 id="gift-dialog-title">Lista de regalos</h3></div>
+        <button type="button" className={s.giftClose} onClick={() => giftDialog.current?.close()} aria-label="Cerrar la lista de regalos"><Icon name="close" size={20} /></button>
+      </header>
+      <div className={s.giftBody}>
+        <p role="status" className={s.feedback}>{giftMessage}</p>
+        <div className={s.giftGrid}>{gifts.map(gift => <div key={gift.id} className={s.gift} data-status={gift.status} data-mine={mine[gift.id] ? true : undefined}>
+          {httpUrl(gift.image_url) && <img src={httpUrl(gift.image_url)} alt="" loading="lazy" />}<h4>{gift.name}</h4>{gift.description && <p>{gift.description}</p>}{gift.price_range && <p className={s.muted}>{gift.price_range}</p>}
+          {gift.status === 'available' ? <>{httpUrl(gift.store_url) && <a href={httpUrl(gift.store_url)} target="_blank" rel="noreferrer">Ver en tienda ↗</a>}
+            <form onSubmit={e => reserve(e, gift)}><label>Tu nombre<input name="name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={guest?.name ?? ''} /></label><button className={s.button} disabled={giftBusy === gift.id}>{giftBusy === gift.id ? 'Reservando…' : 'Reservar este regalo'}</button></form>
+          </> : <>
+            <strong className={s.reserved}>✓ {mine[gift.id] ? 'Reservado a tu nombre' : gift.status === 'delivered' ? 'Ya regalado' : 'Reservado'}</strong>
+            {mine[gift.id] && hostWhatsapp && <a className={`${s.button} ${s.whatsapp}`} href={giftWhatsappUrl(mine[gift.id], gift.name)} target="_blank" rel="noreferrer"><Icon name="chat" size={17} />Avisar por WhatsApp</a>}
+          </>}
+        </div>)}</div>
+      </div>
+    </dialog>}
   </article>
 }

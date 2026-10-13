@@ -235,6 +235,10 @@ export default function Editor({ event, plan }: { event: EventRecord; plan: stri
         {section('regalos', <>
           <p className={s.hint}>Si completás el alias o el CBU, aparece una sección para regalar por transferencia.{hasFeature(plan, 'gifts') ? ' Los regalos de tu lista se cargan desde Lista de regalos.' : ''}</p>
           <div className={s.fieldRow}>{CONTENT.regalos.map(contentInput)}</div>
+          {hasFeature(plan, 'gifts') && <label className={s.field}><span className={s.label}>WhatsApp para avisos de regalos <em>· opcional</em></span>
+            <input className={s.input} type="tel" inputMode="tel" value={form.content.whatsapp ?? ''} onChange={e => setContent('whatsapp', e.target.value.replace(/[^\d+]/g, ''))} maxLength={16} placeholder="5491122334455" />
+            <span className={s.hint}>Al reservar un regalo, tu invitado verá un botón para avisarte por WhatsApp a este número. Código de país y número, sin espacios. Ej.: 5491122334455.</span>
+          </label>}
         </>)}
 
         {section('multimedia', <>

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireClient } from '@/lib/auth/client'
 import { db } from '@/lib/db'
+import { cleanInvitedCount, invitedCountSupported } from '@/lib/guests'
 
 const STATUSES = new Set(['pending', 'confirmed', 'declined'])
 
@@ -9,6 +10,21 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (auth.response) return auth.response
   const { id } = await params
   const body = await req.json().catch(() => null)
+
+  // Cantidad de personas que incluye la invitación (null = invitación abierta).
+  if (body && typeof body === 'object' && 'invited_count' in body) {
+    const invited = cleanInvitedCount(body.invited_count)
+    if (body.invited_count !== null && body.invited_count !== '' && invited === null) return NextResponse.json({ error: 'La cantidad debe estar entre 1 y 20.' }, { status: 400 })
+    if (!await invitedCountSupported()) return NextResponse.json({ error: 'Falta aplicar la actualización de base de datos 003-guest-invitations.sql.' }, { status: 409 })
+    const rows = await db`
+      UPDATE guests g SET invited_count = ${invited} FROM events e
+      WHERE g.id = ${id} AND e.id = g.event_id AND e.client_id = ${auth.session.userId}
+      RETURNING g.id
+    `
+    if (!rows[0]) return NextResponse.json({ error: 'Invitado no encontrado.' }, { status: 404 })
+    return NextResponse.json({ ok: true })
+  }
+
   const status = typeof body?.rsvp_status === 'string' ? body.rsvp_status : ''
   if (!STATUSES.has(status)) return NextResponse.json({ error: 'Estado inválido.' }, { status: 400 })
 

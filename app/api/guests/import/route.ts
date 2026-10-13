@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireClient } from '@/lib/auth/client'
 import { db } from '@/lib/db'
+import { cleanInvitedCount, invitedCountSupported } from '@/lib/guests'
 
 export async function POST(req: Request) {
   const auth = await requireClient('guests')
@@ -21,17 +22,27 @@ export async function POST(req: Request) {
       return {
         name: typeof row.name === 'string' ? row.name.trim().slice(0, 120) : '',
         phone: typeof row.phone === 'string' ? row.phone.trim().slice(0, 40) : null,
+        invited_count: cleanInvitedCount(row.invited_count),
       }
     })
     .filter((guest: { name: string }) => guest.name)
 
+  const supported = await invitedCountSupported()
+  if (!supported && cleanGuests.some((guest: { invited_count: number | null }) => guest.invited_count !== null)) {
+    return NextResponse.json({ error: 'Para indicar cuántas personas incluye cada invitación hay que aplicar la actualización de base de datos 003-guest-invitations.sql.' }, { status: 409 })
+  }
   const guests = await db.begin(async sql => {
     const inserted = []
     for (const guest of cleanGuests) {
-      const [row] = await sql`
-        INSERT INTO guests (event_id, name, phone)
-        VALUES (${body.event_id}, ${guest.name}, ${guest.phone || null}) RETURNING *
-      `
+      const [row] = supported
+        ? await sql`
+            INSERT INTO guests (event_id, name, phone, invited_count)
+            VALUES (${body.event_id}, ${guest.name}, ${guest.phone || null}, ${guest.invited_count}) RETURNING *
+          `
+        : await sql`
+            INSERT INTO guests (event_id, name, phone)
+            VALUES (${body.event_id}, ${guest.name}, ${guest.phone || null}) RETURNING *
+          `
       inserted.push(row)
     }
     return inserted

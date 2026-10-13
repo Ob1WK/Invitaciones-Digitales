@@ -40,7 +40,7 @@ No se configuró cobro automático: el aviso del cliente no habilita la cuenta; 
 
 ## Base y respaldos
 
-- Esquema: `database/schema.sql`; ampliación comercial: `database/002-checkout.sql`. Aplicarlos en ese orden a una base vacía con el rol de la aplicación.
+- Esquema: `database/schema.sql`; ampliación comercial: `database/002-checkout.sql`; invitaciones personalizadas (cantidad de personas por invitado): `database/003-guest-invitations.sql`. Aplicarlos en ese orden con el rol de la aplicación. Mientras el 003 no esté aplicado el sitio funciona igual, con invitaciones abiertas.
 - El acceso externo a PostgreSQL permite solamente SSL para esta base y este rol; las bases de otros proyectos no se habilitaron en las reglas de PostgreSQL.
 - Respaldo nativo diario a las 04:15 UTC, retención de 14 días, archivos privados en `/var/backups/invitaciones-postgres`.
 - Script y unidades: `database/backup-vps.sh`, `database/invitaciones-backup.service`, `database/invitaciones-backup.timer`.

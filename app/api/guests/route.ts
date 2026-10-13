@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireClient } from '@/lib/auth/client'
 import { db } from '@/lib/db'
+import { cleanInvitedCount, invitedCountSupported } from '@/lib/guests'
 
 export async function GET() {
   const auth = await requireClient('guests')
@@ -23,12 +24,21 @@ export async function POST(req: Request) {
   if (!name || typeof body?.event_id !== 'string') {
     return NextResponse.json({ error: 'Datos inválidos.' }, { status: 400 })
   }
-  const rows = await db`
-    INSERT INTO guests (event_id, name, phone)
-    SELECT e.id, ${name}, ${phone || null}
-    FROM events e WHERE e.id = ${body.event_id} AND e.client_id = ${auth.session.userId}
-    RETURNING *
-  `
+  const invited = cleanInvitedCount(body?.invited_count)
+  const withCount = invited !== null && await invitedCountSupported()
+  const rows = withCount
+    ? await db`
+        INSERT INTO guests (event_id, name, phone, invited_count)
+        SELECT e.id, ${name}, ${phone || null}, ${invited}
+        FROM events e WHERE e.id = ${body.event_id} AND e.client_id = ${auth.session.userId}
+        RETURNING *
+      `
+    : await db`
+        INSERT INTO guests (event_id, name, phone)
+        SELECT e.id, ${name}, ${phone || null}
+        FROM events e WHERE e.id = ${body.event_id} AND e.client_id = ${auth.session.userId}
+        RETURNING *
+      `
   if (!rows[0]) return NextResponse.json({ error: 'Evento no encontrado.' }, { status: 404 })
   return NextResponse.json({ guest: rows[0] }, { status: 201 })
 }

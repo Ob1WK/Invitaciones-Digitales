@@ -27,13 +27,14 @@ async function loadPrices(): Promise<Record<string, number | null>> {
   }
 }
 
+// [tipo de evento de la vista previa, diseño sugerido, título, descripción]
 const OCCASIONS = [
-  ['romantico', 'Invitaciones digitales para casamientos', 'Un diseño romántico, art deco o editorial para el día más esperado, con itinerario, ubicación y lista de regalos.'],
-  ['artdeco', 'Invitaciones digitales para 15 años', 'Estilos con presencia para una fiesta que se empieza a disfrutar desde la invitación, con música y apertura animada.'],
-  ['moderno', 'Invitaciones digitales para cumpleaños', 'Colores y tipografías con carácter para festejos de cualquier edad, con confirmación de asistencia en un toque.'],
-  ['boho', 'Invitaciones para bautismos y comuniones', 'Tonos cálidos y formas orgánicas para celebraciones íntimas en familia, fáciles de compartir por WhatsApp.'],
-  ['acuarela', 'Invitaciones para baby shower y fiestas infantiles', 'Manchas de color y movimiento suave, con dress code, mapa y lista de regalos para que nadie repita.'],
-  ['editorial', 'Invitaciones digitales para eventos y empresas', 'Un formato sobrio y ordenado para cenas, lanzamientos y encuentros, con confirmación y control de invitados.'],
+  ['casamiento', 'romantico', 'Invitaciones digitales para casamientos', 'Un diseño romántico, art deco o editorial para el día más esperado, con itinerario, ubicación y lista de regalos.'],
+  ['quince', 'artdeco', 'Invitaciones digitales para 15 años', 'Estilos con presencia para una fiesta que se empieza a disfrutar desde la invitación, con música y apertura animada.'],
+  ['cumpleanos', 'moderno', 'Invitaciones digitales para cumpleaños', 'Colores y tipografías con carácter para festejos de cualquier edad, con confirmación de asistencia en un toque.'],
+  ['bautismo', 'boho', 'Invitaciones para bautismos y comuniones', 'Tonos cálidos y formas orgánicas para celebraciones íntimas en familia, fáciles de compartir por WhatsApp.'],
+  ['babyshower', 'acuarela', 'Invitaciones para baby shower y fiestas infantiles', 'Manchas de color y movimiento suave, con dress code, mapa y lista de regalos para que nadie repita.'],
+  ['empresa', 'editorial', 'Invitaciones digitales para eventos y empresas', 'Un formato sobrio y ordenado para cenas, lanzamientos y encuentros, con confirmación y control de invitados.'],
 ] as const
 
 const FAQ = [
@@ -216,8 +217,8 @@ export default async function LandingPage() {
             <p className="section-desc">Un estilo para cada momento: elegí el que mejor acompaña tu evento y personalizalo con tus datos, tus colores y tu música.</p>
           </div>
           <div className="occasions-grid">
-            {OCCASIONS.map(([theme, title, description], index) => (
-              <Link href={`/temas/${theme}`} className="occasion" data-reveal key={title} style={{ '--delay': `${(index % 3) * 80}ms` } as CSSProperties}>
+            {OCCASIONS.map(([occasion, theme, title, description], index) => (
+              <Link href={`/temas/${theme}?ocasion=${occasion}`} className="occasion" data-reveal key={title} style={{ '--delay': `${(index % 3) * 80}ms` } as CSSProperties}>
                 <h3>{title}</h3><p>{description}</p>
                 <span>Ver el diseño <b aria-hidden="true">→</b></span>
               </Link>

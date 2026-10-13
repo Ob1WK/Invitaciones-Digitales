@@ -14,6 +14,8 @@ const ICONS = {
   arrow: <path d="M7 17 17 7M9 7h8v8" />,
   down: <path d="M6 9.5 12 15.5l6-6" />,
   heart: <path d="M12 19.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 6.8a4.3 4.3 0 0 1 7.5 2.7c0 5.4-7.5 10-7.5 10Z" />,
+  chat: <><path d="M4.5 19.5 5.8 15.6A8 8 0 1 1 8.6 18.2Z" /><path d="M9.2 9.6c.2 2.3 2.4 4.5 4.9 5l1.2-1.3-1.9-1.1-.8.6c-.9-.4-1.5-1-1.9-1.9l.6-.8L10.2 8Z" /></>,
+  close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
 } as const
 export type IconName = keyof typeof ICONS
 

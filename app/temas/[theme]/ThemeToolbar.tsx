@@ -5,10 +5,10 @@ import { useRouter } from 'next/navigation'
 import { OPENINGS, THEMES } from '@/lib/catalog'
 import s from './toolbar.module.css'
 
-export default function ThemeToolbar({ theme, opening, back, cta }: { theme: string; opening: string; back: { href: string; label: string }; cta: { href: string; label: string; short: string } }) {
+export default function ThemeToolbar({ theme, opening, occasion, back, cta }: { theme: string; opening: string; occasion: string; back: { href: string; label: string }; cta: { href: string; label: string; short: string } }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
-  const go = (nextTheme: string, nextOpening: string) => startTransition(() => router.replace(`/temas/${nextTheme}?apertura=${nextOpening}`, { scroll: true }))
+  const go = (nextTheme: string, nextOpening: string) => startTransition(() => router.replace(`/temas/${nextTheme}?apertura=${nextOpening}&ocasion=${occasion}`, { scroll: true }))
 
   return (
     <div className={s.bar} data-pending={pending || undefined} role="region" aria-label="Opciones del ejemplo">

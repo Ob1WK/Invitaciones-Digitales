@@ -4,6 +4,7 @@ import { useDeferredValue, useRef, useState } from 'react'
 import { request } from '@/lib/request'
 import { confirmAction, toast } from '@/lib/toast'
 import Icon from '@/components/ui/Icon'
+import { parseGuestLine, parseGuestList, type ParsedGuest } from '@/lib/guest-list'
 import s from '@/components/panel/panel.module.css'
 
 type Status = 'pending' | 'confirmed' | 'declined'
@@ -11,6 +12,7 @@ type Guest = {
   id: string; event_id: string; name: string; phone: string | null
   rsvp_status: Status
   party_size: number; responded_at: string | null; notes: string | null; created_at: string
+  invited_count: number | null
 }
 
 const STATUS: Record<Status, { label: string; tone: string }> = {
@@ -23,13 +25,21 @@ const FILTERS = [['all', 'Todos'], ['confirmed', 'Asisten'], ['pending', 'Sin re
 // La librería de Excel es pesada: se descarga solo cuando hace falta.
 const loadXlsx = () => import('xlsx')
 
-export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
-  initialGuests: Guest[]; eventId: string; maxCapacity: number | null
+const norm = (value: string) => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
+const NAME_KEYS = ['nombre', 'nombres', 'name', 'invitado', 'invitados']
+const COUNT_KEYS = ['personas', 'cantidad', 'lugares', 'cupos', 'pases', 'invitados por invitacion', 'personas invitadas']
+const PHONE_KEYS = ['telefono', 'tel', 'celular', 'whatsapp', 'phone']
+
+export default function GuestsClient({ initialGuests, eventId, slug, eventName, maxCapacity }: {
+  initialGuests: Guest[]; eventId: string; slug: string; eventName: string; maxCapacity: number | null
 }) {
   const [guests, setGuests] = useState<Guest[]>(initialGuests)
   const [showForm, setShowForm] = useState(false)
   const [newName, setNewName] = useState('')
   const [newPhone, setNewPhone] = useState('')
+  const [newCount, setNewCount] = useState('')
+  const [showPaste, setShowPaste] = useState(false)
+  const [pasteText, setPasteText] = useState('')
   const [saving, setSaving] = useState(false)
   const [importing, setImporting] = useState(false)
   const [updating, setUpdating] = useState<string | null>(null)
@@ -50,13 +60,13 @@ export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
     const res = await request('/api/guests', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event_id: eventId, name: newName, phone: newPhone || null }),
+      body: JSON.stringify({ event_id: eventId, name: newName, phone: newPhone || null, invited_count: newCount ? Number(newCount) : null }),
     })
     const data = await res.json().catch(() => null)
     if (res.ok && data?.guest) {
       setGuests(g => [...g, data.guest])
       toast(`${newName.trim()} se agregó a la lista.`, 'success')
-      setNewName(''); setNewPhone('')
+      setNewName(''); setNewPhone(''); setNewCount('')
       nameRef.current?.focus()
     }
     setSaving(false)
@@ -81,43 +91,116 @@ export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
     setUpdating(null)
   }
 
-  async function handleExcel(e: React.ChangeEvent<HTMLInputElement>) {
+  // Carga una lista ya interpretada en el servidor.
+  async function importList(list: ParsedGuest[]) {
+    if (list.length === 0) { toast('No encontramos invitados. Escribí un nombre por línea o usá la plantilla de Excel.', 'error'); return false }
+    if (list.length > 500) { toast('Podés importar hasta 500 invitados por vez.', 'error'); return false }
+    setImporting(true)
+    try {
+      const res = await request('/api/guests/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event_id: eventId, guests: list }),
+      })
+      const data = await res.json().catch(() => null)
+      if (res.ok && data?.guests) {
+        setGuests(g => [...g, ...data.guests])
+        toast(`Se cargaron ${data.guests.length} invitados.`, 'success')
+        return true
+      }
+      return false
+    } finally { setImporting(false) }
+  }
+
+  // Excel con columnas (Nombre, Personas, Teléfono) o con los nombres en la primera columna.
+  function sheetToGuests(XLSX: Awaited<ReturnType<typeof loadXlsx>>, wb: import('xlsx').WorkBook): ParsedGuest[] {
+    const sheet = wb.Sheets[wb.SheetNames[0]]
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' })
+    const keys = rows[0] ? Object.keys(rows[0]) : []
+    const nameKey = keys.find(k => NAME_KEYS.includes(norm(k)))
+    if (nameKey) {
+      const countKey = keys.find(k => COUNT_KEYS.includes(norm(k)))
+      const phoneKey = keys.find(k => PHONE_KEYS.includes(norm(k)))
+      return rows.map(row => {
+        const base = parseGuestLine(String(row[nameKey] ?? ''))
+        if (!base) return null
+        const count = countKey ? Number(row[countKey]) : NaN
+        return { ...base, invited_count: Number.isInteger(count) && count >= 1 && count <= 20 ? count : base.invited_count, phone: (phoneKey ? String(row[phoneKey] ?? '').trim() : '') || base.phone }
+      }).filter((guest): guest is ParsedGuest => guest !== null)
+    }
+    // Sin encabezados reconocibles: columna A = nombre, B = personas (opcional), C = teléfono (opcional).
+    const grid = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' })
+    return grid.map(row => {
+      const base = parseGuestLine(String(row[0] ?? ''))
+      if (!base) return null
+      const count = Number(row[1])
+      return { ...base, invited_count: Number.isInteger(count) && count >= 1 && count <= 20 ? count : base.invited_count, phone: String(row[2] ?? '').trim() || base.phone }
+    }).filter((guest): guest is ParsedGuest => guest !== null)
+  }
+
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
     setImporting(true)
     try {
-      const XLSX = await loadXlsx()
-      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' })
-      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0]], { defval: '' })
-      const toImport = rows.map(r => ({
-        name: String(r['Nombre'] || r['nombre'] || r['Name'] || r['NOMBRE'] || '').trim(),
-        phone: String(r['Teléfono'] || r['Telefono'] || r['telefono'] || r['teléfono'] || r['Phone'] || '').trim() || null,
-      })).filter(r => r.name)
-      if (toImport.length === 0) { toast('No encontramos invitados. Revisá que la primera fila tenga la columna “Nombre”.', 'error'); return }
-      if (toImport.length > 500) { toast('Podés importar hasta 500 invitados por archivo.', 'error'); return }
-      const res = await request('/api/guests/import', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ event_id: eventId, guests: toImport }),
-      })
-      const data = await res.json().catch(() => null)
-      if (res.ok && data?.guests) {
-        setGuests(g => [...g, ...data.guests])
-        toast(`Se importaron ${data.guests.length} invitados.`, 'success')
+      const buffer = await file.arrayBuffer()
+      let list: ParsedGuest[]
+      if (/\.txt$/i.test(file.name) || file.type === 'text/plain') {
+        let text = new TextDecoder('utf-8').decode(buffer)
+        // Un TXT guardado como "ANSI" (Bloc de notas antiguo) rompe las tildes: se vuelve a leer como Windows-1252.
+        if (text.includes('\uFFFD')) text = new TextDecoder('windows-1252').decode(buffer)
+        list = parseGuestList(text)
+      } else {
+        const XLSX = await loadXlsx()
+        list = sheetToGuests(XLSX, XLSX.read(buffer, { type: 'array' }))
       }
+      setImporting(false)
+      await importList(list)
     } catch {
-      toast('No pudimos leer el archivo. Usá un Excel (.xlsx o .xls) o un CSV.', 'error')
+      toast('No pudimos leer el archivo. Usá un Excel (.xlsx o .xls), un CSV o un TXT con un invitado por línea.', 'error')
     } finally { setImporting(false) }
+  }
+
+  async function importPasted(e: React.FormEvent) {
+    e.preventDefault()
+    if (await importList(parseGuestList(pasteText))) { setPasteText(''); setShowPaste(false) }
+  }
+
+  // Enlace personal: abre la invitación con el nombre del invitado y la cantidad de personas.
+  const inviteLink = (guest: Guest) => `${window.location.origin}/inv/${slug}?i=${guest.id}`
+
+  async function copyLink(guest: Guest) {
+    try { await navigator.clipboard.writeText(inviteLink(guest)); toast(`Enlace de ${guest.name} copiado.`, 'success') }
+    catch { toast('No pudimos copiar el enlace. Abrí la invitación y copiá la dirección.', 'error') }
+  }
+
+  function whatsappLink(guest: Guest) {
+    const digits = (guest.phone ?? '').replace(/\D/g, '')
+    if (digits.length < 8) return null
+    const text = `Hola ${guest.name}! Te invitamos a ${eventName}. Abrí tu invitación acá: ${inviteLink(guest)}`
+    return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+  }
+
+  async function updateInvited(id: string, value: string) {
+    setUpdating(id)
+    const invited_count = value === '' ? null : Number(value)
+    const res = await request(`/api/guests/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ invited_count }),
+    })
+    if (res.ok) setGuests(g => g.map(guest => guest.id === id ? { ...guest, invited_count } : guest))
+    setUpdating(null)
   }
 
   async function downloadSheet(kind: 'template' | 'export') {
     const XLSX = await loadXlsx()
     const rows = kind === 'template'
-      ? [{ Nombre: 'María Pérez', Teléfono: '5491122334455' }, { Nombre: 'Familia Gómez', Teléfono: '' }]
-      : guests.map(g => ({ Nombre: g.name, Teléfono: g.phone ?? '', Estado: STATUS[g.rsvp_status].label, Personas: g.rsvp_status === 'confirmed' ? g.party_size || 1 : 0, Mensaje: g.notes ?? '', Respondió: g.responded_at ? new Date(g.responded_at).toLocaleDateString('es-AR') : '' }))
+      ? [{ Nombre: 'Nazarena y Gabriel', Personas: 2, Teléfono: '5491122334455' }, { Nombre: 'Familia Gómez', Personas: 4, Teléfono: '' }, { Nombre: 'Tía Marta', Personas: 1, Teléfono: '' }]
+      : guests.map(g => ({ Nombre: g.name, Teléfono: g.phone ?? '', 'Personas invitadas': g.invited_count ?? '', Estado: STATUS[g.rsvp_status].label, Asisten: g.rsvp_status === 'confirmed' ? g.party_size || 1 : 0, Mensaje: g.notes ?? '', Respondió: g.responded_at ? new Date(g.responded_at).toLocaleDateString('es-AR') : '', 'Enlace de invitación': inviteLink(g) }))
     const sheet = XLSX.utils.json_to_sheet(rows)
-    sheet['!cols'] = kind === 'template' ? [{ wch: 28 }, { wch: 18 }] : [{ wch: 28 }, { wch: 18 }, { wch: 14 }, { wch: 10 }, { wch: 40 }, { wch: 12 }]
+    sheet['!cols'] = kind === 'template' ? [{ wch: 28 }, { wch: 10 }, { wch: 18 }] : [{ wch: 28 }, { wch: 18 }, { wch: 18 }, { wch: 14 }, { wch: 9 }, { wch: 40 }, { wch: 12 }, { wch: 60 }]
     const book = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(book, sheet, 'Invitados')
     XLSX.writeFile(book, kind === 'template' ? 'plantilla-invitados.xlsx' : 'invitados.xlsx')
@@ -140,9 +223,10 @@ export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
           </div>
           <div className={s.toolbarGroup}>
             <button type="button" className={`${s.btnGhost} ${s.sm}`} onClick={() => fileRef.current?.click()} disabled={importing}>
-              {importing ? <span className={s.spinner} /> : <Icon name="upload" size={15} />}Importar Excel
+              {importing ? <span className={s.spinner} /> : <Icon name="upload" size={15} />}Importar Excel o TXT
             </button>
-            <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" hidden onChange={handleExcel} />
+            <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv,.txt,text/plain" hidden onChange={handleFile} />
+            <button type="button" className={`${s.btnGhost} ${s.sm}`} onClick={() => setShowPaste(v => !v)} aria-expanded={showPaste}><Icon name="edit" size={15} />Pegar lista</button>
             {guests.length > 0 && <button type="button" className={`${s.btnGhost} ${s.sm}`} onClick={() => downloadSheet('export')}><Icon name="download" size={15} />Exportar</button>}
             <button type="button" className={`${s.btnPrimary} ${s.sm}`} onClick={() => { setShowForm(v => !v); requestAnimationFrame(() => nameRef.current?.focus()) }} aria-expanded={showForm}>
               <Icon name={showForm ? 'close' : 'plus'} size={15} />{showForm ? 'Cerrar' : 'Agregar invitado'}
@@ -158,7 +242,26 @@ export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
             <label className={s.field} style={{ flex: '1 1 160px' }}><span className={s.label}>Teléfono <em>· opcional</em></span>
               <input className={s.input} type="tel" maxLength={40} placeholder="5491122334455" value={newPhone} onChange={e => setNewPhone(e.target.value)} />
             </label>
+            <label className={s.field} style={{ flex: '1 1 140px' }}><span className={s.label}>Personas <em>· opcional</em></span>
+              <select className={s.select} value={newCount} onChange={e => setNewCount(e.target.value)}>
+                <option value="">Sin límite</option>
+                {Array.from({ length: 20 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n} {n === 1 ? 'persona' : 'personas'}</option>)}
+              </select>
+            </label>
             <button type="submit" className={s.btnPrimary} disabled={saving}>{saving ? <span className={s.spinner} /> : <Icon name="check" size={15} />}Guardar</button>
+          </form>
+        )}
+
+        {showPaste && (
+          <form onSubmit={importPasted} className={s.formNotice} style={{ marginBottom: 16, display: 'grid', gap: 12, background: 'var(--cream)' }}>
+            <label className={s.field}><span className={s.label}>Lista de invitados <em>· un invitado por línea</em></span>
+              <textarea className={s.input} rows={8} value={pasteText} onChange={e => setPasteText(e.target.value)} placeholder={'Nazarena y Gabriel, 2\nFamilia Gómez, 4\nTía Marta'} style={{ resize: 'vertical', minHeight: 140 }} />
+              <span className={s.hint}>Después del nombre podés indicar cuántas personas incluye la invitación (“, 2”, “x2” o “(2)”) y un teléfono. Si no lo indicás, la invitación queda abierta, sin límite de personas.</span>
+            </label>
+            <div className={s.toolbarGroup}>
+              <button type="submit" className={s.btnPrimary} disabled={importing || !parseGuestList(pasteText).length}>{importing ? <span className={s.spinner} /> : <Icon name="check" size={15} />}Cargar {parseGuestList(pasteText).length || ''} invitados</button>
+              <button type="button" className={s.btnGhost} onClick={() => { setShowPaste(false); setPasteText('') }}>Cancelar</button>
+            </div>
           </form>
         )}
 
@@ -170,7 +273,7 @@ export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
           <div className={s.empty}>
             <span className={s.emptyIcon}><Icon name="users" size={26} /></span>
             <h3>Tu lista está vacía</h3>
-            <p>Las confirmaciones de tu invitación aparecen acá solas. También podés cargar invitados a mano o importar un Excel.</p>
+            <p>Las confirmaciones de tu invitación aparecen acá solas. Si querés, también podés cargar tu lista (Excel, TXT o pegándola) y mandar a cada invitado su enlace personal. Es opcional.</p>
             <button type="button" className={`${s.btnSoft} ${s.sm}`} onClick={() => downloadSheet('template')}><Icon name="download" size={15} />Descargar plantilla de Excel</button>
           </div>
         ) : filtered.length === 0 ? (
@@ -179,7 +282,7 @@ export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
         ) : (
           <div className={s.tableWrap}>
             <table className={`${s.table} ${s.stack}`}>
-              <thead><tr><th>Invitado</th><th>Personas</th><th>Estado</th><th>Respondió</th><th><span className="sr-only">Acciones</span></th></tr></thead>
+              <thead><tr><th>Invitado</th><th>Invitación para</th><th>Asisten</th><th>Estado</th><th>Respondió</th><th><span className="sr-only">Acciones</span></th></tr></thead>
               <tbody>
                 {filtered.map(g => (
                   <tr key={g.id}>
@@ -187,7 +290,14 @@ export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
                       {g.phone && <span className={s.cellSub}>{g.phone}</span>}
                       {g.notes && <span className={s.cellSub} title={g.notes}>“{g.notes.length > 90 ? g.notes.slice(0, 90) + '…' : g.notes}”</span>}
                     </td>
-                    <td className={s.num} data-label="Personas:">{g.rsvp_status === 'confirmed' ? g.party_size || 1 : '—'}</td>
+                    <td data-label="Invitación:">
+                      <select className={s.statusSelect} value={g.invited_count ?? ''} disabled={updating === g.id}
+                        onChange={e => updateInvited(g.id, e.target.value)} aria-label={`Personas que incluye la invitación de ${g.name}`}>
+                        <option value="">Sin límite</option>
+                        {Array.from({ length: 20 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n} {n === 1 ? 'persona' : 'personas'}</option>)}
+                      </select>
+                    </td>
+                    <td className={s.num} data-label="Asisten:">{g.rsvp_status === 'confirmed' ? g.party_size || 1 : '—'}</td>
                     <td>
                       <select className={s.statusSelect} data-tone={STATUS[g.rsvp_status].tone} value={g.rsvp_status} disabled={updating === g.id}
                         onChange={e => updateRsvp(g.id, e.target.value as Status)} aria-label={`Estado de ${g.name}`}>
@@ -198,6 +308,9 @@ export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
                     </td>
                     <td className={s.num} data-optional>{g.responded_at ? new Date(g.responded_at).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) : '—'}</td>
                     <td><div className={s.cellActions}>
+                      <button type="button" className={s.iconBtn} onClick={() => copyLink(g)} aria-label={`Copiar el enlace de ${g.name}`} title="Copiar enlace personal"><Icon name="link" size={16} /></button>
+                      {whatsappLink(g) && <a className={s.iconBtn} href={whatsappLink(g)!} target="_blank" rel="noreferrer" aria-label={`Enviar la invitación a ${g.name} por WhatsApp`} title="Enviar por WhatsApp"><Icon name="message" size={16} /></a>}
+                      <a className={s.iconBtn} href={`/inv/${slug}?i=${g.id}`} target="_blank" rel="noreferrer" aria-label={`Ver la invitación de ${g.name}`} title="Ver su invitación"><Icon name="eye" size={16} /></a>
                       <button type="button" className={s.iconBtn} data-tone="danger" onClick={() => deleteGuest(g)} disabled={updating === g.id} aria-label={`Eliminar a ${g.name}`} title="Eliminar"><Icon name="trash" size={16} /></button>
                     </div></td>
                   </tr>
@@ -206,7 +319,7 @@ export default function GuestsClient({ initialGuests, eventId, maxCapacity }: {
             </table>
           </div>
         )}
-        {guests.length > 0 && <p className={s.hint} style={{ marginTop: 14 }}>Para importar, usá un Excel con las columnas <strong>Nombre</strong> y <strong>Teléfono</strong>. <button type="button" onClick={() => downloadSheet('template')} style={{ border: 0, background: 'none', color: 'var(--gold-ink)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}>Descargar plantilla</button></p>}
+        {guests.length > 0 && <p className={s.hint} style={{ marginTop: 14 }}>Para importar, usá un Excel con las columnas <strong>Nombre</strong>, <strong>Personas</strong> y <strong>Teléfono</strong>, o un TXT con un invitado por línea. Cada invitado tiene su enlace personal (botón de enlace) y es opcional usarlo. <button type="button" onClick={() => downloadSheet('template')} style={{ border: 0, background: 'none', color: 'var(--gold-ink)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}>Descargar plantilla</button></p>}
       </section>
     </>
   )
