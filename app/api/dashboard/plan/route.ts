@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { requireClient } from '@/lib/auth/client'
 import { PLANS, money } from '@/lib/catalog'
 import { emails } from '@/lib/email'
+import { notifyAdmin } from '@/lib/notify'
 import { allow, TOO_MANY } from '@/lib/rate-limit'
 
 const RANK: Record<string, number> = { whatsapp: 1, panel: 2, full: 3 }
@@ -66,8 +67,13 @@ export async function PATCH(req: Request) {
   if (!rows.length) return Response.json({ error: 'No hay una mejora de plan pendiente.' }, { status: 409 })
   const adminEmail = process.env.ADMIN_EMAIL
   const row = rows[0]
-  if (adminEmail) after(async () => {
-    try { await emails.upgradeReported(adminEmail, row.full_name || auth.session.email, PLANS.find(item => item.id === row.upgrade_plan_id)?.name ?? '', money(row.upgrade_price), reference) }
+  after(async () => {
+    try {
+      const who = row.full_name || auth.session.email
+      const planName = PLANS.find(item => item.id === row.upgrade_plan_id)?.name ?? ''
+      if (adminEmail) await emails.upgradeReported(adminEmail, who, planName, money(row.upgrade_price), reference)
+      await notifyAdmin({ title: 'Mejora de plan avisada', message: `${who} pasa al plan ${planName} y avisó ${money(row.upgrade_price)}.`, path: '/admin', priority: 5, tags: ['moneybag'] })
+    }
     catch (error) { console.error('No se pudo avisar la mejora de plan', error) }
   })
   return Response.json({ ok: true })

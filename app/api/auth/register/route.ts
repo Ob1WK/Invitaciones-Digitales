@@ -4,6 +4,7 @@ import { startSession } from '@/lib/auth/session'
 import { allow, clientIp, TOO_MANY } from '@/lib/rate-limit'
 import { createToken, tokenLink } from '@/lib/auth/tokens'
 import { emails } from '@/lib/email'
+import { notifyAdmin } from '@/lib/notify'
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null)
@@ -28,11 +29,13 @@ export async function POST(req: Request) {
       try { await emails.verify(email, name, tokenLink('/api/auth/verify', await createToken(account.id, 'verify'))) }
       catch (error) { console.error('No se pudo enviar la verificación', error) }
     })
-    // Aviso al administrador de cada cliente nuevo.
+    // Aviso al administrador de cada cliente nuevo: email y notificación push.
     const adminEmail = process.env.ADMIN_EMAIL
-    if (adminEmail) after(async () => {
-      try { await emails.newClient(adminEmail, name, email) }
-      catch (error) { console.error('No se pudo avisar el cliente nuevo', error) }
+    after(async () => {
+      try {
+        if (adminEmail) await emails.newClient(adminEmail, name, email)
+        await notifyAdmin({ title: 'Cliente nuevo', message: `${name} creó una cuenta.`, path: '/admin/clientes', tags: ['tada'] })
+      } catch (error) { console.error('No se pudo avisar el cliente nuevo', error) }
     })
     return Response.json({ ok: true }, { status: 201 })
   } catch (error) {

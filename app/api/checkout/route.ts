@@ -1,6 +1,7 @@
 import { after } from 'next/server'
 import { db } from '@/lib/db'
 import { emails } from '@/lib/email'
+import { notifyAdmin } from '@/lib/notify'
 import { requireClient } from '@/lib/auth/client'
 import { OPENINGS, PLANS, THEMES, money } from '@/lib/catalog'
 export async function POST(req: Request) {
@@ -44,10 +45,13 @@ export async function PATCH(req: Request) {
   if (!rows.length) return Response.json({ error: 'No hay un pago pendiente.' }, { status: 409 })
   // Aviso al administrador para que no dependa de revisar el panel.
   const adminEmail = process.env.ADMIN_EMAIL
-  if (adminEmail) after(async () => {
+  after(async () => {
     try {
       const [row] = await db<{ full_name: string | null; quoted_price: string | null }[]>`SELECT full_name, quoted_price FROM accounts WHERE id = ${auth.session.userId}`
-      await emails.paymentReported(adminEmail, row?.full_name || auth.session.email, row?.quoted_price ? money(row.quoted_price) : 'importe sin definir', reference)
+      const who = row?.full_name || auth.session.email
+      const amount = row?.quoted_price ? money(row.quoted_price) : 'importe sin definir'
+      if (adminEmail) await emails.paymentReported(adminEmail, who, amount, reference)
+      await notifyAdmin({ title: 'Pago avisado', message: `${who} avisó una transferencia por ${amount}. Revisalo y habilitá la invitación.`, path: '/admin', priority: 5, tags: ['moneybag'] })
     } catch (error) { console.error('No se pudo avisar el pago', error) }
   })
   return Response.json({ ok: true })

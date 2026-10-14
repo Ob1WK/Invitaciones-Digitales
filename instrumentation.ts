@@ -10,10 +10,13 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
   }))
   if (process.env.NEXT_RUNTIME !== 'nodejs') return
   const to = process.env.ADMIN_EMAIL
-  if (!to || !process.env.RESEND_API_KEY) return
+  if (!process.env.NTFY_TOPIC && (!to || !process.env.RESEND_API_KEY)) return
   try {
     const { allow } = await import('@/lib/rate-limit')
     if (!await allow(`error-mail:${context.routePath}`, 1, 900)) return
+    const { notifyAdmin } = await import('@/lib/notify')
+    await notifyAdmin({ title: 'Error en el sitio', message: `${request.method} ${request.path}: ${err.message ?? 'error sin mensaje'}`.slice(0, 300), priority: 5, tags: ['warning'] })
+    if (!to || !process.env.RESEND_API_KEY) return
     const { emails } = await import('@/lib/email')
     await emails.alert(to, `Error en ${context.routePath}`, `${request.method} ${request.path}\n${err.message ?? 'Error sin mensaje'}\nCódigo: ${err.digest ?? '—'}`)
   } catch { /* el aviso es de mejor esfuerzo */ }
