@@ -11,21 +11,15 @@ export const contentType = 'image/png'
 
 const CAP = 2_500_000
 
-// Foto de portada como data URI: Satori solo lee JPG/PNG y una imagen remota rota no debe romper la vista previa.
+// Foto de portada como data URI: Satori solo lee JPG/PNG. Solo se usan fotos subidas a la plataforma: descargar enlaces
+// externos desde el servidor permitiría consultar direcciones internas (SSRF), así que esas invitaciones usan el fondo del tema.
 async function loadPhoto(url: string | undefined): Promise<string | null> {
-  if (!url) return null
+  if (!url || !MEDIA_URL.test(url)) return null
   try {
     let type = ''
     let bytes: Uint8Array | null = null
-    if (MEDIA_URL.test(url)) {
-      const [row] = await db<{ content_type: string; data: Buffer }[]>`SELECT content_type, data FROM event_media WHERE id = ${url.split('/').pop()!}`
-      if (row) { type = row.content_type; bytes = new Uint8Array(row.data) }
-    } else if (/^https?:\/\//i.test(url)) {
-      const res = await fetch(url, { signal: AbortSignal.timeout(4000) })
-      type = (res.headers.get('content-type') ?? '').split(';')[0]
-      const buffer = new Uint8Array(await res.arrayBuffer())
-      if (res.ok) bytes = buffer
-    }
+    const [row] = await db<{ content_type: string; data: Buffer }[]>`SELECT content_type, data FROM event_media WHERE id = ${url.split('/').pop()!}`
+    if (row) { type = row.content_type; bytes = new Uint8Array(row.data) }
     if (!bytes || bytes.length > CAP || !['image/jpeg', 'image/png'].includes(type)) return null
     return `data:${type};base64,${Buffer.from(bytes).toString('base64')}`
   } catch { return null }

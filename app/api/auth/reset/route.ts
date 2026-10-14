@@ -2,12 +2,15 @@ import { db } from '@/lib/db'
 import { startSession } from '@/lib/auth/session'
 import { allow, clientIp, TOO_MANY } from '@/lib/rate-limit'
 import { consumeToken } from '@/lib/auth/tokens'
+import { passwordProblem } from '@/lib/password'
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null)
   const token = typeof body?.token === 'string' ? body.token : ''
   const password = typeof body?.password === 'string' ? body.password : ''
   if (password.length < 8 || Buffer.byteLength(password) > 72) return Response.json({ error: 'Usá una contraseña de al menos 8 caracteres (máximo 72 bytes).' }, { status: 400 })
+  const weak = passwordProblem(password)
+  if (weak) return Response.json({ error: weak }, { status: 400 })
   if (!await allow(`reset-ip:${clientIp(req)}`, 15, 3600)) return Response.json(TOO_MANY, { status: 429 })
   const accountId = await consumeToken(token, 'reset')
   if (!accountId) return Response.json({ error: 'El enlace venció o ya se usó. Pedí uno nuevo.' }, { status: 400 })

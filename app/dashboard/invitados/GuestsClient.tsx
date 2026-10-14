@@ -36,7 +36,7 @@ function followUp(g: Guest) {
 }
 
 // La librería de Excel es pesada: se descarga solo cuando hace falta.
-const loadXlsx = () => import('xlsx')
+const loadXlsx = () => import('@/lib/vendor/xlsx.mjs')
 
 const norm = (value: string) => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
 const NAME_KEYS = ['nombre', 'nombres', 'name', 'invitado', 'invitados']
@@ -134,7 +134,7 @@ export default function GuestsClient({ initialGuests, eventId, slug, eventName, 
   }
 
   // Excel con columnas (Nombre, Personas, Teléfono) o con los nombres en la primera columna.
-  function sheetToGuests(XLSX: Awaited<ReturnType<typeof loadXlsx>>, wb: import('xlsx').WorkBook): ParsedGuest[] {
+  function sheetToGuests(XLSX: Awaited<ReturnType<typeof loadXlsx>>, wb: import('@/lib/vendor/xlsx.mjs').WorkBook): ParsedGuest[] {
     const sheet = wb.Sheets[wb.SheetNames[0]]
     const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' })
     const keys = rows[0] ? Object.keys(rows[0]) : []

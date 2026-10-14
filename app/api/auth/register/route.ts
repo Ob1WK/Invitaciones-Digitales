@@ -4,6 +4,7 @@ import { startSession } from '@/lib/auth/session'
 import { allow, clientIp, TOO_MANY } from '@/lib/rate-limit'
 import { createToken, tokenLink } from '@/lib/auth/tokens'
 import { emails } from '@/lib/email'
+import { passwordProblem } from '@/lib/password'
 import { notifyAdmin } from '@/lib/notify'
 
 export async function POST(req: Request) {
@@ -17,6 +18,8 @@ export async function POST(req: Request) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || name.length < 2 || name.length > 120 || password.length < 8 || Buffer.byteLength(password) > 72) {
     return Response.json({ error: 'Completá tus datos. Usá una contraseña de al menos 8 caracteres (máximo 72 bytes).' }, { status: 400 })
   }
+  const weak = passwordProblem(password, { email, name })
+  if (weak) return Response.json({ error: weak }, { status: 400 })
   try {
     if (!await allow(`register-ip:${clientIp(req)}`, 6, 3600)) return Response.json(TOO_MANY, { status: 429 })
     const [account] = await db<{ id: string }[]>`
