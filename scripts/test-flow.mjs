@@ -24,12 +24,18 @@ try {
   const adminCookie = login.cookie
   const settings = await call('/api/admin/settings',{whatsapp:'1000',panel:'2000',full:'3000',holder:'PRUEBA',bank:'PRUEBA',alias:'TEST.NO.TRANSFERIR',cbu:''},adminCookie)
   assert.equal(settings.status,200)
-  const registration = await call('/api/auth/register',{email:'client-'+suffix+'@test.invalid',name:'Cliente de prueba',terms:true,password,role:'admin',payment_status:'approved'})
+  assert.equal((await call('/api/admin/settings',{whatsapp:'1000',panel:'2000',full:'3000',holder:'PRUEBA',bank:'',alias:'TEST.NO.TRANSFERIR',cbu:'',contact_whatsapp:'123'},adminCookie)).status,400,'WhatsApp de contacto inválido')
+  assert.equal((await call('/api/admin/settings',{whatsapp:'1000',panel:'2000',full:'3000',holder:'PRUEBA',bank:'PRUEBA',alias:'TEST.NO.TRANSFERIR',cbu:'',contact_whatsapp:'+54 9 11 2345-6789'},adminCookie)).status,200)
+  assert.equal((await db`SELECT contact_whatsapp FROM business_settings WHERE id = true`)[0].contact_whatsapp,'5491123456789')
+  const registration = await call('/api/auth/register',{email:'client-'+suffix+'@test.invalid',name:'Cliente de prueba',terms:true,password,role:'admin',payment_status:'approved',
+    heard:'proveedor',origin:{source:'Aliado',medium:'qr',campaign:'salon-prueba',referrer:'instagram.com',landing:'https://otro.sitio/'}})
   assert.equal(registration.status,201)
   const clientCookie = registration.cookie
   const [client] = await db`SELECT * FROM accounts WHERE email = ${'client-'+suffix+'@test.invalid'}`
   users.push(client.id)
   assert.equal(client.role,'client'); assert.equal(client.payment_status,'draft')
+  assert.equal(client.signup_source,'aliado'); assert.equal(client.signup_campaign,'salon-prueba'); assert.equal(client.signup_heard,'proveedor')
+  assert.equal(client.signup_landing,null,'solo se guardan rutas del propio sitio')
   assert.equal((await call('/api/admin/settings',{},clientCookie)).status,403)
   // Borrador: antes de pagar ya se puede armar la invitación (editor y subida de fotos), pero no se publica ni hay invitados ni regalos.
   assert.equal((await call('/api/dashboard/invitation',{},clientCookie,'PUT')).status,400)

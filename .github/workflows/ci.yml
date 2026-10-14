@@ -39,7 +39,7 @@ jobs:
       - run: npm run check:static
       - name: Aplicar el esquema de base de datos
         run: |
-          for file in schema 002-checkout 003-guest-invitations 004-crecimiento 005-planes-y-terminos; do
+          for file in schema 002-checkout 003-guest-invitations 004-crecimiento 005-planes-y-terminos 006-origen-y-contacto; do
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "database/$file.sql"
           done
       - run: npm run build

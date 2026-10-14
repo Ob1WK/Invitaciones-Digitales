@@ -47,6 +47,9 @@ export function pageSeo({ title, description, path }: { title: string; descripti
   }
 }
 
+// Enlace a un chat de WhatsApp con el negocio y un mensaje inicial. El número se guarda solo con dígitos.
+export const whatsappLink = (number: string, text: string) => `https://wa.me/${number}?text=${encodeURIComponent(text)}`
+
 // Datos de contacto y titular que se muestran en los términos y la política de privacidad.
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || 'hola@invitaciones-digitales.com.ar'
 // Opcional: nombre completo, CUIT y domicilio del titular (la Ley 25.326 pide identificar al responsable de la base).

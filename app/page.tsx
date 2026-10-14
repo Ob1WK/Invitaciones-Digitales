@@ -2,11 +2,12 @@ import type { CSSProperties } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PLANS, THEMES, money } from '@/lib/catalog'
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, absoluteUrl, jsonLd } from '@/lib/site'
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, absoluteUrl, jsonLd, whatsappLink } from '@/lib/site'
+import Icon from '@/components/ui/Icon'
 import LandingNav from '@/components/landing/LandingNav'
 import RevealOnScroll from '@/components/landing/RevealOnScroll'
 
-// Los precios salen de la base: la página se regenera sola cada minuto y al guardar precios en el panel de administración.
+// Los precios y el WhatsApp salen de la base: la página se regenera sola cada minuto y al guardarlos en el panel de administración.
 export const revalidate = 60
 
 export const metadata: Metadata = {
@@ -26,6 +27,16 @@ async function loadPrices(): Promise<Record<string, number | null>> {
     return {}
   }
 }
+
+// Sin número configurado (o sin 006-origen-y-contacto.sql) no se muestra el botón.
+async function loadWhatsapp() {
+  try {
+    const { getContactWhatsapp } = await import('@/lib/checkout')
+    return await getContactWhatsapp()
+  } catch { return '' }
+}
+
+const WHATSAPP_MESSAGE = '¡Hola! Tengo una consulta sobre las invitaciones digitales.'
 
 // [tipo de evento de la vista previa, diseño sugerido, título, descripción]
 const OCCASIONS = [
@@ -63,7 +74,7 @@ const METRICS = [
 ]
 
 export default async function LandingPage() {
-  const prices = await loadPrices()
+  const [prices, whatsapp] = await Promise.all([loadPrices(), loadWhatsapp()])
   const structuredData = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -315,6 +326,7 @@ export default async function LandingPage() {
               </details>
             ))}
           </div>
+          {whatsapp && <p className="faq-contact" data-reveal>¿Te quedó otra duda? <a href={whatsappLink(whatsapp, WHATSAPP_MESSAGE)} target="_blank" rel="noopener">Escribinos por WhatsApp</a> y te respondemos.</p>}
         </div>
       </section>
 
@@ -337,6 +349,10 @@ export default async function LandingPage() {
           <p className="footer-copy">© {new Date().getFullYear()} Invitaciones Digitales · Hecho con cuidado en Argentina</p>
         </div>
       </footer>
+
+      {whatsapp && <a href={whatsappLink(whatsapp, WHATSAPP_MESSAGE)} className="whatsapp-float" target="_blank" rel="noopener" aria-label="Consultanos por WhatsApp">
+        <Icon name="whatsapp" size={26} /><span>¿Consultas?</span>
+      </a>}
     </main>
   )
 }

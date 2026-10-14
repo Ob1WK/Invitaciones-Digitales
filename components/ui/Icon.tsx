@@ -44,6 +44,7 @@ const PATHS = {
   heart: 'M12 20s-8-4.7-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.3 12 20 12 20z',
   phone: 'M7 3h10v18H7zM11 18h2',
   monitor: 'M3 4h18v12H3zM8 20h8M12 16v4',
+  whatsapp: 'M20.5 11.6a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.3-4.4a8.5 8.5 0 1 1 15.7-4.5zM9.2 8.2c-.2 3.4 3.2 6.8 6.6 6.6l.8-1.5-2.1-1-.9.8a4.5 4.5 0 0 1-2.7-2.7l.8-.9-1-2.1z',
 } as const
 
 export type IconName = keyof typeof PATHS

@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/auth/session'
 import { getEventForClient } from '@/lib/data'
 import { hasFeature } from '@/lib/catalog'
+import { getContactWhatsapp } from '@/lib/checkout'
+import { whatsappLink } from '@/lib/site'
 import PanelShell, { type NavItem } from '@/components/panel/PanelShell'
 
 export const metadata: Metadata = { title: { default: 'Mi panel', template: '%s · Mi panel' }, robots: { index: false } }
@@ -10,7 +12,7 @@ export const metadata: Metadata = { title: { default: 'Mi panel', template: '%s 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await getSession()
   if (!user || user.role !== 'client') redirect('/login')
-  const event = await getEventForClient(user.userId)
+  const [event, whatsapp] = await Promise.all([getEventForClient(user.userId), getContactWhatsapp()])
   const approved = user.payment_status === 'approved'
 
   const items: NavItem[] = [{ href: '/dashboard', label: approved ? 'Resumen' : 'Mi pedido', icon: 'home', exact: true }]
@@ -20,6 +22,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const secondary: NavItem[] = []
   if (approved && event?.slug) secondary.push({ href: `/${event.slug}`, label: 'Ver mi invitación', icon: 'eye', external: true })
+  if (whatsapp) secondary.push({ href: whatsappLink(whatsapp, `¡Hola! Necesito ayuda con mi invitación. Mi cuenta es ${user.email}.`), label: 'Ayuda por WhatsApp', icon: 'whatsapp', external: true })
   secondary.push({ href: '/', label: 'Ir al sitio', icon: 'arrowLeft', external: false, exact: true })
 
   return (

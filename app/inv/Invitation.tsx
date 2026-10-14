@@ -82,6 +82,7 @@ export default function Invitation({ event, guest = null, preview = false, embed
   const [giftBusy, setGiftBusy] = useState<string | null>(null)
   const [mine, setMine] = useState<Record<string, string>>({})
   const [status, setStatus] = useState('confirmed')
+  const [sentByWhatsapp, setSentByWhatsapp] = useState(false)
   const maxParty = guest?.invited ?? 20
   const [partySize, setPartySize] = useState(guest ? Math.min(maxParty, guest.status === 'confirmed' ? guest.party : maxParty) : 1)
   const audio = useRef<HTMLAudioElement>(null)
@@ -163,7 +164,7 @@ export default function Invitation({ event, guest = null, preview = false, embed
     if (event.plan_id === 'whatsapp') {
       const text = name + ': ' + (status === 'confirmed' ? `Confirmo asistencia (${partySize} ${partySize === 1 ? 'persona' : 'personas'})` : 'No podré asistir') + '.' + (notes ? ' ' + notes : '')
       window.location.href = 'https://wa.me/' + c.whatsapp.replace(/\D/g, '') + '?text=' + encodeURIComponent(text)
-      setMessage('Terminá de enviar el mensaje en WhatsApp para confirmar.'); setSending(false); return
+      setMessage('Terminá de enviar el mensaje en WhatsApp para confirmar.'); setSending(false); setSentByWhatsapp(true); return
     }
     try {
       if (!key.current) {
@@ -256,6 +257,12 @@ export default function Invitation({ event, guest = null, preview = false, embed
   let sectionIndex = 0
   const next = () => ++sectionIndex
 
+  // Después de confirmar el invitado está más atento: se le ofrece armar la suya con el mismo diseño.
+  const ownInvite = !preview && <a className={s.ownInvite} target="_blank" rel="noopener" onClick={() => track('Llamado tras confirmar', { invitacion: event.slug })}
+    href={`/temas/${theme.id}?apertura=${openingStyle}&utm_source=invitacion&utm_medium=confirmacion&utm_campaign=${encodeURIComponent(event.slug)}`}>
+    <small>¿Tenés un evento en camino?</small><strong>Armá tu invitación gratis <span aria-hidden="true">→</span></strong>
+  </a>
+
   return <article ref={invitationRef} className={`${s.invitation} ${invitationFonts}`} data-theme={theme.id} data-phase={phase} data-preview={embedded || undefined}
     style={{ '--paper': theme.background, '--ink': theme.ink, '--accent': event.primary_color || theme.color, '--secondary': event.secondary_color || theme.color, '--hero-delay': `${heroDelay}ms` } as CSSProperties}>
     {music && <><audio ref={audio} src={music} loop preload="none" /><button type="button" className={s.music} data-playing={playing || undefined} onClick={toggleMusic} aria-label={playing ? 'Pausar música' : 'Reproducir música'} aria-pressed={playing}><span className={s.bars} aria-hidden="true"><i /><i /><i /></span>{playing ? 'Pausar' : 'Música'}</button></>}
@@ -332,6 +339,7 @@ export default function Invitation({ event, guest = null, preview = false, embed
           <h3>{rsvpDone.status === 'confirmed' ? `¡Gracias${rsvpDone.name ? ', ' + rsvpDone.name : ''}! Te esperamos.` : `Gracias por avisarnos${rsvpDone.name ? ', ' + rsvpDone.name : ''}.`}</h3>
           <p>{rsvpDone.status === 'confirmed' ? 'Tu confirmación quedó guardada.' : 'Te vamos a extrañar. Tu respuesta quedó guardada.'}</p>
           <button type="button" className={s.close} onClick={() => setRsvpDone(null)}>Corregir mi respuesta</button>
+          {ownInvite}
         </div> : <form className={s.rsvp} onSubmit={submit}>
           {guest
             ? <p className={s.respondingAs}>Respondés por <strong>{guest.name}</strong></p>
@@ -354,6 +362,7 @@ export default function Invitation({ event, guest = null, preview = false, embed
           <button className={s.button} disabled={sending || (!preview && event.plan_id === 'whatsapp' && !c.whatsapp)}>{sending ? 'Enviando…' : event.plan_id === 'whatsapp' ? 'Confirmar por WhatsApp' : 'Enviar mi respuesta'}</button>
         </form>}
         <p role="status" className={s.feedback}>{message}</p>
+        {sentByWhatsapp && ownInvite}
       </Section>
 
       {httpUrl(c.album_url) && <Section kind="album" icon="camera" eyebrow="Un recuerdo compartido" title="Nuestro álbum" index={next()} theme={theme.id}>

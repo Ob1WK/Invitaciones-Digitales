@@ -56,6 +56,13 @@ export default function Settings({ catalog }: { catalog: Awaited<ReturnType<type
           </div>
         </div>
       </section>
+      <section className={s.card}>
+        <div className={s.cardHeader}><div><h2 className={s.cardTitle}>WhatsApp de consultas</h2><p className={s.cardDesc}>Opcional. Muestra un botón de WhatsApp en la página principal, en las preguntas frecuentes y en el panel de cada cliente.</p></div><Icon name="message" size={20} className={s.navTrail} /></div>
+        <label className={s.field}><span className={s.label}>Número <em>· con código de país, sin el +</em></span>
+          <input name="contact_whatsapp" className={s.input} defaultValue={catalog.bank?.contact_whatsapp} maxLength={24} inputMode="tel" placeholder="5491123456789" />
+        </label>
+        <p className={s.hint}>En Argentina: 54 + 9 + código de área sin 0 + número sin 15. Dejalo vacío para ocultar el botón.</p>
+      </section>
       {error && <p className={s.formError} role="alert"><Icon name="alert" size={16} />{error}</p>}
       <div className={s.formActions}>
         <button className={s.btnPrimary} disabled={busy}>{busy ? <><span className={s.spinner} />Guardando…</> : <><Icon name="check" size={16} />{dirty ? 'Guardar cambios' : 'Guardar configuración'}</>}</button>

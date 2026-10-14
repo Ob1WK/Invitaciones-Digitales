@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { sendJson } from '@/lib/request'
 import { track } from '@/lib/analytics'
 import Icon from '@/components/ui/Icon'
+import { readOrigin } from '@/components/OriginCapture'
+import { HEARD_FROM } from '@/lib/origin'
 import s from './auth.module.css'
 
 function PasswordInput({ value, onChange, autoComplete, minLength }: { value: string; onChange: (v: string) => void; autoComplete: string; minLength?: number }) {
@@ -28,6 +30,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const [error, setError] = useState('')
   const [trap, setTrap] = useState('')
   const [accepted, setAccepted] = useState(false)
+  const [heard, setHeard] = useState('')
   const register = mode === 'register'
 
   async function submit(e: React.FormEvent) {
@@ -35,9 +38,9 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     setBusy(true); setError('')
     try {
       const data = register
-        ? await sendJson('/api/auth/register', 'POST', { name, email, password, website: trap, terms: accepted })
+        ? await sendJson('/api/auth/register', 'POST', { name, email, password, website: trap, terms: accepted, heard: heard || undefined, origin: readOrigin() ?? undefined })
         : await sendJson<{ destination: string }>('/api/auth/login', 'POST', { email, password })
-      if (register) track('Registro')
+      if (register) track('Registro', heard ? { origen: heard } : undefined)
       // Quien se registra va directo a armar su invitación (el pago se pide al publicar).
       router.replace('destination' in data && typeof data.destination === 'string' ? data.destination : register ? '/dashboard/editar' : '/dashboard')
       router.refresh()
@@ -67,6 +70,15 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         {!register && <Link href="/olvide" className={s.forgot}>¿Olvidaste tu contraseña?</Link>}
         {register && <span className={s.rule} data-ok={password.length >= 8 || undefined}><Icon name="check" size={14} />Al menos 8 caracteres</span>}
       </div>
+      {register && <div className={s.field}>
+        <label className={s.label} htmlFor="heard">¿Cómo nos conociste? <small>Opcional</small></label>
+        <div className={s.control}><Icon name="sparkle" size={17} />
+          <select id="heard" name="heard" className={s.input} value={heard} onChange={e => setHeard(e.target.value)}>
+            <option value="">Elegí una opción</option>
+            {HEARD_FROM.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
+        </div>
+      </div>}
       {register && <div className={s.trap} aria-hidden="true"><label>Sitio web<input tabIndex={-1} autoComplete="off" value={trap} onChange={e => setTrap(e.target.value)} /></label></div>}
       {register && <label className={s.consent}>
         <input type="checkbox" required checked={accepted} onChange={e => setAccepted(e.target.checked)} />

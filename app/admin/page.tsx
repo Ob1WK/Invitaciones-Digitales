@@ -6,6 +6,7 @@ import { PLANS, money, paymentState } from '@/lib/catalog'
 import Icon from '@/components/ui/Icon'
 import s from '@/components/panel/panel.module.css'
 import ClientActions from './clientes/ClientActions'
+import { heardLabel } from '@/lib/origin'
 
 // Embudo de los últimos 30 días y actividad de la última semana. Si falta aplicar 004-crecimiento.sql, el bloque no se muestra.
 async function loadActivity() {
@@ -22,8 +23,38 @@ async function loadActivity() {
   } catch { return null }
 }
 
+type OriginRow = { label: string; registrations: number; paid: number }
+
+// Registros de los últimos 30 días por canal y por respuesta a "¿Cómo nos conociste?". Sin 006-origen-y-contacto.sql no se muestra.
+async function loadOrigins() {
+  try {
+    const [channels, heard] = await Promise.all([
+      db<OriginRow[]>`
+        SELECT COALESCE(signup_source || COALESCE(' · ' || signup_campaign, ''), signup_referrer, 'Directo o sin dato') AS label,
+          count(*)::int AS registrations, count(*) FILTER (WHERE payment_status = 'approved')::int AS paid
+        FROM accounts WHERE role = 'client' AND created_at > now() - interval '30 days'
+        GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 12`,
+      db<OriginRow[]>`
+        SELECT COALESCE(signup_heard, '') AS label,
+          count(*)::int AS registrations, count(*) FILTER (WHERE payment_status = 'approved')::int AS paid
+        FROM accounts WHERE role = 'client' AND created_at > now() - interval '30 days'
+        GROUP BY 1 ORDER BY 2 DESC, 1`,
+    ])
+    return { channels: [...channels], heard: heard.map(row => ({ ...row, label: heardLabel(row.label) ?? 'No respondió' })) }
+  } catch { return null }
+}
+
+function OriginTable({ title, rows }: { title: string; rows: OriginRow[] }) {
+  return <div className={s.tableWrap}>
+    <table className={s.table}>
+      <thead><tr><th>{title}</th><th className={s.num}>Registros</th><th className={s.num}>Pagaron</th></tr></thead>
+      <tbody>{rows.map(row => <tr key={row.label}><td>{row.label}</td><td className={s.num}>{row.registrations}</td><td className={s.num}>{row.paid}</td></tr>)}</tbody>
+    </table>
+  </div>
+}
+
 export default async function AdminPage() {
-  const [clients, catalog, activity] = await Promise.all([listClients(), getCatalog(), loadActivity()])
+  const [clients, catalog, activity, origins] = await Promise.all([listClients(), getCatalog(), loadActivity(), loadOrigins()])
   const approved = clients.filter(c => c.payment_status === 'approved')
   const reported = clients.filter(c => c.payment_status === 'pending' && c.payment_reported_at)
   const upgrades = clients.filter(c => c.upgrade_plan_id && c.upgrade_reported_at)
@@ -63,6 +94,14 @@ export default async function AdminPage() {
           <div className={s.stat} data-tone="green"><span className={s.statLabel}>Habilitados</span><span className={s.statValue}>{activity.approved}</span></div>
         </div>
         <p className={s.hint} style={{ marginTop: 14 }}>Última semana: {activity.opened} invitaciones personales abiertas y {activity.responses} respuestas de invitados.</p>
+      </section>}
+
+      {origins && origins.channels.length > 0 && <section className={s.card} aria-labelledby="origins-title">
+        <div className={s.cardHeader}><div><h2 id="origins-title" className={s.cardTitle}>De dónde llegan los registros</h2><p className={s.cardDesc}>Últimos 30 días. El canal sale de los enlaces con utm_source o del sitio desde el que llegaron.</p></div></div>
+        <div className={s.grid2}>
+          <OriginTable title="Canal" rows={origins.channels} />
+          <OriginTable title="Cómo nos conocieron" rows={origins.heard} />
+        </div>
       </section>}
 
       {upgrades.length > 0 && <section className={`${s.card} ${s.highlight}`} aria-labelledby="upgrades-title">

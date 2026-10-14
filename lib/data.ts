@@ -33,6 +33,12 @@ export type ClientRecord = {
   upgrade_requested_at: string | null
   upgrade_reference: string | null
   upgrade_reported_at: string | null
+  signup_source: string | null
+  signup_medium: string | null
+  signup_campaign: string | null
+  signup_referrer: string | null
+  signup_landing: string | null
+  signup_heard: string | null
   id: string
   email: string
   full_name: string | null
@@ -47,6 +53,7 @@ export const getClient = cache(async function getClient(clientId: string) {
   const rows = await db<ClientRecord[]>`
     SELECT a.id, a.email, a.full_name, a.is_active, a.created_at, a.plan_id, a.payment_status, a.quoted_price, a.payment_reference, a.payment_reported_at,
       a.upgrade_plan_id, a.upgrade_price, a.upgrade_requested_at, a.upgrade_reference, a.upgrade_reported_at,
+      a.signup_source, a.signup_medium, a.signup_campaign, a.signup_referrer, a.signup_landing, a.signup_heard,
       COALESCE(
         (SELECT json_agg(e ORDER BY e.created_at) FROM events e WHERE e.client_id = a.id),
         '[]'::json
@@ -64,6 +71,7 @@ export async function listClients() {
   return db<ClientRecord[]>`
     SELECT a.id, a.email, a.full_name, a.is_active, a.created_at, a.plan_id, a.payment_status, a.quoted_price, a.payment_reference, a.payment_reported_at,
       a.upgrade_plan_id, a.upgrade_price, a.upgrade_requested_at, a.upgrade_reference, a.upgrade_reported_at,
+      a.signup_source, a.signup_medium, a.signup_campaign, a.signup_referrer, a.signup_landing, a.signup_heard,
       COALESCE(
         (SELECT json_agg(e ORDER BY e.created_at) FROM events e WHERE e.client_id = a.id),
         '[]'::json

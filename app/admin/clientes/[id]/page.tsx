@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { getClient } from '@/lib/data'
 import { db } from '@/lib/db'
 import { OPENINGS, PLANS, THEMES, money, paymentState } from '@/lib/catalog'
+import { heardLabel } from '@/lib/origin'
 import Icon from '@/components/ui/Icon'
 import s from '@/components/panel/panel.module.css'
 import ClientActions from '../ClientActions'
@@ -88,6 +89,20 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
               <span className={s.cellSub} style={{ margin: 0 }}>{[event.primary_color, event.secondary_color].filter(Boolean).join(' · ') || 'Del tema'}</span>
             </dd></div>
           </dl> : <p className={s.cardDesc}>El cliente todavía no tiene una invitación creada.</p>}
+        </section>
+
+        <section className={s.card} aria-labelledby="origin-title">
+          <div className={s.cardHeader}><div><h2 id="origin-title" className={s.cardTitle}>Origen</h2><p className={s.cardDesc}>Cómo llegó antes de crear la cuenta.</p></div><Icon name="sparkle" size={20} className={s.navTrail} /></div>
+          <dl className={s.infoList}>
+            <div><dt>Fuente</dt><dd>{client.signup_source || (client.signup_referrer ? 'Sitio externo' : 'Directo o sin dato')}</dd></div>
+            {client.signup_medium && <div><dt>Medio</dt><dd>{client.signup_medium}</dd></div>}
+            {client.signup_campaign && <div><dt>Campaña</dt><dd>{client.signup_source === 'invitacion'
+              ? <a href={`/${client.signup_campaign}`} target="_blank" rel="noreferrer">/{client.signup_campaign}</a>
+              : client.signup_campaign}</dd></div>}
+            {client.signup_referrer && <div><dt>Sitio de origen</dt><dd>{client.signup_referrer}</dd></div>}
+            {client.signup_landing && <div><dt>Primera página</dt><dd>{client.signup_landing}</dd></div>}
+            <div><dt>Cómo nos conoció</dt><dd>{heardLabel(client.signup_heard) ?? 'No respondió'}</dd></div>
+          </dl>
         </section>
       </div>
     </div>

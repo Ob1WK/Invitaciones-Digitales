@@ -208,6 +208,12 @@
 .thanks > span { color: var(--accent); animation: heartbeat 1.6s ease-in-out 2; }
 .thanks h3 { margin: 0; font: 400 clamp(1.5rem, 4.5cqw, 1.95rem)/1.3 var(--f-display); }
 .thanks p { margin: 0; opacity: .78; }
+.ownInvite { width: 100%; margin-top: 16px; padding-top: 18px; display: grid; gap: 3px; border-top: 1px solid color-mix(in srgb, var(--accent) 24%, transparent); color: var(--ink); font: 600 13px/1.4 var(--f-ui); letter-spacing: .03em; text-decoration: none; }
+.ownInvite small { color: var(--muted); font-weight: 400; letter-spacing: normal; }
+.ownInvite strong { font-weight: 600; }
+.ownInvite span { color: var(--accent); transition: transform .2s ease; display: inline-block; }
+.ownInvite:hover span { transform: translateX(3px); }
+.feedback + .ownInvite { width: min(100%, 480px); margin-inline: auto; text-align: center; }
 
 /* Cierre */
 .footer { position: relative; z-index: 1; padding: clamp(80px, 12cqw, 130px) 24px clamp(96px, 12cqw, 130px); display: grid; justify-items: center; gap: 6px; border-top: 1px solid var(--line); background: radial-gradient(ellipse 70% 80% at 50% 100%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%); text-align: center; }

@@ -21,7 +21,7 @@ export default function ClientsTable({ clients }: { clients: ClientRecord[] }) {
 
   const counts = Object.fromEntries(FILTERS.map(([id]) => [id, id === 'all' ? list.length : list.filter(c => stateKey(c) === id).length])) as Record<Filter, number>
   const visible = list.filter(c => (filter === 'all' || stateKey(c) === filter) &&
-    (!query || [c.full_name, c.email, c.events?.[0]?.event_name, c.payment_reference].some(v => v?.toLowerCase().includes(query))))
+    (!query || [c.full_name, c.email, c.events?.[0]?.event_name, c.payment_reference, c.signup_source, c.signup_campaign, c.signup_referrer].some(v => v?.toLowerCase().includes(query))))
 
   const update = (id: string) => (patch: Partial<ClientRecord> | null) =>
     setList(l => patch ? l.map(c => c.id === id ? { ...c, ...patch } : c) : l.filter(c => c.id !== id))
@@ -40,7 +40,7 @@ export default function ClientsTable({ clients }: { clients: ClientRecord[] }) {
       <div className={s.toolbar} style={{ marginBottom: 14 }}>
         <div className={`${s.inputGroup} ${s.search}`}>
           <Icon name="search" size={16} />
-          <input className={s.input} type="search" placeholder="Buscar por nombre, email, evento o referencia" aria-label="Buscar clientes" value={search} onChange={e => setSearch(e.target.value)} />
+          <input className={s.input} type="search" placeholder="Buscar por nombre, email, evento, referencia u origen" aria-label="Buscar clientes" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
       </div>
       <div className={s.chips} role="group" aria-label="Filtrar por estado" style={{ marginBottom: 14 }}>

@@ -39,9 +39,14 @@ Actualizado el 9 de octubre de 2026.
   - Agregar al calendario (Google y archivo .ics) y código QR descargable del enlace de la invitación.
   - Aviso por email al administrador de cada cliente nuevo.
 
+- Marketing sin publicidad (14 de octubre), requiere `database/006-origen-y-contacto.sql`.:
+  - Origen de cada cuenta: el navegador recuerda la última campaña (`utm_source`, `utm_medium`, `utm_campaign`) o el sitio externo de la primera visita durante 60 días, y el registro lo guarda junto con la respuesta opcional a "¿Cómo nos conociste?". Se ve en la ficha del cliente, en el aviso de cliente nuevo y en el resumen ("De dónde llegan los registros", últimos 30 días).
+  - WhatsApp de consultas editable en `/admin/configuracion`: botón flotante y enlace en las preguntas frecuentes de la landing, y "Ayuda por WhatsApp" en el panel del cliente. Vacío, no se muestra nada.
+  - Después de confirmar asistencia (o de enviar la confirmación por WhatsApp en el plan Esencial) el invitado ve "¿Tenés un evento en camino? Armá tu invitación gratis", que abre el mismo diseño con `utm_source=invitacion&utm_medium=confirmacion&utm_campaign=<dirección>`.
+
 ### Orden obligatorio al publicar esta versión
 
-1. Aplicar `database/004-crecimiento.sql` y `database/005-planes-y-terminos.sql` en la base de producción **antes** de publicar: el código nuevo lee columnas que esas actualizaciones agregan.
+1. Aplicar `database/004-crecimiento.sql`, `database/005-planes-y-terminos.sql` y `database/006-origen-y-contacto.sql` en la base de producción **antes** de publicar: el código nuevo lee columnas que esas actualizaciones agregan.
 2. Cargar las variables nuevas en Production: `RESEND_API_KEY`, `EMAIL_FROM` (el dominio del remitente debe estar verificado en Resend), `CRON_SECRET` (cualquier valor aleatorio largo; Vercel lo envía solo al cron) y, opcional, `NEXT_PUBLIC_PLAUSIBLE_DOMAIN`. `ADMIN_EMAIL` recibe los avisos de pago y de error.
 3. Publicar y revisar en Vercel > Cron Jobs que figure `/api/cron/lifecycle`.
 

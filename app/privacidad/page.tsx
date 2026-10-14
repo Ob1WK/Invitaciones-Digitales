@@ -16,7 +16,7 @@ export default function PrivacyPage() {
 
     <h2>1. Qué datos tratamos</h2>
     <ul>
-      <li><strong>De los clientes:</strong> nombre, email, contraseña (almacenada cifrada), datos del pedido y de la transferencia que informás, y los datos del evento que cargues (nombres, fecha, lugar, textos, fotos y música).</li>
+      <li><strong>De los clientes:</strong> nombre, email, contraseña (almacenada cifrada), datos del pedido y de la transferencia que informás, los datos del evento que cargues (nombres, fecha, lugar, textos, fotos y música) y, al registrarte, cómo nos conociste (si lo respondés) y el canal por el que llegaste al sitio (por ejemplo, un enlace de Instagram o el dominio de la página de origen).</li>
       <li><strong>De los invitados:</strong> nombre, teléfono (si el cliente lo carga), cantidad de personas, estado de la respuesta, mensaje opcional y, si usan su enlace personal, la fecha en que lo abrieron.</li>
       <li><strong>Técnicos:</strong> dirección IP y datos básicos de la conexión, usados para prevenir abusos y proteger el Servicio.</li>
     </ul>
@@ -39,7 +39,7 @@ export default function PrivacyPage() {
     <p>Para prestar el Servicio usamos proveedores que tratan datos por nuestra cuenta: alojamiento de la aplicación, servidor de base de datos, envío de emails y, de forma opcional, una herramienta de medición de visitas sin cookies. Estos proveedores pueden estar ubicados fuera de la Argentina. Solo accederán a la información necesaria para su función.</p>
 
     <h2>6. Cookies</h2>
-    <p>Usamos una única cookie técnica de sesión, necesaria para mantenerte conectado en el panel. No usamos cookies publicitarias ni de seguimiento.</p>
+    <p>Usamos una única cookie técnica de sesión, necesaria para mantenerte conectado en el panel. Además, el sitio guarda en tu navegador, durante 60 días, el canal por el que llegaste, para asociarlo a tu cuenta solo si te registrás y así saber qué canales funcionan. No usamos cookies publicitarias ni de seguimiento de terceros.</p>
 
     <h2>7. Seguridad</h2>
     <p>Aplicamos medidas técnicas para proteger los datos: contraseñas cifradas, conexiones cifradas, límites de acceso y copias de seguridad. Ningún sistema es infalible, pero trabajamos para reducir los riesgos.</p>
