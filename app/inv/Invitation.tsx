@@ -367,6 +367,7 @@ export default function Invitation({ event, guest = null, preview = false, embed
         <p className={s.muted}>{date}</p>
         <p className={s.footerNote}>Gracias por ser parte de este día</p>
         <a href="#celebracion">↑ Volver al inicio</a>
+        {(!preview || embedded) && <a className={s.madeWith} href={`/?utm_source=invitacion&utm_medium=pie&utm_campaign=${encodeURIComponent(event.slug)}`} target="_blank" rel="noopener">Hecha con <strong>Invitaciones Digitales</strong> · Creá la tuya</a>}
       </footer>
     </div>}
 
