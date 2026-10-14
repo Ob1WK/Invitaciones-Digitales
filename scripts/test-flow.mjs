@@ -8,6 +8,8 @@ const base = process.env.TEST_APP_URL || 'http://localhost:3000'
 const suffix = randomUUID().slice(0,8)
 const password = randomBytes(18).toString('base64url')
 const users = []
+// Los límites de frecuencia persisten entre ejecuciones: se limpian para que la prueba parta de cero (solo en la base _test).
+await db`DELETE FROM auth_throttle`
 async function call(path, body, cookie='', method='POST') {
   const response = await fetch(base+path, { method, headers: { 'Content-Type':'application/json', ...(cookie ? { Cookie:cookie } : {}) }, ...(method === 'GET' ? {} : { body:JSON.stringify(body) }), redirect:'manual' })
   const data = await response.json().catch(()=>null)
@@ -22,7 +24,7 @@ try {
   const adminCookie = login.cookie
   const settings = await call('/api/admin/settings',{whatsapp:'1000',panel:'2000',full:'3000',holder:'PRUEBA',bank:'PRUEBA',alias:'TEST.NO.TRANSFERIR',cbu:''},adminCookie)
   assert.equal(settings.status,200)
-  const registration = await call('/api/auth/register',{email:'client-'+suffix+'@test.invalid',name:'Cliente de prueba',password,role:'admin',payment_status:'approved'})
+  const registration = await call('/api/auth/register',{email:'client-'+suffix+'@test.invalid',name:'Cliente de prueba',terms:true,password,role:'admin',payment_status:'approved'})
   assert.equal(registration.status,201)
   const clientCookie = registration.cookie
   const [client] = await db`SELECT * FROM accounts WHERE email = ${'client-'+suffix+'@test.invalid'}`
@@ -66,7 +68,7 @@ try {
   assert.equal(pendingGuest.status,201)
   await db`UPDATE guests SET party_size=2 WHERE id=${pendingGuest.data.guest.id}`
   assert.equal((await call('/api/guests/'+pendingGuest.data.guest.id,{rsvp_status:'confirmed'},clientCookie,'PATCH')).status,409)
-  const other = await call('/api/auth/register',{email:'other-'+suffix+'@test.invalid',name:'Otro cliente',password})
+  const other = await call('/api/auth/register',{email:'other-'+suffix+'@test.invalid',name:'Otro cliente',terms:true,password})
   assert.equal(other.status,201)
   const [otherAccount] = await db`SELECT id FROM accounts WHERE email=${'other-'+suffix+'@test.invalid'}`
   users.push(otherAccount.id)
@@ -105,7 +107,7 @@ try {
   await db`UPDATE events SET content = content - 'deadline' WHERE id = ${event.id}`
 
   // --- Recuperación de contraseña y verificación de email ---
-  const reset = await call('/api/auth/register',{email:'reset-'+suffix+'@test.invalid',name:'Cliente reset',password})
+  const reset = await call('/api/auth/register',{email:'reset-'+suffix+'@test.invalid',name:'Cliente reset',terms:true,password})
   assert.equal(reset.status,201)
   const [resetAccount] = await db`SELECT id FROM accounts WHERE email = ${'reset-'+suffix+'@test.invalid'}`
   users.push(resetAccount.id)
@@ -144,6 +146,38 @@ try {
     assert.equal(reset2.payment_status,'draft'); assert.equal(reset2.plan_id,null)
   } else console.warn('CRON_SECRET no definido: se omite la prueba del ciclo de vida.')
 
+  // --- Términos obligatorios al registrarse ---
+  assert.equal((await call('/api/auth/register',{email:'sin-terminos-'+suffix+'@test.invalid',name:'Sin términos',password})).status,400)
+  const [accepted] = await db`SELECT terms_accepted_at FROM accounts WHERE id = ${resetAccount.id}`
+  assert(accepted.terms_accepted_at)
+
+  // --- Galería: cantidad, estilo y direcciones válidas ---
+  const gallery = [uploaded, uploaded].join('\n')
+  assert.equal((await call('/api/dashboard/invitation',{...value,content:{...value.content,gallery,gallery_style:'mosaic',gallery_title:'Antes del gran día'}},clientCookie,'PUT')).status,200)
+  const thirteen = Array.from({length:13},(_,i)=>'https://example.com/foto'+i+'.jpg').join('\n')
+  assert.equal((await call('/api/dashboard/invitation',{...value,content:{...value.content,gallery:thirteen}},clientCookie,'PUT')).status,400)
+  assert.equal((await call('/api/dashboard/invitation',{...value,content:{...value.content,gallery,gallery_style:'inventado'}},clientCookie,'PUT')).status,400)
+  assert.equal((await call('/api/dashboard/invitation',{...value,content:{...value.content,gallery:'javascript:alert(1)'}},clientCookie,'PUT')).status,400)
+
+  // --- Mejora de plan: solo hacia arriba, abonando la diferencia y con aprobación del administrador ---
+  await db`UPDATE accounts SET payment_status='approved', plan_id='whatsapp', quoted_price=1000 WHERE id = ${resetAccount.id}`
+  const upCookie = (await call('/api/auth/login',{email:'reset-'+suffix+'@test.invalid',password:'otraclave123'})).cookie
+  assert(upCookie)
+  assert.equal((await call('/api/dashboard/plan',{plan:'whatsapp'},upCookie)).status,409)
+  assert.equal((await call('/api/dashboard/plan',{plan:'inventado'},upCookie)).status,400)
+  const upgradeRequest = await call('/api/dashboard/plan',{plan:'full'},upCookie)
+  assert.equal(upgradeRequest.status,200)
+  const [pendingUpgrade] = await db`SELECT upgrade_plan_id, upgrade_price, plan_id FROM accounts WHERE id = ${resetAccount.id}`
+  assert.equal(pendingUpgrade.upgrade_plan_id,'full'); assert.equal(Number(pendingUpgrade.upgrade_price),2000); assert.equal(pendingUpgrade.plan_id,'whatsapp')
+  assert.equal((await call('/api/dashboard/plan',{reference:'x'},upCookie,'PATCH')).status,400)
+  assert.equal((await call('/api/dashboard/plan',{reference:'Transferencia de prueba 123'},upCookie,'PATCH')).status,200)
+  assert.equal((await call('/api/dashboard/plan',undefined,upCookie,'DELETE')).status,409)
+  assert.equal((await call('/api/admin/clients/'+resetAccount.id+'/upgrade',{action:'approve'},upCookie,'PATCH')).status,403)
+  assert.equal((await call('/api/admin/clients/'+resetAccount.id+'/upgrade',{action:'approve'},adminCookie,'PATCH')).status,200)
+  const [upgraded] = await db`SELECT plan_id, quoted_price, upgrade_plan_id FROM accounts WHERE id = ${resetAccount.id}`
+  assert.equal(upgraded.plan_id,'full'); assert.equal(Number(upgraded.quoted_price),3000); assert.equal(upgraded.upgrade_plan_id,null)
+  assert.equal((await call('/api/dashboard/plan',{plan:'panel'},upCookie)).status,409)
+
   assert.equal((await call('/api/admin/clients/'+client.id,{payment_status:'suspended'},adminCookie,'PATCH')).status,200)
   assert.equal((await fetch(base+'/inv/'+event.slug)).status,404)
   assert.equal((await call('/api/gifts',{event_id:event.id,name:'No permitido'},clientCookie)).status,403)
@@ -153,7 +187,7 @@ try {
   assert.equal((await call('/api/gifts',{event_id:event.id,name:'No incluido'},clientCookie)).status,403)
   assert.equal((await call('/api/guests',undefined,clientCookie,'GET')).status,403)
   assert.equal((await call('/api/public/rsvp',{...rsvp,submissionKey:randomUUID()})).status,404)
-  console.log('OK: archivos subidos, seguimiento de invitados, fecha límite, recuperación de contraseña, verificación de email, límite de intentos, ciclo de vida, registro, aislamiento entre clientes, cierre de sesión, precio de servidor, pago, aprobación, editor, HTML seguro, reserva concurrente, RSVP idempotente, capacidad, suspensión y planes.')
+  console.log('OK: términos, galería, mejora de plan, archivos subidos, seguimiento de invitados, fecha límite, recuperación de contraseña, verificación de email, límite de intentos, ciclo de vida, registro, aislamiento entre clientes, cierre de sesión, precio de servidor, pago, aprobación, editor, HTML seguro, reserva concurrente, RSVP idempotente, capacidad, suspensión y planes.')
 } finally {
   if (users.length) await db`DELETE FROM accounts WHERE id IN ${db(users)}`
   await db.end()

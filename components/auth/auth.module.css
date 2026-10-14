@@ -141,3 +141,7 @@
 .forgot:hover { text-decoration: underline; }
 .notice { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; background: var(--surface-2, rgba(0,0,0,.04)); color: var(--text-mid); font-size: .9rem; line-height: 1.55; }
 .trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+.consent { display: flex; gap: 10px; align-items: flex-start; color: var(--text-mid); font-size: .82rem; line-height: 1.5; cursor: pointer; }
+.consent input { margin-top: 3px; accent-color: var(--gold-ink, #8a6a2f); }
+.consent a { color: var(--gold-ink); text-underline-offset: 3px; }

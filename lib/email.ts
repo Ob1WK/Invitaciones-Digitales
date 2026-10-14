@@ -92,6 +92,21 @@ export const emails = {
     title: 'Suspendimos tu invitación',
     paragraphs: ['Tu invitación dejó de estar publicada. Si creés que es un error, respondé este mensaje y lo revisamos.'],
   }),
+  newClient: (to: string, name: string, email: string) => mail(to, `Cliente nuevo: ${name}`, {
+    title: 'Se registró un cliente nuevo',
+    paragraphs: [`${name} (${email}) creó una cuenta.`, 'Todavía no hizo el pedido: te avisamos cuando elija un plan y cuando avise su transferencia.'],
+    button: { label: 'Ver clientes', href: absoluteUrl('/admin/clientes') },
+  }),
+  upgradeReported: (to: string, client: string, planName: string, amount: string, reference: string) => mail(to, `Mejora de plan avisada: ${client}`, {
+    title: 'Hay una mejora de plan para revisar',
+    paragraphs: [`${client} quiere pasar al plan ${planName} y avisó una transferencia por ${amount}.`, `Referencia: ${reference}`],
+    button: { label: 'Revisar en administración', href: absoluteUrl('/admin') },
+  }),
+  upgradeApproved: (to: string, name: string, planName: string) => mail(to, `Tu plan ahora es ${planName}`, {
+    title: `¡Listo${name ? `, ${name.split(' ')[0]}` : ''}! Mejoraste a ${planName}`,
+    paragraphs: ['Verificamos la diferencia y tu plan ya está actualizado. Las nuevas funciones aparecen en tu panel.'],
+    button: { label: 'Ir a mi panel', href: absoluteUrl('/dashboard') },
+  }),
   paymentReported: (to: string, client: string, amount: string, reference: string) => mail(to, `Pago avisado: ${client}`, {
     title: 'Hay un pago para revisar',
     paragraphs: [`${client} avisó una transferencia por ${amount}.`, `Referencia: ${reference}`],

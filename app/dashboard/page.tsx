@@ -11,6 +11,8 @@ import s from '@/components/panel/panel.module.css'
 import CopyInviteLink from './CopyInviteLink'
 import Checkout from './Checkout'
 import VerifyEmailBanner from './VerifyEmailBanner'
+import InviteQr from './InviteQr'
+import PlanCard from './PlanCard'
 import { deletionDate, formatDay, todayAR, RETENTION_DAYS } from '@/lib/lifecycle'
 
 const DEFAULT_EVENT_NAME = 'Nuestra celebración'
@@ -21,7 +23,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   if (!user || user.role !== 'client') redirect('/login')
   const [event, client] = await Promise.all([getEventForClient(user.userId), getClient(user.userId)])
   if (!client) redirect('/login')
-  if (user.payment_status !== 'approved') return <Checkout account={client} catalog={await getCatalog()} />
+  const catalog = await getCatalog()
+  if (user.payment_status !== 'approved') return <Checkout account={client} catalog={catalog} />
 
   const showGuests = hasFeature(user.plan_id, 'guests') && event?.event_type !== 'gift_list'
   const showGifts = hasFeature(user.plan_id, 'gifts') && event?.event_type !== 'invitation'
@@ -86,7 +89,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <div className={s.cardHeader}>
             <div><h2 id="share-title" className={s.cardTitle}>Tu invitación está publicada</h2><p className={s.cardDesc}>Compartí este enlace con tus invitados. Cada cambio que guardes se ve al instante.</p></div>
           </div>
-          {event?.slug && <CopyInviteLink slug={event.slug} eventName={event.event_name} />}
+          {event?.slug && <><CopyInviteLink slug={event.slug} eventName={event.event_name} /><InviteQr slug={event.slug} /></>}
           <p className={s.hint} style={{ marginTop: 12 }}>{removeOn ? `Se mantiene publicada hasta el ${formatDay(removeOn)} (${RETENTION_DAYS} días después de tu evento). Después se elimina junto con tus invitados y regalos.` : `Se mantiene publicada hasta ${RETENTION_DAYS} días después de la fecha de tu evento. Después se elimina junto con tus invitados y regalos.`}</p>
         </section>
 
@@ -99,6 +102,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           {target ? <Countdown target={target} /> : <Link href="/dashboard/editar#basico" className={`${s.btnSoft} ${s.sm}`}>Cargar fecha</Link>}
         </section>
       </div>
+
+      <PlanCard planId={user.plan_id ?? ''} paid={client.quoted_price}
+        prices={Object.fromEntries(catalog.plans.map(item => [item.id, item.price === null ? null : Number(item.price)]))}
+        bank={catalog.bank ?? null}
+        upgrade={client.upgrade_plan_id && client.upgrade_price ? { plan_id: client.upgrade_plan_id, price: client.upgrade_price, reported_at: client.upgrade_reported_at, reference: client.upgrade_reference } : null} />
 
       {progress < 100 && <section className={s.card} aria-labelledby="checklist-title">
         <div className={s.cardHeader}>

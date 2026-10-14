@@ -1,9 +1,11 @@
 'use client'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { OPENINGS, THEMES, httpUrl } from '@/lib/catalog'
+import { GALLERY_MAX, OPENINGS, THEMES, httpUrl } from '@/lib/catalog'
 import type { GuestPass, InvitationData } from '@/lib/invitation'
 import { Divider, HeroCrest, HeroDecor, Icon, type IconName } from './Decor'
 import Opening, { OPENING_TIMING, scatter } from './Opening'
+import Gallery from './Gallery'
+import Link from 'next/link'
 import { invitationFonts } from './fonts'
 import { track } from '@/lib/analytics'
 import s from './invitation.module.css'
@@ -225,11 +227,27 @@ export default function Invitation({ event, guest = null, preview = false, embed
   const shortDate = dateOf({ day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, ' · ')
   const calendarDate = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
   const calendarUrl = target ? 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(event.event_name) + '&dates=' + calendarDate(target) + '/' + calendarDate(target + 4 * 3600000) + '&location=' + encodeURIComponent(event.venue || '') : ''
+  // Archivo .ics: lo abren Apple Calendar, Outlook y casi cualquier agenda (Google usa el enlace de arriba).
+  function downloadCalendar() {
+    if (!target) return
+    const stamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+    const text = (value: string) => value.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Invitaciones Digitales//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+      'UID:' + event.slug + '-' + target + '@invitaciones-digitales', 'DTSTAMP:' + stamp(target), 'DTSTART:' + stamp(target), 'DTEND:' + stamp(target + 4 * 3600000),
+      'SUMMARY:' + text(event.event_name), ...(event.venue ? ['LOCATION:' + text(event.venue)] : []),
+      ...(c.message ? ['DESCRIPTION:' + text(c.message.slice(0, 400))] : []), 'END:VEVENT', 'END:VCALENDAR']
+    const url = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url; link.download = (event.slug || 'evento') + '.ics'
+    document.body.appendChild(link); link.click(); link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
   const itinerary = c.itinerary ? c.itinerary.split('\n').map(line => line.trim()).filter(Boolean).map(line => {
     const match = line.match(/^(\d{1,2}[:.]\d{2})\s*(?:h(?:s|rs)?\.?)?\s*[·•|—–:-]?\s*(.+)$/i)
     return match ? { time: match[1].replace('.', ':'), label: match[2] } : { time: '', label: line }
   }) : []
   const music = httpUrl(c.music_url)
+  const galleryPhotos = (c.gallery || '').split('\n').map(line => httpUrl(line.trim())).filter(Boolean).slice(0, GALLERY_MAX)
   const photo = httpUrl(c.photo_url)
   const names = splitNames(event.event_name)
   const monogram = names.length === 2 ? `${initial(names[0])}&${initial(names[1])}` : initial(names[0])
@@ -272,7 +290,10 @@ export default function Invitation({ event, guest = null, preview = false, embed
         {photo && <figure className={s.cover}><img src={photo} alt={event.event_name} fetchPriority="high" /></figure>}
         {c.message && <p className={s.lead} data-long={c.message.length > 140 || undefined}>{c.message}</p>}
         {target > 0 && <Countdown target={target} />}
-        {calendarUrl && <a className={s.button} target="_blank" rel="noreferrer" href={calendarUrl}><Icon name="calendar" size={17} />Agendar la fecha</a>}
+        {calendarUrl && <div className={s.calendarActions}>
+          <a className={s.button} target="_blank" rel="noreferrer" href={calendarUrl}><Icon name="calendar" size={17} />Google Calendar</a>
+          <button type="button" className={s.button} onClick={downloadCalendar}><Icon name="calendar" size={17} />Apple / Outlook</button>
+        </div>}
         <a href="#ubicacion" className={s.scrollCue} aria-label="Ir a los detalles"><span>Deslizá</span><Icon name="down" size={18} /></a>
       </header>
 
@@ -283,6 +304,10 @@ export default function Invitation({ event, guest = null, preview = false, embed
         {c.time && <p className={s.muted}>{date} · {c.time} h</p>}
         {httpUrl(c.map_url) && <a className={s.button} href={httpUrl(c.map_url)} target="_blank" rel="noreferrer"><Icon name="pin" size={17} />Cómo llegar</a>}
       </Section>
+
+      {galleryPhotos.length > 0 && <Section id="galeria" kind="gallery" icon="camera" eyebrow="Nuestros momentos" title={c.gallery_title || 'Galería'} index={next()} theme={theme.id}>
+        <Gallery photos={galleryPhotos} style={c.gallery_style || 'carousel'} eventName={event.event_name} />
+      </Section>}
 
       {itinerary.length > 0 && <Section id="itinerario" kind="itinerary" icon="clock" eyebrow="El gran día" title="Itinerario" index={next()} theme={theme.id}>
         <ol className={s.timeline}>{itinerary.map((item, index) => <li key={index}>{item.time && <time>{item.time}</time>}<span>{item.label}</span></li>)}</ol>
@@ -325,6 +350,7 @@ export default function Invitation({ event, guest = null, preview = false, embed
             </div>
           </div>}
           <label><span>Mensaje para {event.event_name.length > 40 ? 'los anfitriones' : event.event_name} <small>(opcional)</small></span><textarea name="notes" maxLength={500} placeholder="Restricciones alimentarias, un saludo…" /></label>
+          <p className={s.privacy}>Tus datos se usan solo para esta invitación y se eliminan 30 días después del evento. <Link href="/privacidad" target="_blank" rel="noreferrer">Política de privacidad</Link></p>
           <button className={s.button} disabled={sending || (!preview && event.plan_id === 'whatsapp' && !c.whatsapp)}>{sending ? 'Enviando…' : event.plan_id === 'whatsapp' ? 'Confirmar por WhatsApp' : 'Enviar mi respuesta'}</button>
         </form>}
         <p role="status" className={s.feedback}>{message}</p>

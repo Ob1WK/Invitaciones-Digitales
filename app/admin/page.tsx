@@ -26,6 +26,7 @@ export default async function AdminPage() {
   const [clients, catalog, activity] = await Promise.all([listClients(), getCatalog(), loadActivity()])
   const approved = clients.filter(c => c.payment_status === 'approved')
   const reported = clients.filter(c => c.payment_status === 'pending' && c.payment_reported_at)
+  const upgrades = clients.filter(c => c.upgrade_plan_id && c.upgrade_reported_at)
   const waiting = clients.filter(c => c.payment_status === 'pending' && !c.payment_reported_at)
   const revenue = approved.reduce((total, c) => total + Number(c.quoted_price || 0), 0)
   const settingsMissing = catalog.plans.some(p => !p.price) || !catalog.bank?.holder || !(catalog.bank.alias || catalog.bank.cbu)
@@ -49,7 +50,7 @@ export default async function AdminPage() {
       <div className={s.stats}>
         <div className={s.stat}><span className={s.statLabel}>Clientes</span><span className={s.statValue}>{clients.length}</span></div>
         <div className={s.stat} data-tone="green"><span className={s.statLabel}>Habilitadas</span><span className={s.statValue}>{approved.length}</span></div>
-        <div className={s.stat} data-tone="amber"><span className={s.statLabel}>Por revisar</span><span className={s.statValue}>{reported.length}</span><span className={s.statHint}>{waiting.length} esperando transferencia</span></div>
+        <div className={s.stat} data-tone="amber"><span className={s.statLabel}>Por revisar</span><span className={s.statValue}>{reported.length}</span><span className={s.statHint}>{waiting.length} esperando transferencia{upgrades.length ? ` · ${upgrades.length} mejora${upgrades.length === 1 ? '' : 's'}` : ''}</span></div>
         <div className={s.stat}><span className={s.statLabel}>Ingresos confirmados</span><span className={s.statValue} style={{ fontSize: '1.5rem' }}>{money(revenue)}</span></div>
       </div>
 
@@ -62,6 +63,21 @@ export default async function AdminPage() {
           <div className={s.stat} data-tone="green"><span className={s.statLabel}>Habilitados</span><span className={s.statValue}>{activity.approved}</span></div>
         </div>
         <p className={s.hint} style={{ marginTop: 14 }}>Última semana: {activity.opened} invitaciones personales abiertas y {activity.responses} respuestas de invitados.</p>
+      </section>}
+
+      {upgrades.length > 0 && <section className={`${s.card} ${s.highlight}`} aria-labelledby="upgrades-title">
+        <div className={s.cardHeader}><div><h2 id="upgrades-title" className={s.cardTitle}>Mejoras de plan para revisar</h2><p className={s.cardDesc}>Verificá la transferencia de la diferencia y aprobá desde la ficha del cliente.</p></div></div>
+        <div className={s.tableWrap}>
+          <table className={s.table}>
+            <thead><tr><th>Cliente</th><th>Pasa a</th><th>Diferencia</th><th>Referencia</th></tr></thead>
+            <tbody>{upgrades.map(c => <tr key={c.id}>
+              <td className={s.primaryCell}><Link href={`/admin/clientes/${c.id}`} className={s.rowLink}>{c.full_name || c.email}</Link></td>
+              <td>{PLANS.find(p => p.id === c.upgrade_plan_id)?.name}</td>
+              <td className={s.num}>{c.upgrade_price ? money(c.upgrade_price) : '—'}</td>
+              <td>{c.upgrade_reference}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
       </section>}
 
       {reported.length > 0 && <section className={`${s.card} ${s.highlight}`} aria-labelledby="review-title">

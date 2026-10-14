@@ -438,3 +438,63 @@
 @keyframes goldShine { to { background-position: -200% 0; } }
 @keyframes washFloat { to { transform: translate(3%, 4%) scale(1.08) rotate(6deg); } }
 @keyframes blob { to { border-radius: 55% 45% 40% 60% / 42% 58% 44% 56%; } }
+
+/* ——— Galería de fotos ——— */
+.gallery { width: 100%; margin-top: 6px; }
+.galleryItem { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.galleryItem img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
+.galleryItem:hover img { filter: brightness(1.05); }
+
+.galleryTrack { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 4px 2px 10px; -webkit-overflow-scrolling: touch; }
+.galleryTrack::-webkit-scrollbar { display: none; }
+.galleryTrack .galleryItem { flex: 0 0 min(82%, 420px); aspect-ratio: 4 / 5; scroll-snap-align: center; }
+.galleryTrack .galleryItem img { box-shadow: 0 18px 40px color-mix(in srgb, var(--ink) 14%, transparent); }
+.galleryNav { margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 16px; }
+.galleryNav button { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 50%; background: none; color: var(--ink); cursor: pointer; }
+.galleryNav button:disabled { opacity: .35; cursor: default; }
+.galleryDots { display: flex; gap: 7px; }
+.galleryDots i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 22%, transparent); transition: transform .25s ease, background .25s ease; }
+.galleryDots i[data-active] { background: var(--accent); transform: scale(1.35); }
+
+.galleryBoard { display: grid; gap: 10px; }
+.gallery[data-layout=grid] .galleryBoard { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gallery[data-layout=grid] .galleryItem { aspect-ratio: 1; }
+
+.gallery[data-layout=mosaic] .galleryBoard { grid-template-columns: repeat(3, 1fr); grid-auto-rows: clamp(96px, 24cqw, 190px); grid-auto-flow: dense; gap: 8px; }
+/* Bloques de 6 fotos que encajan sin huecos: una grande + dos chicas, y una fila de tres. El bloque siguiente invierte el lado de la grande. */
+.gallery[data-layout=mosaic] .galleryItem:nth-child(12n + 1) { grid-column: 1 / span 2; grid-row: span 2; }
+.gallery[data-layout=mosaic] .galleryItem:nth-child(12n + 2), .gallery[data-layout=mosaic] .galleryItem:nth-child(12n + 3) { grid-column: 3; }
+.gallery[data-layout=mosaic] .galleryItem:nth-child(12n + 7) { grid-column: 2 / span 2; grid-row: span 2; }
+.gallery[data-layout=mosaic] .galleryItem:nth-child(12n + 8), .gallery[data-layout=mosaic] .galleryItem:nth-child(12n + 9) { grid-column: 1; }
+/* Última foto de un bloque incompleto: se estira para no dejar huecos. */
+.gallery[data-layout=mosaic] .galleryItem:nth-child(6n + 1):last-child { grid-column: 1 / -1; grid-row: span 1; }
+.gallery[data-layout=mosaic] .galleryItem:nth-child(12n + 2):last-child, .gallery[data-layout=mosaic] .galleryItem:nth-child(12n + 8):last-child { grid-row: span 2; }
+.gallery[data-layout=mosaic] .galleryItem:nth-child(6n + 4):last-child { grid-column: 1 / -1; }
+.gallery[data-layout=mosaic] .galleryItem:nth-child(6n + 5):last-child { grid-column: span 2; }
+
+.gallery[data-layout=masonry] .galleryBoard { display: block; columns: 2; column-gap: 10px; }
+.gallery[data-layout=masonry] .galleryItem { margin-bottom: 10px; break-inside: avoid; }
+.gallery[data-layout=masonry] .galleryItem img { height: auto; }
+.gallery[data-layout=masonry] .galleryItem:nth-child(3n + 2) img { aspect-ratio: 3 / 4; }
+.gallery[data-layout=masonry] .galleryItem:nth-child(3n) img { aspect-ratio: 1; }
+
+.gallery[data-layout=polaroid] .galleryBoard { grid-template-columns: repeat(2, 1fr); gap: 22px 16px; padding: 10px 6px; }
+.gallery[data-layout=polaroid] .galleryItem { padding: 9px 9px 34px; background: #fff; box-shadow: 0 12px 28px color-mix(in srgb, var(--ink) 18%, transparent); rotate: -2.5deg; transition: rotate .3s ease, transform .3s ease; }
+.gallery[data-layout=polaroid] .galleryItem img { aspect-ratio: 1; border-radius: 2px; }
+.gallery[data-layout=polaroid] .galleryItem:nth-child(even) { rotate: 2.2deg; margin-top: 14px; }
+.gallery[data-layout=polaroid] .galleryItem:nth-child(3n) { rotate: -1deg; }
+.gallery[data-layout=polaroid] .galleryItem:hover { rotate: 0deg; transform: translateY(-4px) scale(1.02); }
+
+.lightbox { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; background: #000000e8; color: #fff; }
+.lightbox[open] { display: grid; place-items: center; }
+.lightbox img { max-width: min(96vw, 1100px); max-height: 86dvh; object-fit: contain; border-radius: 6px; }
+.lightbox::backdrop { background: #000000cc; }
+.lightbox button { position: absolute; width: 46px; height: 46px; display: grid; place-items: center; border: 1px solid #ffffff55; border-radius: 50%; background: #00000066; color: #fff; cursor: pointer; }
+.lightboxClose { top: 14px; right: 14px; }
+.lightboxPrev { left: 12px; top: 50%; translate: 0 -50%; }
+.lightboxNext { right: 12px; top: 50%; translate: 0 -50%; }
+.lightboxCount { position: absolute; bottom: 16px; left: 0; right: 0; margin: 0; text-align: center; font: 500 13px var(--f-ui); letter-spacing: .14em; }
+.calendarActions { margin-top: 18px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.calendarActions .button { margin-top: 0; }
+.privacy { margin: 0; color: var(--muted); font: 400 11px/1.5 var(--f-ui); text-align: center; }
+.privacy a { text-underline-offset: 2px; }

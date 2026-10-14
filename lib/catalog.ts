@@ -21,6 +21,15 @@ export const OPENINGS = [
   { id: 'polaroid', name: 'Foto instantánea', detail: 'Un flash revela tu foto como una polaroid', symbol: '◰' },
   { id: 'none', name: 'Sin apertura', detail: 'La invitación aparece directamente', symbol: '→' },
 ] as const
+// Galería de fotos de la invitación: cómo se muestran las fotos que carga el cliente.
+export const GALLERY_STYLES = [
+  { id: 'carousel', name: 'Carrusel', detail: 'Se desliza de a una foto, con puntos de avance' },
+  { id: 'mosaic', name: 'Mosaico', detail: 'Fotos de distintos tamaños que encajan entre sí' },
+  { id: 'masonry', name: 'Columnas', detail: 'Dos columnas que respetan la forma de cada foto' },
+  { id: 'polaroid', name: 'Polaroid', detail: 'Fotos instantáneas apenas inclinadas' },
+  { id: 'grid', name: 'Cuadrícula', detail: 'Cuadrados parejos, simples y prolijos' },
+] as const
+export const GALLERY_MAX = 12
 export type PlanId = typeof PLANS[number]['id']
 export type OpeningId = typeof OPENINGS[number]['id']
 export function money(value: number | string, whole = false) {

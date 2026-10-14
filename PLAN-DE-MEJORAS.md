@@ -32,9 +32,16 @@ Actualizado el 9 de octubre de 2026.
   - Medición: Plausible opcional (`NEXT_PUBLIC_PLAUSIBLE_DOMAIN`), embudo de 30 días en administración y registro estructurado de errores del servidor con aviso por email (`instrumentation.ts`).
   - CI en GitHub Actions y limpieza de plantillas HTML heredadas.
 
+- Paquete de octubre de 2026 (14 de octubre), requiere `database/005-planes-y-terminos.sql`:
+  - Términos y condiciones (`/terminos`) y política de privacidad (`/privacidad`), con casilla obligatoria al registrarse (queda registrada la fecha de aceptación) y aviso de privacidad junto al formulario de confirmación.
+  - Cambio de plan: antes de avisar el pago se cambia libremente; con la invitación habilitada solo se puede mejorar, abonando la diferencia, que el administrador aprueba desde la ficha del cliente (o desde el resumen).
+  - Galería de fotos de la invitación: hasta 12 fotos subidas desde el editor, con orden y cinco estilos (carrusel, mosaico, columnas, polaroid, cuadrícula) y vista ampliada.
+  - Agregar al calendario (Google y archivo .ics) y código QR descargable del enlace de la invitación.
+  - Aviso por email al administrador de cada cliente nuevo.
+
 ### Orden obligatorio al publicar esta versión
 
-1. Aplicar `database/004-crecimiento.sql` en la base de producción **antes** de publicar: el código nuevo lee columnas que esa actualización agrega.
+1. Aplicar `database/004-crecimiento.sql` y `database/005-planes-y-terminos.sql` en la base de producción **antes** de publicar: el código nuevo lee columnas que esas actualizaciones agregan.
 2. Cargar las variables nuevas en Production: `RESEND_API_KEY`, `EMAIL_FROM` (el dominio del remitente debe estar verificado en Resend), `CRON_SECRET` (cualquier valor aleatorio largo; Vercel lo envía solo al cron) y, opcional, `NEXT_PUBLIC_PLAUSIBLE_DOMAIN`. `ADMIN_EMAIL` recibe los avisos de pago y de error.
 3. Publicar y revisar en Vercel > Cron Jobs que figure `/api/cron/lifecycle`.
 

@@ -27,6 +27,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [trap, setTrap] = useState('')
+  const [accepted, setAccepted] = useState(false)
   const register = mode === 'register'
 
   async function submit(e: React.FormEvent) {
@@ -34,7 +35,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     setBusy(true); setError('')
     try {
       const data = register
-        ? await sendJson('/api/auth/register', 'POST', { name, email, password, website: trap })
+        ? await sendJson('/api/auth/register', 'POST', { name, email, password, website: trap, terms: accepted })
         : await sendJson<{ destination: string }>('/api/auth/login', 'POST', { email, password })
       if (register) track('Registro')
       router.replace('destination' in data && typeof data.destination === 'string' ? data.destination : '/dashboard')
@@ -66,6 +67,10 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         {register && <span className={s.rule} data-ok={password.length >= 8 || undefined}><Icon name="check" size={14} />Al menos 8 caracteres</span>}
       </div>
       {register && <div className={s.trap} aria-hidden="true"><label>Sitio web<input tabIndex={-1} autoComplete="off" value={trap} onChange={e => setTrap(e.target.value)} /></label></div>}
+      {register && <label className={s.consent}>
+        <input type="checkbox" required checked={accepted} onChange={e => setAccepted(e.target.checked)} />
+        <span>Acepto los <Link href="/terminos" target="_blank">términos y condiciones</Link> y la <Link href="/privacidad" target="_blank">política de privacidad</Link>.</span>
+      </label>}
       {error && <p className={s.error} role="alert"><Icon name="alert" size={16} />{error}</p>}
       <button type="submit" className={s.submit} disabled={busy}>
         {busy ? <><span className={s.spinner} />{register ? 'Creando tu cuenta…' : 'Ingresando…'}</> : <>{register ? 'Crear cuenta y ver planes' : 'Ingresar'}<Icon name="arrowRight" size={17} /></>}

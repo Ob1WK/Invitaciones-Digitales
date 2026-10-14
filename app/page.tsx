@@ -333,7 +333,7 @@ export default async function LandingPage() {
         <div className="footer-inner">
           <a href="#inicio" className="brand brand--footer"><span className="brand-mark">✦</span><span><strong>INVITACIONES</strong><small>DIGITALES</small></span></a>
           <p>Diseños digitales para momentos que quedan.</p>
-          <div className="footer-links"><a href="#plantillas">Diseños</a><a href="#experiencia">Experiencia</a><a href="#ocasiones">Ocasiones</a><a href="#planes">Planes</a><a href="#preguntas">Preguntas</a><Link href="/registro">Crear cuenta</Link><Link href="/login">Panel cliente</Link></div>
+          <div className="footer-links"><a href="#plantillas">Diseños</a><a href="#experiencia">Experiencia</a><a href="#ocasiones">Ocasiones</a><a href="#planes">Planes</a><a href="#preguntas">Preguntas</a><Link href="/registro">Crear cuenta</Link><Link href="/login">Panel cliente</Link><Link href="/terminos">Términos</Link><Link href="/privacidad">Privacidad</Link></div>
           <p className="footer-copy">© {new Date().getFullYear()} Invitaciones Digitales · Hecho con cuidado en Argentina</p>
         </div>
       </footer>

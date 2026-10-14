@@ -10,6 +10,7 @@ export async function POST(req: Request) {
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : ''
   const name = typeof body?.name === 'string' ? body.name.trim() : ''
   const password = typeof body?.password === 'string' ? body.password : ''
+  if (body?.terms !== true) return Response.json({ error: 'Para crear la cuenta tenés que aceptar los términos y la política de privacidad.' }, { status: 400 })
   // Campo trampa: un formulario real no lo completa.
   if (typeof body?.website === 'string' && body.website) return Response.json({ ok: true }, { status: 201 })
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || name.length < 2 || name.length > 120 || password.length < 8 || Buffer.byteLength(password) > 72) {
@@ -18,14 +19,20 @@ export async function POST(req: Request) {
   try {
     if (!await allow(`register-ip:${clientIp(req)}`, 6, 3600)) return Response.json(TOO_MANY, { status: 429 })
     const [account] = await db<{ id: string }[]>`
-      INSERT INTO accounts(email, full_name, password_hash, role)
-      VALUES (${email}, ${name}, crypt(${password}, gen_salt('bf',12)), 'client') RETURNING id
+      INSERT INTO accounts(email, full_name, password_hash, role, terms_accepted_at)
+      VALUES (${email}, ${name}, crypt(${password}, gen_salt('bf',12)), 'client', now()) RETURNING id
     `
     await startSession({ userId: account.id, email, role: 'client' })
     // El correo de verificación no demora la respuesta ni depende del proveedor.
     after(async () => {
       try { await emails.verify(email, name, tokenLink('/api/auth/verify', await createToken(account.id, 'verify'))) }
       catch (error) { console.error('No se pudo enviar la verificación', error) }
+    })
+    // Aviso al administrador de cada cliente nuevo.
+    const adminEmail = process.env.ADMIN_EMAIL
+    if (adminEmail) after(async () => {
+      try { await emails.newClient(adminEmail, name, email) }
+      catch (error) { console.error('No se pudo avisar el cliente nuevo', error) }
     })
     return Response.json({ ok: true }, { status: 201 })
   } catch (error) {

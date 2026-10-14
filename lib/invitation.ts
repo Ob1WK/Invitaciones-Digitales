@@ -1,4 +1,4 @@
-import { OPENINGS, THEMES, httpUrl } from './catalog'
+import { GALLERY_MAX, GALLERY_STYLES, OPENINGS, THEMES, httpUrl } from './catalog'
 export const FIELDS = [
   ['headline', 'Título de la celebración', 'text'],
   ['message', 'Mensaje de bienvenida', 'textarea'],
@@ -16,6 +16,9 @@ export const FIELDS = [
   ['music_url', 'URL de la música (MP3 o M4A)', 'url'],
   ['album_url', 'Enlace al álbum compartido', 'url'],
   ['album_message', 'Indicaciones para subir fotos', 'textarea'],
+  ['gallery', 'Fotos de la galería', 'textarea'],
+  ['gallery_style', 'Estilo de la galería', 'text'],
+  ['gallery_title', 'Título de la galería', 'text'],
 ] as const
 // Invitado cargado por el anfitrión que abre su enlace personal (?i=<id>).
 export type GuestPass = { id: string; name: string; invited: number | null; status: 'pending' | 'confirmed' | 'declined'; party: number }
@@ -36,6 +39,13 @@ export function parseInvitation(body: Record<string, unknown>) {
     if (content[key].length > 2000) throw new Error(label + ': máximo 2000 caracteres.')
     if (key.endsWith('_url') && content[key] && !httpUrl(content[key])) throw new Error(label + ': usá un enlace http o https.')
   }
+  // Galería: una dirección por línea (fotos subidas o enlaces), con un máximo y un estilo válido.
+  const photos = content.gallery ? content.gallery.split('\n').map(line => line.trim()).filter(Boolean) : []
+  if (photos.length > GALLERY_MAX) throw new Error('La galería admite hasta ' + GALLERY_MAX + ' fotos.')
+  if (photos.some(photo => !httpUrl(photo))) throw new Error('Una foto de la galería tiene una dirección inválida.')
+  content.gallery = photos.join('\n')
+  if (content.gallery_style && !GALLERY_STYLES.some(item => item.id === content.gallery_style)) throw new Error('Elegí un estilo de galería válido.')
+  if (content.gallery_title.length > 80) throw new Error('El título de la galería admite hasta 80 caracteres.')
   const opening = body.content && typeof body.content === 'object' ? (body.content as Record<string,unknown>).opening_style : undefined
   if (opening !== undefined && (typeof opening !== 'string' || !OPENINGS.some(item => item.id === opening))) throw new Error('Elegí una apertura válida.')
   content.opening_style = typeof opening === 'string' ? opening : 'envelope'

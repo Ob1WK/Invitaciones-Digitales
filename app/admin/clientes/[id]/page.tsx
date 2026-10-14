@@ -7,6 +7,7 @@ import { OPENINGS, PLANS, THEMES, money, paymentState } from '@/lib/catalog'
 import Icon from '@/components/ui/Icon'
 import s from '@/components/panel/panel.module.css'
 import ClientActions from '../ClientActions'
+import UpgradeActions from './UpgradeActions'
 
 export const metadata: Metadata = { title: 'Ficha de cliente' }
 
@@ -43,6 +44,16 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
         </div>
         <ClientActions client={client} afterDelete="/admin/clientes" />
       </header>
+
+      {client.upgrade_plan_id && <section className={`${s.card} ${s.highlight}`} aria-labelledby="upgrade-title">
+        <div className={s.cardHeader}><div><h2 id="upgrade-title" className={s.cardTitle}>Mejora de plan pendiente</h2>
+          <p className={s.cardDesc}>De {plan?.name ?? '—'} a {PLANS.find(p => p.id === client.upgrade_plan_id)?.name} · diferencia {client.upgrade_price ? money(client.upgrade_price) : '—'}</p></div></div>
+        <dl className={s.infoList}>
+          <div><dt>Referencia</dt><dd>{client.upgrade_reference || 'Todavía no avisó el pago'}</dd></div>
+          <div><dt>Aviso de pago</dt><dd>{formatDate(client.upgrade_reported_at, true)}</dd></div>
+        </dl>
+        <UpgradeActions clientId={client.id} reported={!!client.upgrade_reported_at} />
+      </section>}
 
       {counts && <div className={s.stats}>
         <div className={s.stat}><span className={s.statLabel}>Respuestas</span><span className={s.statValue}>{counts.guests}</span></div>

@@ -9,6 +9,7 @@ import { toast } from '@/lib/toast'
 import Invitation from '@/app/inv/Invitation'
 import Icon, { type IconName } from '@/components/ui/Icon'
 import MediaUpload from '@/components/panel/MediaUpload'
+import GalleryEditor from '@/components/panel/GalleryEditor'
 import s from '@/components/panel/panel.module.css'
 
 type Form = Omit<EventRecord, 'event_date' | 'venue' | 'primary_color' | 'secondary_color' | 'max_capacity'> & {
@@ -22,7 +23,8 @@ const SECTIONS: { id: string; title: string; summary: string; icon: IconName }[]
   { id: 'contenido', title: 'Contenido', summary: 'Mensaje, itinerario y vestimenta', icon: 'edit' },
   { id: 'confirmaciones', title: 'Confirmaciones', summary: 'Cómo responden tus invitados', icon: 'users' },
   { id: 'regalos', title: 'Mesa de regalos', summary: 'Datos para transferencias', icon: 'gift' },
-  { id: 'multimedia', title: 'Fotos y música', summary: 'Portada, canción y álbum', icon: 'image' },
+  { id: 'galeria', title: 'Galería', summary: 'Varias fotos y cómo se muestran', icon: 'image' },
+  { id: 'multimedia', title: 'Portada y música', summary: 'Portada, canción y álbum', icon: 'image' },
 ]
 
 const CONTENT: Record<string, ContentField[]> = {
@@ -293,6 +295,9 @@ export default function Editor({ event, plan }: { event: EventRecord; plan: stri
             <span className={s.hint}>Al reservar un regalo, tu invitado verá un botón para avisarte por WhatsApp a este número. Código de país y número, sin espacios. Ej.: 5491122334455.</span>
           </label>}
         </>)}
+
+        {section('galeria', <GalleryEditor photos={form.content.gallery ?? ''} style={form.content.gallery_style ?? ''} title={form.content.gallery_title ?? ''}
+          onPhotos={value => setContent('gallery', value)} onStyle={value => setContent('gallery_style', value)} onTitle={value => setContent('gallery_title', value)} />)}
 
         {section('multimedia', <>
           <MediaUpload kind="photo" label="Foto de portada" optional value={form.content.photo_url ?? ''} onChange={url => setContent('photo_url', url)}

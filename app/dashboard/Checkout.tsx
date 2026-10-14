@@ -8,6 +8,7 @@ import { sendJson } from '@/lib/request'
 import { toast } from '@/lib/toast'
 import { track } from '@/lib/analytics'
 import Icon from '@/components/ui/Icon'
+import ChangePlan from './ChangePlan'
 import s from '@/components/panel/panel.module.css'
 
 type Catalog = Awaited<ReturnType<typeof getCatalog>>
@@ -97,6 +98,7 @@ export default function Checkout({ account, catalog }: { account: ClientRecord; 
             </div>
             <button className={`${s.btnPrimary} ${s.block}`} disabled={busy}>{busy ? <><span className={s.spinner} />Enviando…</> : 'Avisar mi pago'}</button>
           </form>}
+          {!suspended && !reported && account.plan_id && <ChangePlan current={account.plan_id} prices={Object.fromEntries(catalog.plans.map(item => [item.id, item.price === null ? null : Number(item.price)]))} />}
           {error && <p role="alert" className={s.formError}><Icon name="alert" size={16} />{error}</p>}
           <button type="button" className={`${s.btnGhost} ${s.block}`} onClick={() => startRefresh(() => router.refresh())} disabled={refreshing}>
             {refreshing ? <span className={s.spinner} /> : <Icon name="refresh" size={16} />}Actualizar estado
