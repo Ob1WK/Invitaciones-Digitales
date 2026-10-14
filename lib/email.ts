@@ -5,7 +5,7 @@ import { absoluteUrl, SITE_NAME } from './site'
 
 const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-type Message = { to: string; subject: string; html: string; text: string }
+type Message = { to: string; subject: string; html: string; text: string; urgent?: boolean }
 
 export async function sendEmail(message: Message) {
   const key = process.env.RESEND_API_KEY
@@ -18,7 +18,11 @@ export async function sendEmail(message: Message) {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: message.to, subject: message.subject, html: message.html, text: message.text }),
+      body: JSON.stringify({
+        from, to: message.to, subject: message.subject, html: message.html, text: message.text,
+        // Avisos para el administrador: cabeceras de prioridad alta (algunos clientes de correo las respetan).
+        ...(message.urgent ? { headers: { 'X-Priority': '1', Importance: 'high', Priority: 'urgent' } } : {}),
+      }),
       signal: AbortSignal.timeout(10000),
     })
     if (!res.ok) { console.error('[email] El proveedor rechazó el envío:', res.status, await res.text().catch(() => '')); return false }
@@ -50,8 +54,8 @@ ${footnote ? `<p style="margin:18px 0 0;font-size:12px;line-height:1.5;color:#8a
   return { html, text }
 }
 
-export function mail(to: string, subject: string, layout: Layout) {
-  return sendEmail({ to, subject, ...render(layout) })
+export function mail(to: string, subject: string, layout: Layout, urgent = false) {
+  return sendEmail({ to, subject, urgent, ...render(layout) })
 }
 
 // Mensajes del sistema. Cada función devuelve si el correo se envió; el flujo que la llama nunca depende del resultado.
@@ -96,12 +100,12 @@ export const emails = {
     title: 'Se registró un cliente nuevo',
     paragraphs: [`${name} (${email}) creó una cuenta.`, 'Todavía no hizo el pedido: te avisamos cuando elija un plan y cuando avise su transferencia.'],
     button: { label: 'Ver clientes', href: absoluteUrl('/admin/clientes') },
-  }),
+  }, true),
   upgradeReported: (to: string, client: string, planName: string, amount: string, reference: string) => mail(to, `Mejora de plan avisada: ${client}`, {
     title: 'Hay una mejora de plan para revisar',
     paragraphs: [`${client} quiere pasar al plan ${planName} y avisó una transferencia por ${amount}.`, `Referencia: ${reference}`],
     button: { label: 'Revisar en administración', href: absoluteUrl('/admin') },
-  }),
+  }, true),
   upgradeApproved: (to: string, name: string, planName: string) => mail(to, `Tu plan ahora es ${planName}`, {
     title: `¡Listo${name ? `, ${name.split(' ')[0]}` : ''}! Mejoraste a ${planName}`,
     paragraphs: ['Verificamos la diferencia y tu plan ya está actualizado. Las nuevas funciones aparecen en tu panel.'],
@@ -111,7 +115,7 @@ export const emails = {
     title: 'Hay un pago para revisar',
     paragraphs: [`${client} avisó una transferencia por ${amount}.`, `Referencia: ${reference}`],
     button: { label: 'Revisar en administración', href: absoluteUrl('/admin') },
-  }),
+  }, true),
   newRsvp: (to: string, eventName: string, guest: string, status: 'confirmed' | 'declined', people: number) => mail(to, status === 'confirmed' ? `${guest} confirmó su asistencia` : `${guest} no podrá asistir`, {
     title: status === 'confirmed' ? `${guest} confirmó (${people} ${people === 1 ? 'persona' : 'personas'})` : `${guest} no podrá asistir`,
     paragraphs: [`Respuesta nueva para “${eventName}”. Podés ver todas las confirmaciones y exportarlas desde tu panel.`],
@@ -131,5 +135,5 @@ export const emails = {
     paragraphs: [`Pasaron 30 días desde tu evento y “${eventName}” se eliminó junto con sus datos. Gracias por habernos elegido. Cuando tengas otra celebración, tu cuenta sigue activa para crear una nueva.`],
     button: { label: 'Crear una nueva invitación', href: absoluteUrl('/dashboard') },
   }),
-  alert: (to: string, subject: string, detail: string) => mail(to, subject, { title: subject, paragraphs: detail.split('\n').filter(Boolean).slice(0, 12) }),
+  alert: (to: string, subject: string, detail: string) => mail(to, subject, { title: subject, paragraphs: detail.split('\n').filter(Boolean).slice(0, 12) }, true),
 }
