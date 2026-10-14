@@ -8,7 +8,9 @@ export async function POST(req: Request) {
   const auth = await requireClient('checkout')
   if (auth.response) return auth.response
   const body = await req.json().catch(() => null)
-  if (!PLANS.some(p => p.id === body?.plan) || !THEMES.some(t => t.id === body?.theme) || !OPENINGS.some(item => item.id === body?.opening)) return Response.json({ error: 'Elegí un plan, un tema y una apertura.' }, { status: 400 })
+  // El diseño y la apertura se eligen en el editor; si llegan acá (flujo anterior) se validan y se aplican.
+  const hasDesign = body?.theme !== undefined || body?.opening !== undefined
+  if (!PLANS.some(p => p.id === body?.plan) || (hasDesign && (!THEMES.some(t => t.id === body?.theme) || !OPENINGS.some(item => item.id === body?.opening)))) return Response.json({ error: 'Elegí un plan válido.' }, { status: 400 })
   try {
     let quoted = ''
     await db.begin(async sql => {
@@ -21,10 +23,11 @@ export async function POST(req: Request) {
       quoted = String(plan.price)
       const [event] = await sql`SELECT id FROM events WHERE client_id = ${auth.session.userId} LIMIT 1`
       if (event) {
-        await sql`UPDATE events SET template_id = ${body.theme}, content = jsonb_set(COALESCE(content, '{}'::jsonb), '{opening_style}', to_jsonb(${body.opening}::text), true) WHERE id = ${event.id}`
+        await sql`UPDATE events SET event_type = ${body.plan === 'full' ? 'both' : 'invitation'} WHERE id = ${event.id}`
+        if (hasDesign) await sql`UPDATE events SET template_id = ${body.theme}, content = jsonb_set(COALESCE(content, '{}'::jsonb), '{opening_style}', to_jsonb(${body.opening}::text), true) WHERE id = ${event.id}`
       } else {
         await sql`INSERT INTO events(client_id, slug, event_name, event_type, template_id, content)
-          VALUES (${auth.session.userId}, ${'evento-' + crypto.randomUUID().replace(/-/g, '').slice(0, 10)}, 'Nuestra celebración', ${body.plan === 'full' ? 'both' : 'invitation'}, ${body.theme}, ${sql.json({ opening_style: body.opening })})`
+          VALUES (${auth.session.userId}, ${'evento-' + crypto.randomUUID().replace(/-/g, '').slice(0, 10)}, 'Nuestra celebración', ${body.plan === 'full' ? 'both' : 'invitation'}, ${hasDesign ? body.theme : 'boho'}, ${sql.json({ opening_style: hasDesign ? body.opening : 'envelope' })})`
       }
     })
     after(async () => {

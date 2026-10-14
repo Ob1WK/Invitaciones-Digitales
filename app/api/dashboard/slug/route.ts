@@ -16,7 +16,7 @@ function candidates(base: string, eventDate: string | null) {
 
 // Disponibilidad de una dirección para la invitación del cliente (la consulta el editor mientras escribe).
 export async function GET(req: Request) {
-  const auth = await requireClient()
+  const auth = await requireClient('editor')
   if (auth.response) return auth.response
   const slug = (new URL(req.url).searchParams.get('slug') ?? '').trim().toLowerCase()
   const problem = slugError(slug)

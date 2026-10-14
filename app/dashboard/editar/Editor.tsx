@@ -1,5 +1,6 @@
 'use client'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { EventRecord } from '@/lib/data'
 import { OPENINGS, THEMES, hasFeature } from '@/lib/catalog'
@@ -63,11 +64,27 @@ function normalize(event: EventRecord): Form {
 
 const noopSubscribe = () => () => {}
 
-export default function Editor({ event, plan }: { event: EventRecord; plan: string }) {
+// Punto de partida que llega desde la galería de diseños.
+function withPreset(form: Form, preset: { theme?: string; opening?: string }): Form {
+  const theme = THEMES.find(item => item.id === preset.theme)
+  const previous = THEMES.find(item => item.id === form.template_id)
+  return {
+    ...form,
+    ...(theme ? {
+      template_id: theme.id,
+      primary_color: !previous || form.primary_color === previous.color ? theme.color : form.primary_color,
+      secondary_color: !previous || form.secondary_color === previous.color ? theme.color : form.secondary_color,
+    } : {}),
+    content: { ...form.content, ...(preset.opening ? { opening_style: preset.opening } : {}) },
+  }
+}
+
+export default function Editor({ event, plan, status, preset = {} }: { event: EventRecord; plan: string; status: string; preset?: { theme?: string; opening?: string } }) {
   const router = useRouter()
+  const approved = status === 'approved'
   const host = useSyncExternalStore(noopSubscribe, () => window.location.host, () => 'invitaciones-digitales.com.ar')
   const [saved, setSaved] = useState(() => normalize(event))
-  const [form, setForm] = useState(saved)
+  const [form, setForm] = useState(() => withPreset(saved, preset))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [device, setDevice] = useState<'phone' | 'desktop'>('phone')
@@ -187,12 +204,16 @@ export default function Editor({ event, plan }: { event: EventRecord; plan: stri
       <div>
         <p className={s.eyebrow}>Editor</p>
         <h1 className={s.pageTitle}>Personalizá tu invitación</h1>
-        <p className={s.pageSubtitle}>La vista previa cambia mientras escribís. Guardá para publicar los cambios en tu enlace.</p>
+        <p className={s.pageSubtitle}>{approved ? 'La vista previa cambia mientras escribís. Guardá para publicar los cambios en tu enlace.' : 'La vista previa cambia mientras escribís. Guardá para conservar tu avance.'}</p>
       </div>
       <div className={s.headerActions}>
-        <a href={'/' + saved.slug} target="_blank" rel="noreferrer" className={s.btnGhost}><Icon name="external" size={16} />Ver publicada</a>
+        {approved
+          ? <a href={'/' + saved.slug} target="_blank" rel="noreferrer" className={s.btnGhost}><Icon name="external" size={16} />Ver publicada</a>
+          : <Link href="/dashboard" className={s.btnPrimary}><Icon name="card" size={16} />{status === 'pending' ? 'Ver mi pedido' : 'Elegir plan y publicar'}</Link>}
       </div>
     </header>
+
+    {!approved && <p className={s.formNotice} role="status"><Icon name="info" /><span><strong>Es un borrador.</strong> Armala con tranquilidad: se publica cuando elegís un plan y verificamos tu transferencia. {status === 'pending' ? 'Tu pedido ya está en curso.' : 'No pagás nada hasta que estés conforme.'}</span></p>}
 
     <div className={s.editorLayout}>
       <form ref={formRef} className={s.editorForm} onSubmit={e => { e.preventDefault(); void save() }}>

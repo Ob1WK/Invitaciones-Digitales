@@ -1,6 +1,7 @@
 'use client'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { OPENINGS, PLANS, THEMES, money } from '@/lib/catalog'
 import type { ClientRecord } from '@/lib/data'
 import type { getCatalog } from '@/lib/checkout'
@@ -21,11 +22,10 @@ function CopyButton({ value, label }: { value: string; label: string }) {
   return <button type="button" className={s.iconBtn} onClick={copy} aria-label={`Copiar ${label}`} title={`Copiar ${label}`}><Icon name="copy" size={16} /></button>
 }
 
-export default function Checkout({ account, catalog }: { account: ClientRecord; catalog: Catalog }) {
+export default function Checkout({ account, catalog, design }: { account: ClientRecord; catalog: Catalog; design: { theme: string; opening: string; edited: boolean } }) {
   const router = useRouter()
   const [plan, setPlan] = useState('full')
-  const [theme, setTheme] = useState('boho')
-  const [opening, setOpening] = useState('envelope')
+  const { theme, opening } = design
   const [busy, setBusy] = useState(false)
   const [refreshing, startRefresh] = useTransition()
   const [error, setError] = useState('')
@@ -59,6 +59,11 @@ export default function Checkout({ account, catalog }: { account: ClientRecord; 
           <p className={s.pageSubtitle}>{suspended ? 'La publicación y el editor están pausados por administración. Tus datos siguen guardados.' : reported ? 'Recibimos tu aviso. Cuando confirmemos la transferencia se habilita el editor y tu invitación queda publicada.' : 'Transferí el importe exacto y avisanos desde acá. Habilitamos tu invitación apenas verificamos el pago.'}</p>
         </div>
       </header>
+
+      {!suspended && <Link href="/dashboard/editar" className={s.formNotice} style={{ textDecoration: 'none' }}>
+        <Icon name="edit" />
+        <span><strong>Mientras verificamos tu pago, dejá lista tu invitación.</strong> Podés completar los datos, subir fotos y ver cómo queda. Se publica apenas se habilite →</span>
+      </Link>}
 
       {!suspended && <ol className={s.steps} aria-label="Progreso del pedido">
         <li className={s.step} data-state="done">Plan y diseño</li>
@@ -116,19 +121,19 @@ export default function Checkout({ account, catalog }: { account: ClientRecord; 
     <header className={s.pageHeader}>
       <div>
         <p className={s.eyebrow}>{firstName ? `Hola, ${firstName}` : 'Tu cuenta está lista'}</p>
-        <h1 className={s.pageTitle}>Elegí cómo querés celebrar</h1>
-        <p className={s.pageSubtitle}>Combiná plan, diseño y apertura. Después podés cambiar colores, textos y hasta el diseño desde el editor.</p>
+        <h1 className={s.pageTitle}>Elegí tu plan</h1>
+        <p className={s.pageSubtitle}>Armá tu invitación primero y pagá cuando estés conforme: el editor y la vista previa son gratis. La publicamos cuando verificamos tu transferencia.</p>
       </div>
     </header>
 
     <ol className={s.steps} aria-label="Pasos">
-      <li className={s.step} data-state="current">Plan y diseño</li>
+      <li className={s.step} data-state="current">Plan</li>
       <li className={s.step}>Transferencia</li>
       <li className={s.step}>Verificación</li>
       <li className={s.step}>Editar y compartir</li>
     </ol>
 
-    <form className={s.checkoutLayout} onSubmit={e => { e.preventDefault(); void send('POST', { plan, theme, opening }, '¡Listo! Te mostramos los datos para transferir.') }}>
+    <form className={s.checkoutLayout} onSubmit={e => { e.preventDefault(); void send('POST', { plan }, '¡Listo! Te mostramos los datos para transferir.') }}>
       <div className={s.form} style={{ gap: 32 }}>
         <fieldset className={s.field} style={{ border: 0, gap: 14 }}>
           <legend className={s.cardTitle} style={{ marginBottom: 14 }}>1 · Plan</legend>
@@ -145,26 +150,17 @@ export default function Checkout({ account, catalog }: { account: ClientRecord; 
           })}</div>
         </fieldset>
 
-        <fieldset className={s.field} style={{ border: 0, gap: 14 }}>
-          <legend className={s.cardTitle} style={{ marginBottom: 14 }}>2 · Diseño</legend>
-          <div className={s.choiceGrid}>{THEMES.map(t => <label className={s.choiceCard} key={t.id}>
-            <input type="radio" name="theme" value={t.id} checked={theme === t.id} onChange={() => setTheme(t.id)} />
-            <span className={s.choiceCheck}><Icon name="check" size={13} /></span>
-            <div className={s.themeSwatch} data-theme={t.id} style={{ background: t.background, color: t.ink }}><span style={{ color: t.color }}>{t.symbol}</span><p>Sofía & Juan</p></div>
-            <strong>{t.name}</strong><small>{t.detail}</small>
-            <a className={s.choiceLink} href={`/temas/${t.id}?apertura=${opening}`} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()}>Ver ejemplo<Icon name="external" size={13} /></a>
-          </label>)}</div>
-        </fieldset>
-
-        <fieldset className={s.field} style={{ border: 0, gap: 14 }}>
-          <legend className={s.cardTitle} style={{ marginBottom: 14 }}>3 · Apertura animada</legend>
-          <div className={s.choiceGrid}>{OPENINGS.map(item => <label className={s.choiceCard} key={item.id}>
-            <input type="radio" name="opening" value={item.id} checked={opening === item.id} onChange={() => setOpening(item.id)} />
-            <span className={s.choiceCheck}><Icon name="check" size={13} /></span>
-            <div className={s.openingSwatch} data-opening={item.id}><span>{item.symbol}</span></div>
-            <strong>{item.name}</strong><small>{item.detail}</small>
-          </label>)}</div>
-        </fieldset>
+        <section className={s.card} aria-labelledby="design-title">
+          <div className={s.cardHeader}>
+            <div><h2 id="design-title" className={s.cardTitle}>2 · Tu diseño</h2>
+              <p className={s.cardDesc}>{design.edited ? 'Ya empezaste a armarla. El diseño y la apertura se cambian desde el editor, con vista previa en vivo.' : 'Elegís el diseño, los colores y la apertura animada en el editor, con vista previa en vivo. Podés hacerlo antes o después de pagar.'}</p></div>
+          </div>
+          <dl className={s.summaryList} style={{ marginBottom: 14 }}>
+            <div><dt>Diseño</dt><dd>{THEMES.find(item => item.id === theme)?.name ?? '—'}</dd></div>
+            <div><dt>Apertura</dt><dd>{OPENINGS.find(item => item.id === opening)?.name ?? '—'}</dd></div>
+          </dl>
+          <Link href="/dashboard/editar" className={s.btnPrimary}><Icon name="edit" size={16} />{design.edited ? 'Seguir con mi invitación' : 'Armar mi invitación'}</Link>
+        </section>
       </div>
 
       <aside className={`${s.card} ${s.summary}`} aria-label="Resumen del pedido">

@@ -31,7 +31,19 @@ try {
   users.push(client.id)
   assert.equal(client.role,'client'); assert.equal(client.payment_status,'draft')
   assert.equal((await call('/api/admin/settings',{},clientCookie)).status,403)
-  assert.equal((await call('/api/dashboard/invitation',{},clientCookie,'PUT')).status,403)
+  // Borrador: antes de pagar ya se puede armar la invitación (editor y subida de fotos), pero no se publica ni hay invitados ni regalos.
+  assert.equal((await call('/api/dashboard/invitation',{},clientCookie,'PUT')).status,400)
+  const draftView = await fetch(base+'/dashboard/editar',{headers:{Cookie:clientCookie},redirect:'manual'})
+  assert.equal(draftView.status,200); assert((await draftView.text()).includes('Es un borrador'))
+  const [draftEvent] = await db`SELECT id, slug FROM events WHERE client_id = ${client.id}`
+  assert(draftEvent, 'abrir el editor crea el borrador')
+  const draftPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+  assert.equal((await fetch(base+'/api/dashboard/media?kind=photo',{method:'POST',headers:{Cookie:clientCookie,'Content-Type':'image/png'},body:draftPng})).status,201)
+  const draftSave = await call('/api/dashboard/invitation',{event_name:'Borrador de prueba',event_date:'2027-11-07',venue:'Salón',template_id:'moderno',primary_color:'#d6b978',secondary_color:'#d6b978',max_capacity:'',content:{opening_style:'curtain'}},clientCookie,'PUT')
+  assert.equal(draftSave.status,200)
+  assert.equal((await fetch(base+'/'+draftEvent.slug)).status,404,'el borrador no se publica')
+  assert.equal((await call('/api/guests',undefined,clientCookie,'GET')).status,403)
+  assert.equal((await call('/api/gifts',{event_id:draftEvent.id,name:'Antes de pagar'},clientCookie)).status,403)
   assert.equal((await call('/api/checkout',{plan:'full',theme:'boho',opening:'inventada'},clientCookie)).status,400)
   const checkout = await call('/api/checkout',{plan:'full',theme:'boho',opening:'curtain',price:1,payment_status:'approved'},clientCookie)
   assert.equal(checkout.status,200)
@@ -39,6 +51,8 @@ try {
   assert.equal(Number(ordered.quoted_price),3000); assert.equal(ordered.payment_status,'pending')
   const [event] = await db`SELECT * FROM events WHERE client_id = ${client.id}`
   assert.equal(event.content.opening_style,'curtain')
+  assert.equal(event.id,draftEvent.id,'el pedido usa el borrador existente')
+  assert.equal(event.template_id,'boho')
   assert.equal((await fetch(base+'/inv/'+event.slug)).status,404)
   assert.equal((await call('/api/checkout',{reference:'Transferencia de prueba'},clientCookie,'PATCH')).status,200)
   assert.equal((await call('/api/admin/clients/'+client.id,{payment_status:'approved'},adminCookie,'PATCH')).status,200)
@@ -162,6 +176,20 @@ try {
   // --- Foto propia para la apertura Polaroid ---
   assert.equal((await call('/api/dashboard/invitation',{...value,content:{...value.content,opening_style:'polaroid',opening_photo_url:uploaded}},clientCookie,'PUT')).status,200)
   assert.equal((await call('/api/dashboard/invitation',{...value,content:{...value.content,opening_style:'polaroid',opening_photo_url:'javascript:alert(1)'}},clientCookie,'PUT')).status,400)
+
+  // --- Flujo nuevo: se arma la invitación primero y el pedido solo elige el plan ---
+  const fresh = await call('/api/auth/register',{email:'fresh-'+suffix+'@test.invalid',name:'Cliente nuevo',terms:true,password})
+  assert.equal(fresh.status,201)
+  const [freshAccount] = await db`SELECT id FROM accounts WHERE email = ${'fresh-'+suffix+'@test.invalid'}`
+  users.push(freshAccount.id)
+  assert.equal((await fetch(base+'/dashboard/editar?tema=artdeco&apertura=stars',{headers:{Cookie:fresh.cookie},redirect:'manual'})).status,200)
+  const freshSave = await call('/api/dashboard/invitation',{event_name:'Armada antes de pagar',event_date:'2027-12-01',venue:'Quinta',template_id:'moderno',primary_color:'#d6b978',secondary_color:'#d6b978',max_capacity:'',content:{opening_style:'doors'}},fresh.cookie,'PUT')
+  assert.equal(freshSave.status,200)
+  assert.equal((await call('/api/checkout',{plan:'panel'},fresh.cookie)).status,200)
+  const [freshEvent] = await db`SELECT template_id, event_name, event_type, content FROM events WHERE client_id = ${freshAccount.id}`
+  assert.equal(freshEvent.template_id,'moderno'); assert.equal(freshEvent.event_name,'Armada antes de pagar')
+  assert.equal(freshEvent.event_type,'invitation'); assert.equal(freshEvent.content.opening_style,'doors')
+  assert.equal((await db`SELECT count(*)::int AS n FROM events WHERE client_id = ${freshAccount.id}`)[0].n,1)
 
   // --- Mejora de plan: solo hacia arriba, abonando la diferencia y con aprobación del administrador ---
   await db`UPDATE accounts SET payment_status='approved', plan_id='whatsapp', quoted_price=1000 WHERE id = ${resetAccount.id}`

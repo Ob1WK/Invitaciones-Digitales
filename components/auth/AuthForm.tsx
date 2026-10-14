@@ -38,7 +38,8 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         ? await sendJson('/api/auth/register', 'POST', { name, email, password, website: trap, terms: accepted })
         : await sendJson<{ destination: string }>('/api/auth/login', 'POST', { email, password })
       if (register) track('Registro')
-      router.replace('destination' in data && typeof data.destination === 'string' ? data.destination : '/dashboard')
+      // Quien se registra va directo a armar su invitación (el pago se pide al publicar).
+      router.replace('destination' in data && typeof data.destination === 'string' ? data.destination : register ? '/dashboard/editar' : '/dashboard')
       router.refresh()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pudimos conectar. Intentá nuevamente.')
@@ -73,9 +74,9 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       </label>}
       {error && <p className={s.error} role="alert"><Icon name="alert" size={16} />{error}</p>}
       <button type="submit" className={s.submit} disabled={busy}>
-        {busy ? <><span className={s.spinner} />{register ? 'Creando tu cuenta…' : 'Ingresando…'}</> : <>{register ? 'Crear cuenta y ver planes' : 'Ingresar'}<Icon name="arrowRight" size={17} /></>}
+        {busy ? <><span className={s.spinner} />{register ? 'Creando tu cuenta…' : 'Ingresando…'}</> : <>{register ? 'Crear cuenta y armar mi invitación' : 'Ingresar'}<Icon name="arrowRight" size={17} /></>}
       </button>
-      {register && <p className={s.fine}>Crear la cuenta es gratis. Elegís el plan y el diseño después, sin compromiso.</p>}
+      {register && <p className={s.fine}>Crear la cuenta y armar tu invitación es gratis. Elegís el plan y pagás recién cuando querés publicarla.</p>}
     </form>
   )
 }

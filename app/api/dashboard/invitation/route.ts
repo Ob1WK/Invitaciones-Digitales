@@ -2,9 +2,10 @@ import { requireClient } from '@/lib/auth/client'
 import { db } from '@/lib/db'
 import { parseInvitation } from '@/lib/invitation'
 import { slugError } from '@/lib/slug'
+import { ensureEvent } from '@/lib/data'
 import { refreshInvitation } from '@/lib/invitation-cache'
 export async function PUT(req: Request) {
-  const auth = await requireClient()
+  const auth = await requireClient('editor')
   if (auth.response) return auth.response
   try {
     const body = await req.json()
@@ -12,9 +13,10 @@ export async function PUT(req: Request) {
     const nextSlug = typeof body?.slug === 'string' ? body.slug.trim().toLowerCase() : ''
     if (auth.session.plan_id === 'whatsapp' && !value.content.whatsapp) throw new Error('Tu plan necesita un WhatsApp para recibir confirmaciones.')
     const touched: string[] = []
+    await ensureEvent(auth.session.userId)
     await db.begin(async sql => {
       const [account] = await sql`SELECT payment_status FROM accounts WHERE id = ${auth.session.userId} FOR SHARE`
-      if (account.payment_status !== 'approved') throw new Error('Tu invitación está suspendida.')
+      if (account.payment_status === 'suspended') throw new Error('Tu invitación está suspendida.')
       const [event] = await sql`SELECT id, slug FROM events WHERE client_id = ${auth.session.userId} LIMIT 1 FOR UPDATE`
       if (!event) throw new Error('No se encontró tu evento.')
       touched.push(event.slug)

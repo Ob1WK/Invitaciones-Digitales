@@ -83,3 +83,23 @@ export const getEventForClient = cache(async function getEventForClient(clientId
   `
   return rows[0] ?? null
 })
+
+// Todo cliente tiene su invitación desde el primer ingreso (borrador): se crea al abrir el editor.
+export async function ensureEvent(clientId: string) {
+  await db.begin(async sql => {
+    await sql`SELECT pg_advisory_xact_lock(hashtext(${clientId}))`
+    const [existing] = await sql`SELECT id FROM events WHERE client_id = ${clientId} LIMIT 1`
+    if (existing) return
+    await sql`INSERT INTO events(client_id, slug, event_name, event_type, template_id, content)
+      VALUES (${clientId}, ${'evento-' + crypto.randomUUID().replace(/-/g, '').slice(0, 10)}, 'Nuestra celebración', 'invitation', 'boho', ${sql.json({ opening_style: 'envelope' })})`
+  })
+}
+
+// Lectura directa (sin la memoria de la petición): el editor la usa justo después de crear el borrador.
+export async function loadEventForClient(clientId: string) {
+  const rows = await db<EventRecord[]>`
+    SELECT e.*, e.event_date::text AS event_date
+    FROM events e WHERE client_id = ${clientId} ORDER BY created_at LIMIT 1
+  `
+  return rows[0] ?? null
+}

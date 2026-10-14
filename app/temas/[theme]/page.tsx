@@ -34,7 +34,7 @@ export default async function Page({ params, searchParams }: Props) {
       opening={opening}
       occasion={occasion}
       back={client ? { href: '/dashboard', label: 'Volver a mi panel' } : { href: '/#plantillas', label: 'Ver todos los diseños' }}
-      cta={client ? { href: '/dashboard', label: choosing ? 'Elegir este diseño' : 'Ir a mi panel', short: choosing ? 'Elegir' : 'Panel' } : { href: '/registro', label: 'Crear mi invitación', short: 'Crear' }}
+      cta={client ? { href: choosing ? `/dashboard/editar?tema=${theme}&apertura=${opening}` : '/dashboard', label: choosing ? 'Usar este diseño' : 'Ir a mi panel', short: choosing ? 'Usar' : 'Panel' } : { href: '/registro', label: 'Crear mi invitación', short: 'Crear' }}
     />
     <Invitation key={`${theme}-${opening}-${occasion}`} preview event={{
       slug: 'ejemplo', event_name: sample.event_name, event_date: sample.event_date, venue: sample.venue,

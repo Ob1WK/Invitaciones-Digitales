@@ -14,7 +14,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const approved = user.payment_status === 'approved'
 
   const items: NavItem[] = [{ href: '/dashboard', label: approved ? 'Resumen' : 'Mi pedido', icon: 'home', exact: true }]
-  if (approved) items.push({ href: '/dashboard/editar', label: 'Editar invitación', icon: 'edit' })
+  if (user.payment_status !== 'suspended') items.push({ href: '/dashboard/editar', label: 'Editar invitación', icon: 'edit' })
   if (approved && hasFeature(user.plan_id, 'guests')) items.push({ href: '/dashboard/invitados', label: 'Invitados', icon: 'users' })
   if (approved && hasFeature(user.plan_id, 'gifts')) items.push({ href: '/dashboard/regalos', label: 'Lista de regalos', icon: 'gift' })
 

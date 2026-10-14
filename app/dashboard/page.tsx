@@ -24,7 +24,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const [event, client] = await Promise.all([getEventForClient(user.userId), getClient(user.userId)])
   if (!client) redirect('/login')
   const catalog = await getCatalog()
-  if (user.payment_status !== 'approved') return <Checkout account={client} catalog={catalog} />
+  if (user.payment_status !== 'approved') {
+    // Borrador: el cliente ya puede armar la invitación; acá elige el plan y paga cuando quiere publicarla.
+    const content = event?.content ?? {}
+    const edited = !!event && (event.event_name !== DEFAULT_EVENT_NAME || !!event.event_date || !!event.venue || !!content.message || !!content.photo_url)
+    return <Checkout account={client} catalog={catalog} design={{ theme: event?.template_id ?? 'boho', opening: content.opening_style ?? 'envelope', edited }} />
+  }
 
   const showGuests = hasFeature(user.plan_id, 'guests') && event?.event_type !== 'gift_list'
   const showGifts = hasFeature(user.plan_id, 'gifts') && event?.event_type !== 'invitation'
