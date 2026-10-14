@@ -159,6 +159,10 @@ try {
   assert.equal((await call('/api/dashboard/invitation',{...value,content:{...value.content,gallery,gallery_style:'inventado'}},clientCookie,'PUT')).status,400)
   assert.equal((await call('/api/dashboard/invitation',{...value,content:{...value.content,gallery:'javascript:alert(1)'}},clientCookie,'PUT')).status,400)
 
+  // --- Foto propia para la apertura Polaroid ---
+  assert.equal((await call('/api/dashboard/invitation',{...value,content:{...value.content,opening_style:'polaroid',opening_photo_url:uploaded}},clientCookie,'PUT')).status,200)
+  assert.equal((await call('/api/dashboard/invitation',{...value,content:{...value.content,opening_style:'polaroid',opening_photo_url:'javascript:alert(1)'}},clientCookie,'PUT')).status,400)
+
   // --- Mejora de plan: solo hacia arriba, abonando la diferencia y con aprobación del administrador ---
   await db`UPDATE accounts SET payment_status='approved', plan_id='whatsapp', quoted_price=1000 WHERE id = ${resetAccount.id}`
   const upCookie = (await call('/api/auth/login',{email:'reset-'+suffix+'@test.invalid',password:'otraclave123'})).cookie

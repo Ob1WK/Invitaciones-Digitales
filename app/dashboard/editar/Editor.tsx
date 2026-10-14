@@ -259,6 +259,8 @@ export default function Editor({ event, plan }: { event: EventRecord; plan: stri
             <select className={s.select} value={form.content.opening_style ?? 'envelope'} onChange={e => setContent('opening_style', e.target.value)}>{OPENINGS.map(item => <option value={item.id} key={item.id}>{item.name} — {item.detail}</option>)}</select>
             <span className={s.hint}>Podés reproducirla con “Ver apertura” en la vista previa.</span>
           </label>
+          {form.content.opening_style === 'polaroid' && <MediaUpload kind="photo" label="Foto de la polaroid" optional value={form.content.opening_photo_url ?? ''} onChange={url => setContent('opening_photo_url', url)}
+            hint="Es la foto que se revela en la apertura. Si no subís una, se usa la foto de portada." />}
           <div className={s.fieldRow}>
             <label className={s.field}><span className={s.label}>Color principal</span>
               <span className={s.colorField}><input type="color" value={form.primary_color} onChange={e => set('primary_color', e.target.value)} /><code>{form.primary_color}</code></span>

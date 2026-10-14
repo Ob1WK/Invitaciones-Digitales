@@ -13,6 +13,7 @@ export const FIELDS = [
   ['bank_cbu', 'CBU / CVU para regalos', 'text'],
   ['bank_name', 'Banco para regalos', 'text'],
   ['photo_url', 'URL de foto de portada', 'url'],
+  ['opening_photo_url', 'Foto de la apertura Polaroid', 'url'],
   ['music_url', 'URL de la música (MP3 o M4A)', 'url'],
   ['album_url', 'Enlace al álbum compartido', 'url'],
   ['album_message', 'Indicaciones para subir fotos', 'textarea'],

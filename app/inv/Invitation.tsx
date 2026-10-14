@@ -259,7 +259,7 @@ export default function Invitation({ event, guest = null, preview = false, embed
   return <article ref={invitationRef} className={`${s.invitation} ${invitationFonts}`} data-theme={theme.id} data-phase={phase} data-preview={embedded || undefined}
     style={{ '--paper': theme.background, '--ink': theme.ink, '--accent': event.primary_color || theme.color, '--secondary': event.secondary_color || theme.color, '--hero-delay': `${heroDelay}ms` } as CSSProperties}>
     {music && <><audio ref={audio} src={music} loop preload="none" /><button type="button" className={s.music} data-playing={playing || undefined} onClick={toggleMusic} aria-label={playing ? 'Pausar música' : 'Reproducir música'} aria-pressed={playing}><span className={s.bars} aria-hidden="true"><i /><i /><i /></span>{playing ? 'Pausar' : 'Música'}</button></>}
-    {phase !== 'open' && <Opening guestName={guest?.name} style={openingStyle} names={names} monogram={monogram} headline={headline} date={shortDate || date} photo={photo} leaving={phase === 'opening'} onOpen={openInvitation} eventName={event.event_name} />}
+    {phase !== 'open' && <Opening guestName={guest?.name} style={openingStyle} names={names} monogram={monogram} headline={headline} date={shortDate || date} photo={httpUrl(c.opening_photo_url) || photo} leaving={phase === 'opening'} onOpen={openInvitation} eventName={event.event_name} />}
     {storyVisible && <div className={s.story}>
       {AMBIENT_THEMES.includes(theme.id) && <div className={s.ambient} aria-hidden="true">
         {AMBIENT.map(([x, y, size, delay], i) => <i key={i} style={{ left: `${x * 100}%`, '--z': size.toFixed(2), '--d': `${(delay * -16).toFixed(1)}s`, '--t': `${(14 + y * 10).toFixed(1)}s` } as CSSProperties} />)}
