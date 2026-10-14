@@ -68,5 +68,5 @@ export async function GET(req: Request) {
   await db`DELETE FROM auth_tokens WHERE expires_at < now() - interval '7 days' OR used_at < now() - interval '7 days'`
 
   console.log('[lifecycle]', JSON.stringify(result))
-  return Response.json({ ok: true, ...result })
+  return Response.json({ ok: true, node: process.version, ...result })
 }
