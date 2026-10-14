@@ -1,12 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { Script } from 'node:vm'
 
-const htmlFiles = [
-  'public/invitaciones/naza-gaby/index.html',
-  ...Array.from({ length: 6 }, (_, index) =>
-    `public/templates/boda-template-${index + 1}-${['romantico', 'moderno', 'boho', 'artdeco', 'editorial', 'acuarela'][index]}.html`
-  ),
-]
+// Única invitación estática que queda publicada: se revisa que sus scripts sigan siendo válidos.
+const htmlFiles = ['public/invitaciones/naza-gaby/index.html']
 
 for (const file of htmlFiles) {
   const html = readFileSync(file, 'utf8')
@@ -16,8 +12,6 @@ for (const file of htmlFiles) {
   }
 }
 
-for (const file of ['public/scripts/gifts-widget.js', 'public/scripts/invitation-api.js']) {
-  new Script(readFileSync(file, 'utf8'), { filename: file })
-}
+new Script(readFileSync('public/scripts/invitation-api.js', 'utf8'), { filename: 'public/scripts/invitation-api.js' })
 
 console.log('Static invitation scripts: OK')

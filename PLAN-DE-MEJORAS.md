@@ -21,6 +21,23 @@ Actualizado el 9 de octubre de 2026.
 - Landing y SEO (13 de octubre de 2026): precios de los planes leídos de la base (se regenera cada minuto y al guardar precios en `/admin/configuracion`), ícono de sobre (`app/icon1.svg`, `app/icon2.png`, `app/favicon.ico`, `app/apple-icon.png`), `robots.txt`, `sitemap.xml`, `manifest`, imagen para compartir, datos estructurados (Organization, WebSite, Service con ofertas y FAQPage), secciones de ocasiones y preguntas frecuentes. Para Google Search Console se puede definir `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`.
 - Direcciones cortas (13 de octubre de 2026): la invitación se publica en `/<dirección>` y el enlace personal de cada invitado en `/<dirección>/<nombre>-<código>`. El cliente elige su dirección en el editor (con aviso de disponibilidad y sugerencias si ya está en uso). Los enlaces anteriores `/inv/<dirección>` y `?i=<id>` redirigen a las direcciones nuevas. Nombres reservados en `lib/slug.ts`.
 
+- Crecimiento y operación (14 de octubre de 2026), requiere `database/004-crecimiento.sql`:
+  - Recuperación de contraseña (`/olvide`, `/restablecer`) y verificación de email, con enlaces de un solo uso. Al cambiar la contraseña se cierran las sesiones anteriores.
+  - Correo transaccional por Resend (sin dependencias): verificación, pedido recibido, pago aprobado o suspendido, pago avisado (al administrador), nueva confirmación (al anfitrión) y avisos de eliminación. Sin `RESEND_API_KEY` y `EMAIL_FROM` no se envía nada y el sitio funciona igual.
+  - Subida directa de foto de portada, música (MP3/M4A, hasta 4 MB) e imágenes de regalos. Se guardan en la base (`event_media`), se validan por contenido y se eliminan con la invitación. El enlace manual sigue disponible.
+  - Invitación pública cacheada por dirección (se invalida al guardar, aprobar o suspender), imagen para compartir generada por invitación (`/<dirección>/opengraph-image`).
+  - Límite de frecuencia por IP y por invitación en confirmaciones, regalos, registro, recuperación y subidas; el bloqueo de ingreso cuenta solo los intentos fallidos. Campo trampa en el registro.
+  - Seguimiento por invitado: enviada, abierta (se ignoran las vistas previas de WhatsApp y redes) y recordada; botón de recordatorio por WhatsApp; filtros "Sin enviar" y "Enviadas sin abrir". La fecha límite de confirmación ahora bloquea respuestas nuevas.
+  - Ciclo de vida: la invitación se elimina 30 días después de la fecha del evento (junto con invitados, regalos y archivos) y la cuenta queda lista para un pedido nuevo. Se avisa 7 días antes por email, en el panel y en la web (preguntas frecuentes y pedido). Lo ejecuta `/api/cron/lifecycle` (Vercel Cron diario, `vercel.json`, protegido con `CRON_SECRET`).
+  - Medición: Plausible opcional (`NEXT_PUBLIC_PLAUSIBLE_DOMAIN`), embudo de 30 días en administración y registro estructurado de errores del servidor con aviso por email (`instrumentation.ts`).
+  - CI en GitHub Actions y limpieza de plantillas HTML heredadas.
+
+### Orden obligatorio al publicar esta versión
+
+1. Aplicar `database/004-crecimiento.sql` en la base de producción **antes** de publicar: el código nuevo lee columnas que esa actualización agrega.
+2. Cargar las variables nuevas en Production: `RESEND_API_KEY`, `EMAIL_FROM` (el dominio del remitente debe estar verificado en Resend), `CRON_SECRET` (cualquier valor aleatorio largo; Vercel lo envía solo al cron) y, opcional, `NEXT_PUBLIC_PLAUSIBLE_DOMAIN`. `ADMIN_EMAIL` recibe los avisos de pago y de error.
+3. Publicar y revisar en Vercel > Cron Jobs que figure `/api/cron/lifecycle`.
+
 ## Publicación en Vercel
 
 La versión funcional `8de9dd0` se publicó el 9 de octubre de 2026 en https://invitaciones-digitales-eta.vercel.app. Se verificaron el acceso del administrador, las consultas SQL, clientes, configuración, registro, temas y cierre de sesión en producción. Las cinco variables de conexión y sesión están guardadas como Secret únicamente en Production; la URL pública está como Config en Production.
@@ -63,10 +80,9 @@ La prueba modifica los precios y datos de transferencia de esa base de prueba; c
 
 ## Próximas mejoras
 
-1. Recuperación de contraseña por correo y verificación de email, con un proveedor de correo definido.
-2. Carga directa de fotos y música; actualmente se ingresan enlaces HTTPS.
-3. Cambio o ampliación de plan después de crear un pedido, con ajuste del importe supervisado por el administrador.
-4. Metadatos e imagen personalizada al compartir invitaciones; revisión visual en celulares reales.
-5. Copia externa de respaldos y monitoreo de errores antes de aumentar el volumen de clientes.
+1. Cambio o ampliación de plan después de crear un pedido, con ajuste del importe supervisado por el administrador.
+2. Revisión visual en celulares reales de la subida de fotos, el editor y el seguimiento de invitados.
+3. Copia externa de respaldos (los archivos subidos ahora también están en la base).
+4. Cobro automático si en algún momento se quiere dejar de verificar transferencias a mano.
 
 La primera versión administra una invitación por cliente. Las respuestas públicas se identifican por un token de reintento del navegador; todavía no hay enlaces personales para editar una respuesta desde otro dispositivo.

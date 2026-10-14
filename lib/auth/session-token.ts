@@ -3,6 +3,7 @@ export type Session = {
   email: string
   role: 'admin' | 'client'
   exp: number
+  iat?: number
 }
 
 export const SESSION_COOKIE = 'inv_session'

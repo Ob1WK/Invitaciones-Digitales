@@ -5,6 +5,7 @@ import type { GuestPass, InvitationData } from '@/lib/invitation'
 import { Divider, HeroCrest, HeroDecor, Icon, type IconName } from './Decor'
 import Opening, { OPENING_TIMING, scatter } from './Opening'
 import { invitationFonts } from './fonts'
+import { track } from '@/lib/analytics'
 import s from './invitation.module.css'
 
 type Gift = { id: string; name: string; description: string; status: string; image_url?: string; store_url?: string; price_range?: string }
@@ -171,6 +172,7 @@ export default function Invitation({ event, guest = null, preview = false, embed
       const res = await fetch('/api/public/rsvp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: event.slug, name, status, notes, partySize: status === 'confirmed' ? partySize : 1, submissionKey: key.current, ...(guest ? { guestId: guest.id } : {}) }) })
       const data = await res.json().catch(() => null)
       if (!res.ok) throw new Error(data?.error)
+      track('Confirmacion', { estado: status })
       setRsvpDone({ name: name.split(' ')[0], status })
       setStatus(status)
     } catch (err) { setMessage(err instanceof Error && err.message ? err.message : 'No pudimos guardar tu respuesta. Revisá tu conexión e intentá nuevamente.') }

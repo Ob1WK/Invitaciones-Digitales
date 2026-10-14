@@ -6,6 +6,7 @@ import type { ClientRecord } from '@/lib/data'
 import type { getCatalog } from '@/lib/checkout'
 import { sendJson } from '@/lib/request'
 import { toast } from '@/lib/toast'
+import { track } from '@/lib/analytics'
 import Icon from '@/components/ui/Icon'
 import s from '@/components/panel/panel.module.css'
 
@@ -33,6 +34,7 @@ export default function Checkout({ account, catalog }: { account: ClientRecord; 
     setBusy(true); setError('')
     try {
       await sendJson('/api/checkout', method, body)
+      track(method === 'POST' ? 'Pedido' : 'Pago avisado')
       toast(success, 'success')
       router.refresh()
     } catch (err) { setError(err instanceof Error ? err.message : 'No pudimos conectar. Intentá nuevamente.') }
@@ -176,6 +178,7 @@ export default function Checkout({ account, catalog }: { account: ClientRecord; 
         {error && <p className={s.formError} role="alert"><Icon name="alert" size={16} />{error}</p>}
         <button className={`${s.btnPrimary} ${s.block}`} disabled={busy || !canOrder}>{busy ? <><span className={s.spinner} />Guardando…</> : <>Continuar al pago<Icon name="arrowRight" size={16} /></>}</button>
         <p className={s.hint}>El editor se habilita cuando confirmemos tu transferencia.</p>
+        <p className={s.formNotice}><Icon name="info" />La invitación queda publicada hasta 30 días después de la fecha de tu evento. Luego se elimina junto con la lista de invitados y los regalos: exportá lo que quieras conservar antes de esa fecha.</p>
       </aside>
     </form>
   </div>

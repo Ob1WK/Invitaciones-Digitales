@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import postgres from 'postgres'
-import { randomUUID, randomBytes } from 'node:crypto'
+import { randomUUID, randomBytes, createHash } from 'node:crypto'
 const url = process.env.DATABASE_URL
 assert(new URL(url).pathname.endsWith('_test'), 'Usá una base separada con nombre terminado en _test')
 const db = postgres(url, { ssl: process.env.DATABASE_SSL === 'false' ? false : 'require', max: 1 })
@@ -78,6 +78,72 @@ try {
   const signout = await call('/api/auth/signout',{},other.cookie)
   assert.equal(signout.status,303); assert.equal(signout.cookie,'inv_session=')
   assert.equal((await fetch(base+'/api/auth/signout',{redirect:'manual'})).status,405)
+  // --- Archivos subidos: validación por contenido, servicio público y uso en la invitación ---
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+  const upload = await fetch(base+'/api/dashboard/media?kind=photo',{method:'POST',headers:{Cookie:clientCookie,'Content-Type':'image/png'},body:png})
+  assert.equal(upload.status,201); const uploaded = (await upload.json()).url
+  assert(/^\/api\/media\/[0-9a-f-]{36}$/.test(uploaded))
+  const served = await fetch(base+uploaded); assert.equal(served.status,200); assert.equal(served.headers.get('content-type'),'image/png')
+  const fake = await fetch(base+'/api/dashboard/media?kind=photo',{method:'POST',headers:{Cookie:clientCookie,'Content-Type':'image/png'},body:Buffer.from('<script>alert(1)</script>')})
+  assert.equal(fake.status,415)
+  assert.equal((await fetch(base+'/api/dashboard/media?kind=photo',{method:'POST',body:png})).status,401)
+  assert.equal((await call('/api/dashboard/invitation',{...value,content:{...value.content,photo_url:uploaded}},clientCookie,'PUT')).status,200)
+  const og = await fetch(base+'/'+event.slug+'/opengraph-image'); assert.equal(og.status,200); assert.equal(og.headers.get('content-type'),'image/png')
+
+  // --- Seguimiento: la vista de un invitado se cuenta; las vistas previas de WhatsApp no ---
+  const personal = '/'+event.slug+'/otro-invitado-'+pendingGuest.data.guest.id.replace(/-/g,'').slice(0,10)
+  assert.equal((await fetch(base+personal,{headers:{'User-Agent':'WhatsApp/2.23 A'}})).status,200)
+  assert.equal((await fetch(base+personal,{headers:{'User-Agent':'Mozilla/5.0 (iPhone) Safari/604'}})).status,200)
+  await new Promise(resolve => setTimeout(resolve, 800))
+  const [viewed] = await db`SELECT view_count FROM guests WHERE id = ${pendingGuest.data.guest.id}`
+  assert.equal(viewed.view_count,1)
+  assert.equal((await call('/api/guests/'+pendingGuest.data.guest.id,{mark:'sent'},clientCookie,'PATCH')).status,200)
+
+  // --- Fecha límite de confirmación ---
+  await db`UPDATE events SET content = jsonb_set(content, '{deadline}', '"2000-01-01"') WHERE id = ${event.id}`
+  assert.equal((await call('/api/public/rsvp',{...rsvp,submissionKey:randomUUID()})).status,409)
+  await db`UPDATE events SET content = content - 'deadline' WHERE id = ${event.id}`
+
+  // --- Recuperación de contraseña y verificación de email ---
+  const reset = await call('/api/auth/register',{email:'reset-'+suffix+'@test.invalid',name:'Cliente reset',password})
+  assert.equal(reset.status,201)
+  const [resetAccount] = await db`SELECT id FROM accounts WHERE email = ${'reset-'+suffix+'@test.invalid'}`
+  users.push(resetAccount.id)
+  const rawToken = randomBytes(24).toString('base64url')
+  await db`INSERT INTO auth_tokens(token_hash, account_id, purpose, expires_at) VALUES (${createHash('sha256').update(rawToken).digest('hex')}, ${resetAccount.id}, 'reset', now() + interval '1 hour')`
+  assert.equal((await call('/api/auth/forgot',{email:'nadie-'+suffix+'@test.invalid'})).status,200)
+  assert.equal((await call('/api/auth/reset',{token:'x'.repeat(30),password:'otraclave123'})).status,400)
+  await new Promise(resolve => setTimeout(resolve, 20))
+  const changed = await call('/api/auth/reset',{token:rawToken,password:'otraclave123'})
+  assert.equal(changed.status,200); assert(changed.cookie?.includes('inv_session'))
+  assert.equal((await call('/api/auth/reset',{token:rawToken,password:'otraclave456'})).status,400)
+  assert.equal((await call('/api/checkout',{plan:'full',theme:'boho',opening:'envelope'},reset.cookie)).status,401)
+  assert.equal((await call('/api/auth/login',{email:'reset-'+suffix+'@test.invalid',password})).status,401)
+  assert.equal((await call('/api/auth/login',{email:'reset-'+suffix+'@test.invalid',password:'otraclave123'})).status,200)
+  const verifyToken = randomBytes(24).toString('base64url')
+  await db`INSERT INTO auth_tokens(token_hash, account_id, purpose, expires_at) VALUES (${createHash('sha256').update(verifyToken).digest('hex')}, ${otherAccount.id}, 'verify', now() + interval '1 hour')`
+  const verified = await fetch(base+'/api/auth/verify?token='+verifyToken,{redirect:'manual'}); assert.equal(verified.status,303)
+  const [otherRow] = await db`SELECT email_verified_at FROM accounts WHERE id = ${otherAccount.id}`
+  assert(otherRow.email_verified_at)
+
+  // --- Límite de intentos: los fallos bloquean la cuenta (no los aciertos) ---
+  const victim = 'bloqueo-'+suffix+'@test.invalid'
+  let last = 0
+  for (let i = 0; i < 10; i++) last = (await call('/api/auth/login',{email:victim,password:'incorrecta'+i})).status
+  assert.equal(last,429)
+
+  // --- Ciclo de vida: a los 30 días del evento la invitación se elimina ---
+  const secret = process.env.CRON_SECRET
+  if (secret) {
+    assert.equal((await fetch(base+'/api/cron/lifecycle')).status,401)
+    await db`INSERT INTO events(client_id, slug, event_name, event_type, event_date) VALUES (${otherAccount.id}, ${'vencido-'+suffix}, 'Vencido', 'invitation', current_date - 45)`
+    const cron = await fetch(base+'/api/cron/lifecycle',{headers:{Authorization:'Bearer '+secret}})
+    assert.equal(cron.status,200)
+    assert.equal((await db`SELECT id FROM events WHERE client_id = ${otherAccount.id}`).length,0)
+    const [reset2] = await db`SELECT payment_status, plan_id FROM accounts WHERE id = ${otherAccount.id}`
+    assert.equal(reset2.payment_status,'draft'); assert.equal(reset2.plan_id,null)
+  } else console.warn('CRON_SECRET no definido: se omite la prueba del ciclo de vida.')
+
   assert.equal((await call('/api/admin/clients/'+client.id,{payment_status:'suspended'},adminCookie,'PATCH')).status,200)
   assert.equal((await fetch(base+'/inv/'+event.slug)).status,404)
   assert.equal((await call('/api/gifts',{event_id:event.id,name:'No permitido'},clientCookie)).status,403)
@@ -87,7 +153,7 @@ try {
   assert.equal((await call('/api/gifts',{event_id:event.id,name:'No incluido'},clientCookie)).status,403)
   assert.equal((await call('/api/guests',undefined,clientCookie,'GET')).status,403)
   assert.equal((await call('/api/public/rsvp',{...rsvp,submissionKey:randomUUID()})).status,404)
-  console.log('OK: registro, aislamiento entre clientes, cierre de sesión, precio de servidor, pago, aprobación, editor, HTML seguro, reserva concurrente, RSVP idempotente, capacidad, suspensión y planes.')
+  console.log('OK: archivos subidos, seguimiento de invitados, fecha límite, recuperación de contraseña, verificación de email, límite de intentos, ciclo de vida, registro, aislamiento entre clientes, cierre de sesión, precio de servidor, pago, aprobación, editor, HTML seguro, reserva concurrente, RSVP idempotente, capacidad, suspensión y planes.')
 } finally {
   if (users.length) await db`DELETE FROM accounts WHERE id IN ${db(users)}`
   await db.end()

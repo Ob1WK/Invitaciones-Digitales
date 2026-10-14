@@ -2,12 +2,13 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import type { EventRecord } from '@/lib/data'
-import { OPENINGS, THEMES, hasFeature, httpUrl } from '@/lib/catalog'
+import { OPENINGS, THEMES, hasFeature } from '@/lib/catalog'
 import { sendJson } from '@/lib/request'
 import { slugError, slugify, typingSlug } from '@/lib/slug'
 import { toast } from '@/lib/toast'
 import Invitation from '@/app/inv/Invitation'
 import Icon, { type IconName } from '@/components/ui/Icon'
+import MediaUpload from '@/components/panel/MediaUpload'
 import s from '@/components/panel/panel.module.css'
 
 type Form = Omit<EventRecord, 'event_date' | 'venue' | 'primary_color' | 'secondary_color' | 'max_capacity'> & {
@@ -159,7 +160,6 @@ export default function Editor({ event, plan }: { event: EventRecord; plan: stri
   }
 
   const theme = THEMES.find(t => t.id === form.template_id) ?? THEMES[2]
-  const photo = httpUrl(form.content.photo_url)
 
   const contentInput = (field: ContentField) => {
     const value = form.content[field.key] ?? ''
@@ -295,8 +295,11 @@ export default function Editor({ event, plan }: { event: EventRecord; plan: stri
         </>)}
 
         {section('multimedia', <>
-          {photo && <div role="img" aria-label="Vista de la foto de portada" style={{ height: 160, borderRadius: 12, background: `center / cover no-repeat url(${JSON.stringify(photo)}), var(--cream-2)` }} />}
-          {CONTENT.multimedia.map(contentInput)}
+          <MediaUpload kind="photo" label="Foto de portada" optional value={form.content.photo_url ?? ''} onChange={url => setContent('photo_url', url)}
+            hint="Subila desde tu celular o computadora: la ajustamos sola. Aparece en la portada y al compartir el enlace." />
+          <MediaUpload kind="audio" label="Música de fondo" optional value={form.content.music_url ?? ''} onChange={url => setContent('music_url', url)}
+            hint="Archivo MP3 o M4A de hasta 4 MB. Suena cuando el invitado abre la invitación." />
+          {CONTENT.multimedia.filter(field => field.key !== 'photo_url' && field.key !== 'music_url').map(contentInput)}
         </>)}
 
         {error && <p className={s.formError} role="alert"><Icon name="alert" size={16} />{error}</p>}

@@ -10,10 +10,13 @@ import Countdown from '@/components/panel/Countdown'
 import s from '@/components/panel/panel.module.css'
 import CopyInviteLink from './CopyInviteLink'
 import Checkout from './Checkout'
+import VerifyEmailBanner from './VerifyEmailBanner'
+import { deletionDate, formatDay, todayAR, RETENTION_DAYS } from '@/lib/lifecycle'
 
 const DEFAULT_EVENT_NAME = 'Nuestra celebración'
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ verificado?: string }> }) {
+  const { verificado } = await searchParams
   const user = await getSession()
   if (!user || user.role !== 'client') redirect('/login')
   const [event, client] = await Promise.all([getEventForClient(user.userId), getClient(user.userId)])
@@ -53,6 +56,9 @@ export default async function DashboardPage() {
     { done: !!c.map_url, label: 'Mapa para llegar', section: 'basico' },
     ...(user.plan_id === 'whatsapp' ? [{ done: !!c.whatsapp, label: 'WhatsApp para confirmaciones', section: 'confirmaciones' }] : [{ done: !!c.deadline, label: 'Fecha límite para confirmar', section: 'confirmaciones' }]),
   ]
+  // Ciclo de vida: la invitación se elimina 30 días después de la fecha del evento.
+  const removeOn = deletionDate(event?.event_date ?? null)
+  const daysToRemoval = removeOn ? Math.round((Date.parse(removeOn) - Date.parse(todayAR())) / 86400000) : null
   const completed = checklist.filter(item => item.done).length
   const progress = Math.round(completed / checklist.length * 100)
   const capacityPct = event?.max_capacity && guests ? Math.round(guests.people / event.max_capacity * 100) : null
@@ -70,12 +76,18 @@ export default async function DashboardPage() {
         </div>
       </header>
 
+      {!user.email_verified_at && <VerifyEmailBanner email={user.email} />}
+      {verificado === '1' && <p className={s.formNotice} role="status"><Icon name="check" /><span><strong>¡Email confirmado!</strong> Ya te vamos a avisar de las novedades de tu invitación.</span></p>}
+      {verificado === '0' && <p className={s.formError} role="alert"><Icon name="alert" size={16} />El enlace de confirmación venció o ya se usó. Podés pedir uno nuevo desde el aviso de arriba.</p>}
+      {removeOn && daysToRemoval !== null && daysToRemoval <= 14 && <p className={s.formNotice} role="status"><Icon name="alert" /><span><strong>{daysToRemoval >= 0 ? `Tu invitación se elimina el ${formatDay(removeOn)}` : 'Tu invitación se está por eliminar'}.</strong> Exportá tu lista de invitados desde <Link href="/dashboard/invitados">Invitados</Link> si querés conservarla.</span></p>}
+
       <div className={s.grid2}>
         <section className={`${s.card} ${s.highlight}`} aria-labelledby="share-title">
           <div className={s.cardHeader}>
             <div><h2 id="share-title" className={s.cardTitle}>Tu invitación está publicada</h2><p className={s.cardDesc}>Compartí este enlace con tus invitados. Cada cambio que guardes se ve al instante.</p></div>
           </div>
           {event?.slug && <CopyInviteLink slug={event.slug} eventName={event.event_name} />}
+          <p className={s.hint} style={{ marginTop: 12 }}>{removeOn ? `Se mantiene publicada hasta el ${formatDay(removeOn)} (${RETENTION_DAYS} días después de tu evento). Después se elimina junto con tus invitados y regalos.` : `Se mantiene publicada hasta ${RETENTION_DAYS} días después de la fecha de tu evento. Después se elimina junto con tus invitados y regalos.`}</p>
         </section>
 
         <section className={s.card} aria-labelledby="countdown-title">

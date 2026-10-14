@@ -1,11 +1,15 @@
 import { db } from './db'
 
 let supported = false
+let checkedAt = 0
 
 // La columna invited_count llega con database/003-guest-invitations.sql. Mientras no esté aplicada,
 // el sitio sigue funcionando con invitaciones abiertas (sin cantidad por invitado).
 export async function invitedCountSupported() {
   if (supported) return true
+  // Mientras falta la actualización, se vuelve a consultar como mucho una vez por minuto (no en cada visita).
+  if (Date.now() - checkedAt < 60_000) return false
+  checkedAt = Date.now()
   try {
     const rows = await db`SELECT 1 FROM information_schema.columns WHERE table_name = 'guests' AND column_name = 'invited_count' LIMIT 1`
     supported = rows.length > 0

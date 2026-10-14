@@ -1,3 +1,4 @@
+import { MEDIA_URL } from './media'
 export const PLANS = [
   { id: 'whatsapp', name: 'Esencial', detail: 'Invitación + confirmación por WhatsApp', eyebrow: 'Para compartir fácil', description: 'Tu invitación completa con confirmación directa por WhatsApp.', features: ['Diseño y apertura a elección', 'Editor de contenido', 'Confirmación por WhatsApp'] },
   { id: 'panel', name: 'Organizada', detail: 'Invitación + confirmaciones en tu panel', eyebrow: 'La favorita', description: 'Recibí y ordená las respuestas de tus invitados desde el panel.', features: ['Todo lo del plan Esencial', 'Confirmaciones en el panel', 'Gestión de invitados y Excel'], featured: true },
@@ -32,6 +33,8 @@ export function hasFeature(plan: string | null, feature: 'invitation' | 'guests'
 }
 export function httpUrl(value: unknown) {
   if (typeof value !== 'string' || !value.trim()) return ''
+  // Archivo subido desde el editor: se sirve desde el propio sitio.
+  if (MEDIA_URL.test(value.trim())) return value.trim()
   try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) ? url.href : '' } catch { return '' }
 }
 export const PAYMENT_STATUS: Record<string, { label: string; tone: string }> = {

@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
+import { headers } from 'next/headers'
+import { after } from 'next/server'
 import { notFound } from 'next/navigation'
-import { getGuestPass, getInvitation } from '@/lib/public-invitation'
+import { getGuestPass, getInvitation, recordGuestView } from '@/lib/public-invitation'
 import { parseGuestCode } from '@/lib/slug'
 import Invitation from '@/app/inv/Invitation'
-
-export const dynamic = 'force-dynamic'
 
 type Props = { params: Promise<{ slug: string; guest: string }> }
 
@@ -27,5 +27,8 @@ export default async function Page({ params }: Props) {
   if (!event) notFound()
   const guest = await getGuestPass(slug, { code })
   if (!guest) notFound()
+  // Registra que el invitado abrió su enlace (después de responder, sin demorar la página).
+  const userAgent = (await headers()).get('user-agent')
+  after(() => recordGuestView(guest.id, userAgent))
   return <Invitation event={event} guest={guest} />
 }

@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "check:static": "node scripts/check-static-js.mjs"
+    "check:static": "node scripts/check-static-js.mjs",
+    "typecheck": "tsc --noEmit",
+    "test:flow": "node --env-file-if-exists=.env.local scripts/test-flow.mjs"
   },
   "dependencies": {
     "next": "16.2.4",

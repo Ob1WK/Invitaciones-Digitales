@@ -5,6 +5,7 @@ import { request } from '@/lib/request'
 import { confirmAction, toast } from '@/lib/toast'
 import { httpUrl } from '@/lib/catalog'
 import Icon from '@/components/ui/Icon'
+import MediaUpload from '@/components/panel/MediaUpload'
 import s from '@/components/panel/panel.module.css'
 
 type Status = 'available' | 'reserved' | 'delivered'
@@ -75,7 +76,6 @@ export default function GiftsClient({ initialGifts, eventId }: { initialGifts: G
     setUpdating(null)
   }
 
-  const preview = httpUrl(form.image_url)
 
   return (
     <>
@@ -103,15 +103,12 @@ export default function GiftsClient({ initialGifts, eventId }: { initialGifts: G
             <label className={s.field}><span className={s.label}>Descripción <em>· opcional</em></span>
               <input className={s.input} maxLength={500} placeholder="King size, 300 hilos, color blanco" value={form.description} onChange={e => set('description', e.target.value)} />
             </label>
+            <MediaUpload kind="gift" label="Imagen" optional value={form.image_url} onChange={url => set('image_url', url)} hint="Subí una foto del regalo o usá un enlace." />
             <div className={s.fieldRow}>
-              <label className={s.field}><span className={s.label}>Imagen <em>· opcional</em></span>
-                <input type="url" className={s.input} placeholder="https://…/foto.jpg" value={form.image_url} onChange={e => set('image_url', e.target.value)} />
-              </label>
               <label className={s.field}><span className={s.label}>Enlace a la tienda <em>· opcional</em></span>
                 <input type="url" className={s.input} placeholder="https://tienda.com/producto" value={form.store_url} onChange={e => set('store_url', e.target.value)} />
               </label>
             </div>
-            {preview && <div role="img" aria-label="Vista de la imagen" style={{ height: 140, borderRadius: 12, background: `center / cover no-repeat url(${JSON.stringify(preview)}), var(--cream-2)` }} />}
             <div className={s.formActions}>
               <button type="button" className={s.btnGhost} onClick={() => { setShowForm(false); setForm(EMPTY) }}>Cancelar</button>
               <button type="submit" className={s.btnPrimary} disabled={saving}>{saving ? <><span className={s.spinner} />Guardando…</> : 'Agregar a la lista'}</button>

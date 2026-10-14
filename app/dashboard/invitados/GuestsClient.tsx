@@ -14,6 +14,8 @@ type Guest = {
   rsvp_status: Status
   party_size: number; responded_at: string | null; notes: string | null; created_at: string
   invited_count: number | null
+  // Seguimiento (llegan con la actualización de base de datos 004).
+  first_viewed_at?: string | null; view_count?: number; sent_at?: string | null; reminded_at?: string | null
 }
 
 const STATUS: Record<Status, { label: string; tone: string }> = {
@@ -21,7 +23,17 @@ const STATUS: Record<Status, { label: string; tone: string }> = {
   pending: { label: 'Sin respuesta', tone: 'amber' },
   declined: { label: 'No asiste', tone: 'red' },
 }
-const FILTERS = [['all', 'Todos'], ['confirmed', 'Asisten'], ['pending', 'Sin respuesta'], ['declined', 'No asisten']] as const
+const FILTERS = [['all', 'Todos'], ['confirmed', 'Asisten'], ['pending', 'Sin respuesta'], ['declined', 'No asisten'], ['unsent', 'Sin enviar'], ['unseen', 'Enviadas sin abrir']] as const
+type Filter = typeof FILTERS[number][0]
+
+// Seguimiento de la invitación personal: enviada, abierta, recordada.
+const shortDay = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })
+function followUp(g: Guest) {
+  if (g.first_viewed_at) return `Abrió su invitación el ${shortDay(g.first_viewed_at)}${g.view_count && g.view_count > 1 ? ` · ${g.view_count} veces` : ''}`
+  if (g.reminded_at) return `Recordada el ${shortDay(g.reminded_at)} · todavía no la abrió`
+  if (g.sent_at) return `Enviada el ${shortDay(g.sent_at)} · todavía no la abrió`
+  return null
+}
 
 // La librería de Excel es pesada: se descarga solo cuando hace falta.
 const loadXlsx = () => import('xlsx')
@@ -45,15 +57,23 @@ export default function GuestsClient({ initialGuests, eventId, slug, eventName, 
   const [importing, setImporting] = useState(false)
   const [updating, setUpdating] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [filter, setFilter] = useState<'all' | Status>('all')
+  const [filter, setFilter] = useState<Filter>('all')
   const query = useDeferredValue(search.trim().toLowerCase())
   const fileRef = useRef<HTMLInputElement>(null)
   const nameRef = useRef<HTMLInputElement>(null)
 
   const people = guests.filter(g => g.rsvp_status === 'confirmed').reduce((total, g) => total + (g.party_size || 1), 0)
-  const counts = { all: guests.length, confirmed: 0, pending: 0, declined: 0 }
-  for (const g of guests) counts[g.rsvp_status]++
-  const filtered = guests.filter(g => (filter === 'all' || g.rsvp_status === filter) && (!query || g.name.toLowerCase().includes(query) || g.phone?.includes(query)))
+  const counts = { all: guests.length, confirmed: 0, pending: 0, declined: 0, unsent: 0, unseen: 0 }
+  for (const g of guests) {
+    counts[g.rsvp_status]++
+    if (g.rsvp_status === 'pending' && !g.sent_at && !g.first_viewed_at) counts.unsent++
+    if (g.rsvp_status === 'pending' && g.sent_at && !g.first_viewed_at) counts.unseen++
+  }
+  const opened = guests.filter(g => g.first_viewed_at).length
+  const matches = (g: Guest) => filter === 'all' || filter === g.rsvp_status
+    || (filter === 'unsent' && g.rsvp_status === 'pending' && !g.sent_at && !g.first_viewed_at)
+    || (filter === 'unseen' && g.rsvp_status === 'pending' && !!g.sent_at && !g.first_viewed_at)
+  const filtered = guests.filter(g => matches(g) && (!query || g.name.toLowerCase().includes(query) || g.phone?.includes(query)))
 
   async function addGuest(e: React.FormEvent) {
     e.preventDefault()
@@ -176,11 +196,23 @@ export default function GuestsClient({ initialGuests, eventId, slug, eventName, 
     catch { toast('No pudimos copiar el enlace. Abrí la invitación y copiá la dirección.', 'error') }
   }
 
+  // Primer envío o recordatorio (si ya se envió y sigue sin responder).
+  const isReminder = (guest: Guest) => !!guest.sent_at && guest.rsvp_status === 'pending'
   function whatsappLink(guest: Guest) {
     const digits = (guest.phone ?? '').replace(/\D/g, '')
     if (digits.length < 8) return null
-    const text = `Hola ${guest.name}! Te invitamos a ${eventName}. Abrí tu invitación acá: ${inviteLink(guest)}`
+    const text = isReminder(guest)
+      ? `Hola ${guest.name}! Te escribimos para recordarte que todavía no confirmaste tu asistencia a ${eventName}. Con tu invitación lo hacés en un toque: ${inviteLink(guest)}`
+      : `Hola ${guest.name}! Te invitamos a ${eventName}. Abrí tu invitación acá: ${inviteLink(guest)}`
     return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+  }
+
+  // Se registra el envío al tocar el botón, para saber a quién ya se le mandó y a quién hay que recordarle.
+  function markSent(guest: Guest) {
+    const mark = isReminder(guest) ? 'reminded' : 'sent'
+    const now = new Date().toISOString()
+    setGuests(list => list.map(item => item.id === guest.id ? { ...item, sent_at: item.sent_at ?? now, ...(mark === 'reminded' ? { reminded_at: now } : {}) } : item))
+    void fetch(`/api/guests/${guest.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mark }) }).catch(() => {})
   }
 
   async function updateInvited(id: string, value: string) {
@@ -199,9 +231,9 @@ export default function GuestsClient({ initialGuests, eventId, slug, eventName, 
     const XLSX = await loadXlsx()
     const rows = kind === 'template'
       ? [{ Nombre: 'Nazarena y Gabriel', Personas: 2, Teléfono: '5491122334455' }, { Nombre: 'Familia Gómez', Personas: 4, Teléfono: '' }, { Nombre: 'Tía Marta', Personas: 1, Teléfono: '' }]
-      : guests.map(g => ({ Nombre: g.name, Teléfono: g.phone ?? '', 'Personas invitadas': g.invited_count ?? '', Estado: STATUS[g.rsvp_status].label, Asisten: g.rsvp_status === 'confirmed' ? g.party_size || 1 : 0, Mensaje: g.notes ?? '', Respondió: g.responded_at ? new Date(g.responded_at).toLocaleDateString('es-AR') : '', 'Enlace de invitación': inviteLink(g) }))
+      : guests.map(g => ({ Nombre: g.name, Teléfono: g.phone ?? '', 'Personas invitadas': g.invited_count ?? '', Estado: STATUS[g.rsvp_status].label, Asisten: g.rsvp_status === 'confirmed' ? g.party_size || 1 : 0, Mensaje: g.notes ?? '', Respondió: g.responded_at ? new Date(g.responded_at).toLocaleDateString('es-AR') : '', 'Enlace de invitación': inviteLink(g), 'Abrió su invitación': g.first_viewed_at ? new Date(g.first_viewed_at).toLocaleDateString('es-AR') : '' }))
     const sheet = XLSX.utils.json_to_sheet(rows)
-    sheet['!cols'] = kind === 'template' ? [{ wch: 28 }, { wch: 10 }, { wch: 18 }] : [{ wch: 28 }, { wch: 18 }, { wch: 18 }, { wch: 14 }, { wch: 9 }, { wch: 40 }, { wch: 12 }, { wch: 60 }]
+    sheet['!cols'] = kind === 'template' ? [{ wch: 28 }, { wch: 10 }, { wch: 18 }] : [{ wch: 28 }, { wch: 18 }, { wch: 18 }, { wch: 14 }, { wch: 9 }, { wch: 40 }, { wch: 12 }, { wch: 60 }, { wch: 16 }]
     const book = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(book, sheet, 'Invitados')
     XLSX.writeFile(book, kind === 'template' ? 'plantilla-invitados.xlsx' : 'invitados.xlsx')
@@ -213,6 +245,7 @@ export default function GuestsClient({ initialGuests, eventId, slug, eventName, 
         <div className={s.stat} data-tone="green"><span className={s.statLabel}>Personas que asisten</span><span className={s.statValue}>{people}</span><span className={s.statHint}>{counts.confirmed} {counts.confirmed === 1 ? 'confirmación' : 'confirmaciones'}</span></div>
         <div className={s.stat} data-tone="amber"><span className={s.statLabel}>Sin respuesta</span><span className={s.statValue}>{counts.pending}</span></div>
         <div className={s.stat} data-tone="red"><span className={s.statLabel}>No asisten</span><span className={s.statValue}>{counts.declined}</span></div>
+        {guests.length > 0 && <div className={s.stat}><span className={s.statLabel}>Abrieron su invitación</span><span className={s.statValue}>{opened}</span><span className={s.statHint}>de {guests.length} invitados</span></div>}
         {maxCapacity && <div className={s.stat}><span className={s.statLabel}>Lugares libres</span><span className={s.statValue}>{Math.max(0, maxCapacity - people)}</span><span className={s.statHint}>de {maxCapacity}</span></div>}
       </div>
 
@@ -289,6 +322,7 @@ export default function GuestsClient({ initialGuests, eventId, slug, eventName, 
                   <tr key={g.id}>
                     <td className={s.primaryCell}>{g.name}
                       {g.phone && <span className={s.cellSub}>{g.phone}</span>}
+                      {followUp(g) && <span className={s.cellSub}>{followUp(g)}</span>}
                       {g.notes && <span className={s.cellSub} title={g.notes}>“{g.notes.length > 90 ? g.notes.slice(0, 90) + '…' : g.notes}”</span>}
                     </td>
                     <td data-label="Invitación:">
@@ -310,7 +344,7 @@ export default function GuestsClient({ initialGuests, eventId, slug, eventName, 
                     <td className={s.num} data-optional>{g.responded_at ? new Date(g.responded_at).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) : '—'}</td>
                     <td><div className={s.cellActions}>
                       <button type="button" className={s.iconBtn} onClick={() => copyLink(g)} aria-label={`Copiar el enlace de ${g.name}`} title="Copiar enlace personal"><Icon name="link" size={16} /></button>
-                      {whatsappLink(g) && <a className={s.iconBtn} href={whatsappLink(g)!} target="_blank" rel="noreferrer" aria-label={`Enviar la invitación a ${g.name} por WhatsApp`} title="Enviar por WhatsApp"><Icon name="message" size={16} /></a>}
+                      {whatsappLink(g) && <a className={s.iconBtn} href={whatsappLink(g)!} target="_blank" rel="noreferrer" onClick={() => markSent(g)} aria-label={`${isReminder(g) ? 'Recordar a' : 'Enviar la invitación a'} ${g.name} por WhatsApp`} title={isReminder(g) ? 'Recordar por WhatsApp' : 'Enviar por WhatsApp'}><Icon name="message" size={16} /></a>}
                       <a className={s.iconBtn} href={`/${slug}/${guestCode(g)}`} target="_blank" rel="noreferrer" aria-label={`Ver la invitación de ${g.name}`} title="Ver su invitación"><Icon name="eye" size={16} /></a>
                       <button type="button" className={s.iconBtn} data-tone="danger" onClick={() => deleteGuest(g)} disabled={updating === g.id} aria-label={`Eliminar a ${g.name}`} title="Eliminar"><Icon name="trash" size={16} /></button>
                     </div></td>

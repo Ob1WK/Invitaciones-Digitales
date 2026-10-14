@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: invitaciones_app
+          POSTGRES_PASSWORD: ci-password
+          POSTGRES_DB: invitaciones_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U invitaciones_app"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://invitaciones_app:ci-password@localhost:5432/invitaciones_test
+      DATABASE_SSL: 'false'
+      SESSION_SECRET: ci-session-secret-ci-session-secret-0123456789
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      CRON_SECRET: ci-cron-secret
+      TEST_APP_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run check:static
+      - name: Aplicar el esquema de base de datos
+        run: |
+          for file in schema 002-checkout 003-guest-invitations 004-crecimiento; do
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "database/$file.sql"
+          done
+      - run: npm run build
+      - name: Prueba integral
+        run: |
+          npm start &
+          for i in $(seq 1 40); do curl -sf http://localhost:3000/login >/dev/null && break; sleep 1; done
+          npm run test:flow

@@ -1,13 +1,29 @@
 import Link from 'next/link'
 import { listClients } from '@/lib/data'
+import { db } from '@/lib/db'
 import { getCatalog } from '@/lib/checkout'
 import { PLANS, money, paymentState } from '@/lib/catalog'
 import Icon from '@/components/ui/Icon'
 import s from '@/components/panel/panel.module.css'
 import ClientActions from './clientes/ClientActions'
 
+// Embudo de los últimos 30 días y actividad de la última semana. Si falta aplicar 004-crecimiento.sql, el bloque no se muestra.
+async function loadActivity() {
+  try {
+    const [row] = await db<{ registrations: number; ordered: number; reported: number; approved: number; opened: number; responses: number }[]>`
+      SELECT
+        (SELECT count(*) FROM accounts WHERE role = 'client' AND created_at > now() - interval '30 days')::int AS registrations,
+        (SELECT count(*) FROM accounts WHERE role = 'client' AND created_at > now() - interval '30 days' AND payment_status <> 'draft')::int AS ordered,
+        (SELECT count(*) FROM accounts WHERE role = 'client' AND created_at > now() - interval '30 days' AND payment_reported_at IS NOT NULL)::int AS reported,
+        (SELECT count(*) FROM accounts WHERE role = 'client' AND created_at > now() - interval '30 days' AND payment_status = 'approved')::int AS approved,
+        (SELECT count(*) FROM guests WHERE last_viewed_at > now() - interval '7 days')::int AS opened,
+        (SELECT count(*) FROM guests WHERE responded_at > now() - interval '7 days')::int AS responses`
+    return row
+  } catch { return null }
+}
+
 export default async function AdminPage() {
-  const [clients, catalog] = await Promise.all([listClients(), getCatalog()])
+  const [clients, catalog, activity] = await Promise.all([listClients(), getCatalog(), loadActivity()])
   const approved = clients.filter(c => c.payment_status === 'approved')
   const reported = clients.filter(c => c.payment_status === 'pending' && c.payment_reported_at)
   const waiting = clients.filter(c => c.payment_status === 'pending' && !c.payment_reported_at)
@@ -36,6 +52,17 @@ export default async function AdminPage() {
         <div className={s.stat} data-tone="amber"><span className={s.statLabel}>Por revisar</span><span className={s.statValue}>{reported.length}</span><span className={s.statHint}>{waiting.length} esperando transferencia</span></div>
         <div className={s.stat}><span className={s.statLabel}>Ingresos confirmados</span><span className={s.statValue} style={{ fontSize: '1.5rem' }}>{money(revenue)}</span></div>
       </div>
+
+      {activity && <section className={s.card} aria-labelledby="funnel-title">
+        <div className={s.cardHeader}><div><h2 id="funnel-title" className={s.cardTitle}>Embudo de los últimos 30 días</h2><p className={s.cardDesc}>Dónde se queda la gente entre el registro y el pago.</p></div></div>
+        <div className={s.stats}>
+          <div className={s.stat}><span className={s.statLabel}>Registros</span><span className={s.statValue}>{activity.registrations}</span></div>
+          <div className={s.stat}><span className={s.statLabel}>Hicieron el pedido</span><span className={s.statValue}>{activity.ordered}</span><span className={s.statHint}>{activity.registrations ? Math.round(activity.ordered / activity.registrations * 100) : 0}% de los registros</span></div>
+          <div className={s.stat}><span className={s.statLabel}>Avisaron el pago</span><span className={s.statValue}>{activity.reported}</span></div>
+          <div className={s.stat} data-tone="green"><span className={s.statLabel}>Habilitados</span><span className={s.statValue}>{activity.approved}</span></div>
+        </div>
+        <p className={s.hint} style={{ marginTop: 14 }}>Última semana: {activity.opened} invitaciones personales abiertas y {activity.responses} respuestas de invitados.</p>
+      </section>}
 
       {reported.length > 0 && <section className={`${s.card} ${s.highlight}`} aria-labelledby="review-title">
         <div className={s.cardHeader}><div><h2 id="review-title" className={s.cardTitle}>Pagos para revisar</h2><p className={s.cardDesc}>Verificá la transferencia en tu banco antes de habilitar.</p></div></div>

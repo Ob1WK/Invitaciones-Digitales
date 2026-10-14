@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { allow, clientIp, TOO_MANY } from '@/lib/rate-limit'
 
 function cleanText(value: unknown, maxLength: number) {
   return typeof value === 'string' ? value.trim().slice(0, maxLength) : ''
@@ -38,6 +39,8 @@ export async function POST(req: Request) {
       reservedBy.length < 2) {
     return NextResponse.json({ error: 'Completá tu nombre para reservar el regalo' }, { status: 400 })
   }
+
+  if (!await allow(`gift-ip:${clientIp(req)}`, 12, 600) || !await allow(`gift-event:${slug}`, 200, 3600)) return NextResponse.json(TOO_MANY, { status: 429 })
 
   try {
     const rows = await db`

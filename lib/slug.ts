@@ -8,7 +8,7 @@ export const SLUG_MAX = 60
 // Nombres que ya son páginas o carpetas del sitio, o que se reservan para el futuro.
 export const RESERVED_SLUGS = new Set([
   'admin', 'api', 'app', 'ayuda', 'blog', 'contacto', 'dashboard', 'ejemplo', 'evento', 'eventos', 'icons', 'index', 'inicio',
-  'inv', 'invitacion', 'invitaciones', 'login', 'logout', 'panel', 'planes', 'precios', 'privacidad', 'registro', 'robots',
+  'inv', 'invitacion', 'invitaciones', 'login', 'logout', 'olvide', 'restablecer', 'verificar', 'panel', 'planes', 'precios', 'privacidad', 'registro', 'robots',
   'scripts', 'sitemap', 'soporte', 'static', 'templates', 'temas', 'terminos', 'test', 'www',
 ])
 

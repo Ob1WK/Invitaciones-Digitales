@@ -137,3 +137,7 @@
 @media (prefers-reduced-motion: reduce) {
   .page *, .page *::before, .page *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+.forgot { align-self: flex-end; margin-top: -4px; color: var(--gold-ink); font-size: .82rem; text-underline-offset: 3px; }
+.forgot:hover { text-decoration: underline; }
+.notice { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; background: var(--surface-2, rgba(0,0,0,.04)); color: var(--text-mid); font-size: .9rem; line-height: 1.55; }
+.trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

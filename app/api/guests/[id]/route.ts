@@ -11,6 +11,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const { id } = await params
   const body = await req.json().catch(() => null)
 
+  // El anfitrión envió o recordó la invitación por WhatsApp: queda registrado para hacer el seguimiento.
+  if (body && (body.mark === 'sent' || body.mark === 'reminded')) {
+    const rows = body.mark === 'sent'
+      ? await db`UPDATE guests g SET sent_at = now() FROM events e WHERE g.id = ${id} AND e.id = g.event_id AND e.client_id = ${auth.session.userId} RETURNING g.id`
+      : await db`UPDATE guests g SET sent_at = COALESCE(sent_at, now()), reminded_at = now() FROM events e WHERE g.id = ${id} AND e.id = g.event_id AND e.client_id = ${auth.session.userId} RETURNING g.id`
+    if (!rows[0]) return NextResponse.json({ error: 'Invitado no encontrado.' }, { status: 404 })
+    return NextResponse.json({ ok: true })
+  }
+
   // Cantidad de personas que incluye la invitación (null = invitación abierta).
   if (body && typeof body === 'object' && 'invited_count' in body) {
     const invited = cleanInvitedCount(body.invited_count)

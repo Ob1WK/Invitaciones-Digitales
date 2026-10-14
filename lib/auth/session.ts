@@ -10,15 +10,19 @@ export const getSession = cache(async function getSession() {
   const store = await cookies()
   const token = await verifySessionToken(store.get(SESSION_COOKIE)?.value)
   if (!token) return null
-  const [account] = await db<Array<{ email: string; role: 'admin' | 'client'; plan_id: string | null; payment_status: string }>>`
-    SELECT email, role, plan_id, payment_status FROM accounts WHERE id = ${token.userId} AND is_active = true
+  const [account] = await db<Array<{ email: string; role: 'admin' | 'client'; plan_id: string | null; payment_status: string; email_verified_at: string | null; password_changed_at: string | null }>>`
+    SELECT email, role, plan_id, payment_status, email_verified_at, password_changed_at FROM accounts WHERE id = ${token.userId} AND is_active = true
   `
-  return account ? { ...token, ...account } : null
+  if (!account) return null
+  // Al cambiar la contraseña se cierran las sesiones iniciadas antes del cambio.
+  if (account.password_changed_at && (token.iat ?? 0) < new Date(account.password_changed_at).getTime()) return null
+  return { ...token, ...account }
 })
 
-export async function startSession(user: Omit<Session, 'exp'>) {
-  const exp = Date.now() + SESSION_DURATION_MS
-  const token = await createSessionToken({ ...user, exp })
+export async function startSession(user: Omit<Session, 'exp' | 'iat'>) {
+  const now = Date.now()
+  const exp = now + SESSION_DURATION_MS
+  const token = await createSessionToken({ ...user, exp, iat: now })
   const store = await cookies()
   store.set(SESSION_COOKIE, token, {
     httpOnly: true,

@@ -1,6 +1,9 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { GUEST_ID, invitedCountSupported } from '@/lib/guests'
+import { allow, clientIp, TOO_MANY } from '@/lib/rate-limit'
+import { todayAR } from '@/lib/lifecycle'
+import { emails } from '@/lib/email'
 
 const VALID_STATUSES = new Set(['pending', 'confirmed', 'declined'])
 
@@ -31,10 +34,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'La cantidad de personas no es válida' }, { status: 400 })
   }
 
+  // Frenos: por visitante y por invitación, para que nadie inunde la lista de un anfitrión.
+  if (!await allow(`rsvp-ip:${clientIp(req)}`, 30, 600) || !await allow(`rsvp-event:${slug}`, 400, 3600)) return NextResponse.json(TOO_MANY, { status: 429 })
+
   try {
+    let notify = null as { to: string; eventName: string } | null
     const id = await db.begin(async sql => {
-      const events = await sql<Array<{ id: string; max_capacity: number | null }>>`
-        SELECT e.id, e.max_capacity FROM events e
+      const events = await sql<Array<{ id: string; max_capacity: number | null; event_name: string; deadline: string | null; email: string; plan_id: string }>>`
+        SELECT e.id, e.max_capacity, e.event_name, e.content->>'deadline' AS deadline, a.email, a.plan_id FROM events e
         JOIN accounts a ON a.id = e.client_id
         WHERE e.slug = ${slug} AND e.is_active = true AND a.is_active = true
           AND a.payment_status = 'approved' AND a.plan_id IN ('panel', 'full')
@@ -42,6 +49,9 @@ export async function POST(req: Request) {
       `
       const event = events[0]
       if (!event) throw new Error('EVENT_NOT_AVAILABLE')
+      // Pasada la fecha límite que eligió el anfitrión ya no se reciben respuestas nuevas.
+      if (event.deadline && /^\d{4}-\d{2}-\d{2}$/.test(event.deadline) && todayAR() > event.deadline) throw new Error('RSVP_CLOSED')
+      if (status !== 'pending' && event.plan_id !== 'whatsapp') notify = { to: event.email, eventName: event.event_name }
       // Invitado cargado por el anfitrión: la respuesta actualiza su propia fila y respeta las personas incluidas.
       let existing: { id: string } | undefined
       if (guestId) {
@@ -82,6 +92,15 @@ export async function POST(req: Request) {
       `
       return guest.id
     })
+    // Aviso al anfitrión: no demora la respuesta y se limita para no llenarle la casilla.
+    if (notify && status !== 'pending') {
+      const target = notify
+      after(async () => {
+        try {
+          if (await allow(`rsvp-mail:${slug}`, 25, 86400)) await emails.newRsvp(target.to, target.eventName, name, status as 'confirmed' | 'declined', partySize)
+        } catch (error) { console.error('No se pudo avisar la confirmación', error) }
+      })
+    }
     return NextResponse.json({ ok: true, id }, { status: 201, headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     const message = error instanceof Error ? error.message : ''
@@ -90,6 +109,9 @@ export async function POST(req: Request) {
     }
     if (message === 'PARTY_TOO_LARGE') {
       return NextResponse.json({ error: 'Tu invitación incluye menos personas. Elegí una cantidad menor.' }, { status: 400 })
+    }
+    if (message === 'RSVP_CLOSED') {
+      return NextResponse.json({ error: 'El plazo para confirmar ya terminó. Comunicate con los anfitriones.' }, { status: 409 })
     }
     if (message === 'EVENT_NOT_AVAILABLE') {
       return NextResponse.json({ error: 'La invitación no está disponible' }, { status: 404 })
