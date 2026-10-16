@@ -56,7 +56,7 @@ export function pageSeo({ title, description, path }: { title: string; descripti
 export const whatsappLink = (number: string, text: string) => `https://wa.me/${number}?text=${encodeURIComponent(text)}`
 
 // Datos de contacto y titular que se muestran en los términos y la política de privacidad.
-export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || 'hola@invitaciones-digitales.com.ar'
+export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || 'info@invitaciones-digitales.com.ar'
 // Opcional: nombre completo, CUIT y domicilio del titular (la Ley 25.326 pide identificar al responsable de la base).
 export const LEGAL_ENTITY = process.env.NEXT_PUBLIC_LEGAL_ENTITY?.trim() || ''
 export const LEGAL_UPDATED = '14 de octubre de 2026'
