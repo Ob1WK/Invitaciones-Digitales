@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { invitationFonts } from './fonts'
 import { useFitText } from './fitText'
 import { track } from '@/lib/analytics'
+import { siteHost } from '@/lib/site'
 import s from './invitation.module.css'
 
 type Gift = { id: string; name: string; description: string; status: string; image_url?: string; store_url?: string; price_range?: string }
@@ -49,6 +50,29 @@ function CopyValue({ value, label }: { value: string; label: string }) {
 function splitNames(name: string) {
   const parts = name.split(/\s+(?:&|y|e)\s+|\s*&\s*/i).map(part => part.trim()).filter(Boolean)
   return parts.length === 2 && parts.every(part => part.split(/\s+/).length <= 3) ? parts : [name.trim()]
+}
+
+// Contraste WCAG entre dos colores #rgb o #rrggbb (null si alguno no se puede leer).
+function contrast(a: string, b: string) {
+  const luminance = (hex: string) => {
+    const digits = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(hex.trim())?.[1]
+    if (!digits) return null
+    const full = digits.length === 3 ? digits.replace(/./g, d => d + d) : digits
+    const [r, g, b] = [0, 2, 4].map(i => {
+      const c = parseInt(full.slice(i, i + 2), 16) / 255
+      return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4
+    })
+    return .2126 * r + .7152 * g + .0722 * b
+  }
+  const [la, lb] = [luminance(a), luminance(b)]
+  return la === null || lb === null ? null : (Math.max(la, lb) + .05) / (Math.min(la, lb) + .05)
+}
+
+// Texto sobre el color principal (botones, etiquetas): el color del tema que más contraste, o blanco/negro si ninguno se lee bien.
+function textOn(accent: string, ...options: string[]) {
+  const best = (colors: string[]) => colors.map(color => [color, contrast(accent, color) ?? 0] as const).sort((x, y) => y[1] - x[1])[0]
+  const [color, ratio] = best(options)
+  return ratio >= 4.5 ? color : best(['#ffffff', '#1c1917'])[0]
 }
 
 function initial(text: string) {
@@ -255,6 +279,7 @@ export default function Invitation({ event, guest = null, preview = false, embed
   const monogram = names.length === 2 ? `${initial(names[0])}&${initial(names[1])}` : initial(names[0])
   const showGifts = Boolean(c.bank_alias || c.bank_cbu || event.plan_id === 'full')
   const headline = c.headline || 'Estás invitado'
+  const accent = event.primary_color || theme.color
   useFitText(invitationRef, [phase, theme.id, event.event_name, headline, openingStyle])
   let sectionIndex = 0
   const next = () => ++sectionIndex
@@ -266,7 +291,7 @@ export default function Invitation({ event, guest = null, preview = false, embed
   </a>
 
   return <article ref={invitationRef} className={`${s.invitation} ${invitationFonts}`} data-theme={theme.id} data-phase={phase} data-preview={embedded || undefined}
-    style={{ '--paper': theme.background, '--ink': theme.ink, '--accent': event.primary_color || theme.color, '--secondary': event.secondary_color || theme.color, '--hero-delay': `${heroDelay}ms` } as CSSProperties}>
+    style={{ '--paper': theme.background, '--ink': theme.ink, '--accent': accent, '--on-accent': textOn(accent, theme.background, theme.ink), '--secondary': event.secondary_color || theme.color, '--hero-delay': `${heroDelay}ms` } as CSSProperties}>
     {music && <><audio ref={audio} src={music} loop preload="none" /><button type="button" className={s.music} data-playing={playing || undefined} onClick={toggleMusic} aria-label={playing ? 'Pausar música' : 'Reproducir música'} aria-pressed={playing}><span className={s.bars} aria-hidden="true"><i /><i /><i /></span>{playing ? 'Pausar' : 'Música'}</button></>}
     {phase !== 'open' && <Opening guestName={guest?.name} style={openingStyle} names={names} monogram={monogram} headline={headline} date={shortDate || date} photo={httpUrl(c.opening_photo_url) || photo} leaving={phase === 'opening'} onOpen={openInvitation} eventName={event.event_name} />}
     {storyVisible && <div className={s.story}>
@@ -378,7 +403,7 @@ export default function Invitation({ event, guest = null, preview = false, embed
         <p className={s.muted}>{date}</p>
         <p className={s.footerNote}>Gracias por ser parte de este día</p>
         <a href="#celebracion">↑ Volver al inicio</a>
-        {(!preview || embedded) && <a className={s.madeWith} href={`/?utm_source=invitacion&utm_medium=pie&utm_campaign=${encodeURIComponent(event.slug)}`} target="_blank" rel="noopener">Hecha con <strong>Invitaciones Digitales</strong> · Creá la tuya</a>}
+        {(!preview || embedded) && <a className={s.madeWith} href={`/?utm_source=invitacion&utm_medium=pie&utm_campaign=${encodeURIComponent(event.slug)}`} target="_blank" rel="noopener"><span>Invitación hecha en <strong>{siteHost()}</strong></span><em>Hacé la tuya →</em></a>}
       </footer>
     </div>}
 

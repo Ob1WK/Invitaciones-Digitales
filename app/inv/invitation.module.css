@@ -5,6 +5,7 @@
   --field: color-mix(in srgb, var(--paper) 95%, var(--ink));
   --line: color-mix(in srgb, var(--ink) 13%, transparent);
   --muted: color-mix(in srgb, var(--ink) 70%, var(--paper));
+  --on-accent: var(--paper);
   --f-ui: var(--font-sans), 'Jost', system-ui, sans-serif;
   --f-script: var(--font-script), 'Great Vibes', cursive;
   --f-body: var(--inv-cormorant), 'Cormorant Garamond', Georgia, serif;
@@ -29,7 +30,8 @@
 .invitation[data-preview] { --stage-h: min(76vh, 780px); }
 .story { position: relative; container-type: inline-size; }
 .svgIcon { display: block; flex: none; }
-.invitation a { color: inherit; }
+/* Sin especificidad: los enlaces con clase propia (.button, .whatsapp…) conservan su color. */
+:where(.invitation a) { color: inherit; }
 .button:focus-visible, .invitation a:focus-visible, .invitation input:focus-visible, .invitation select:focus-visible, .invitation textarea:focus-visible, .invitation button:focus-visible { outline: 3px solid var(--secondary); outline-offset: 4px; }
 
 /* Partículas de ambiente: quedan fijas en pantalla mientras se recorre la invitación. */
@@ -99,7 +101,7 @@
 .pass { position: relative; width: min(420px, 100%); margin: 30px auto 0; padding: 18px 28px 20px; display: grid; justify-items: center; gap: 4px; border: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 18px; background: color-mix(in srgb, var(--accent) 7%, var(--card)); text-align: center; }
 .pass > span { color: var(--muted); font: 600 10px/1.4 var(--f-ui); letter-spacing: .28em; text-transform: uppercase; }
 .pass > strong { color: var(--accent); font: 400 clamp(1.5rem, 6cqw, 2.1rem)/1.2 var(--f-display); overflow-wrap: anywhere; text-wrap: balance; }
-.pass > em { margin-top: 8px; padding: 6px 15px; border-radius: 999px; background: var(--accent); color: var(--paper); font: 600 11px/1.2 var(--f-ui); font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
+.pass > em { margin-top: 8px; padding: 6px 15px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: 600 11px/1.2 var(--f-ui); font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
 .respondingAs { margin: 0; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 8%, transparent); font: 400 13px/1.5 var(--f-ui); }
 .respondingAs strong { font-weight: 600; }
 .lead { max-width: 560px; margin: 38px auto 4px; font: italic 400 clamp(1.25rem, 3.8cqw, 1.6rem)/1.6 var(--f-display); white-space: pre-line; text-wrap: pretty; }
@@ -113,7 +115,7 @@
   max-width: 100%; margin: 26px 0 0; padding: 15px 28px;
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   border: 1px solid var(--accent); border-radius: 999px;
-  background: var(--accent); color: var(--paper);
+  background: var(--accent); color: var(--on-accent);
   font: 600 11.5px/1.25 var(--f-ui); letter-spacing: .16em; text-transform: uppercase; text-align: center; text-decoration: none;
   cursor: pointer; transition: transform .3s ease, box-shadow .3s ease;
 }
@@ -154,7 +156,7 @@
 .bank p > button { grid-column: 2; grid-row: 1 / span 2; }
 .bank .bankHolder { display: block; padding-bottom: 14px; border-bottom: 1px solid var(--line); font-style: italic; text-align: center; }
 .bank button, .close { padding: 8px 14px; border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 999px; background: none; color: var(--accent); font: 600 10.5px/1.2 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; cursor: pointer; transition: background .2s ease, color .2s ease; }
-.bank button:hover, .close:hover { background: var(--accent); color: var(--paper); }
+.bank button:hover, .close:hover { background: var(--accent); color: var(--on-accent); }
 .close { margin-top: 14px; }
 /* Lista de regalos en una ventana aparte, sobre la misma página */
 .giftDialog { width: min(780px, calc(100vw - 24px)); max-height: min(88vh, 880px); margin: auto; padding: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent); border-radius: 26px; background: var(--paper); color: var(--ink); box-shadow: 0 40px 110px #0000006b; font: 400 1.05rem/1.6 var(--f-body); text-align: left; }
@@ -163,7 +165,7 @@
 .giftHead { padding: 22px clamp(18px, 4vw, 32px) 16px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); }
 .giftHead h3 { margin: 4px 0 0; font: 400 clamp(1.7rem, 5vw, 2.3rem)/1.1 var(--f-display); }
 .giftClose { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 50%; background: none; color: var(--ink); cursor: pointer; transition: background .2s ease, color .2s ease, transform .3s ease; }
-.giftClose:hover { background: var(--accent); color: var(--paper); transform: rotate(90deg); }
+.giftClose:hover { background: var(--accent); color: var(--on-accent); transform: rotate(90deg); }
 .giftBody { padding: 8px clamp(18px, 4vw, 32px) 30px; overflow: auto; overscroll-behavior: contain; }
 .giftGrid { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; }
 .gift { padding: 18px; display: grid; align-content: start; gap: 6px; border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-radius: 18px; background: var(--card); text-align: left; transition: transform .3s ease, box-shadow .3s ease; }
@@ -197,7 +199,7 @@
 .choice input { position: absolute; opacity: 0; pointer-events: none; }
 .choice span { min-height: 52px; padding: 12px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); border-radius: 14px; background: var(--field); font: 600 13.5px/1.3 var(--f-ui); text-align: center; transition: border-color .2s ease, background .2s ease, color .2s ease, transform .2s ease; }
 .choice label:hover span { transform: translateY(-1px); }
-.choice input:checked + span { border-color: var(--accent); background: var(--accent); color: var(--paper); }
+.choice input:checked + span { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .choice input:focus-visible + span { outline: 3px solid var(--secondary); outline-offset: 3px; }
 .stepperField { display: flex; align-items: center; justify-content: space-between; gap: 16px; font: 500 12px var(--f-ui); letter-spacing: .05em; }
 .stepper { display: inline-flex; align-items: center; overflow: hidden; border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); border-radius: 999px; background: var(--field); }
@@ -264,7 +266,7 @@
 .invitation[data-theme=moderno] .countdown > span:first-child { padding-left: 0; border: 0; }
 .invitation[data-theme=moderno] .countdown b { font-size: clamp(2rem, 8cqw, 3.4rem); font-weight: 700; letter-spacing: -.04em; }
 .invitation[data-theme=moderno] .scrollCue { left: auto; right: clamp(22px, 8cqw, 120px); translate: none; }
-.marquee { position: relative; z-index: 1; padding: 15px 0; overflow: hidden; background: var(--accent); color: var(--paper); }
+.marquee { position: relative; z-index: 1; padding: 15px 0; overflow: hidden; background: var(--accent); color: var(--on-accent); }
 .marquee > div { width: max-content; display: flex; animation: marquee 30s linear infinite; }
 .marquee > div > span { display: flex; }
 .marquee span span { padding-right: 24px; font: 800 clamp(1rem, 3cqw, 1.5rem)/1 var(--f-display); letter-spacing: -.01em; text-transform: uppercase; white-space: nowrap; }
@@ -506,6 +508,7 @@
 .privacy a { text-underline-offset: 2px; }
 
 /* Pie de la invitación: enlace discreto a la plataforma (cada invitación llega a decenas de invitados) */
-.madeWith { margin-top: 26px; padding: 8px 14px; border-radius: 999px; color: var(--muted); font: 500 11px/1.4 var(--f-ui); letter-spacing: .06em; text-decoration: none; opacity: .8; transition: opacity .2s ease, background .2s ease; }
-.madeWith strong { font-weight: 600; color: var(--accent); }
-.madeWith:hover { opacity: 1; background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.footer > .madeWith { width: min(100%, 360px); margin-top: 44px; padding-top: 22px; display: grid; justify-items: center; gap: 5px; border-top: 1px solid var(--line); color: var(--muted); font: 400 12.5px/1.5 var(--f-ui); letter-spacing: .03em; text-transform: none; opacity: 1; }
+.madeWith strong { color: var(--ink); font-weight: 600; }
+.madeWith em { color: var(--accent); font: 600 10.5px/1.4 var(--f-ui); font-style: normal; letter-spacing: .2em; text-transform: uppercase; text-underline-offset: 4px; }
+.madeWith:hover em { text-decoration: underline; }

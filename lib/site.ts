@@ -17,6 +17,11 @@ export function siteUrl() {
   try { return new URL(raw || 'http://localhost:3000').origin } catch { return 'http://localhost:3000' }
 }
 export const absoluteUrl = (path = '/') => new URL(path, siteUrl()).href
+// Dominio que se muestra en el pie de cada invitación (en desarrollo, el de producción).
+export function siteHost() {
+  const host = new URL(siteUrl()).hostname.replace(/^www\./, '')
+  return host === 'localhost' ? 'invitaciones-digitales.com.ar' : host
+}
 
 export const THEME_SEO: Record<string, { title: string; description: string }> = {
   romantico: { title: 'Invitación digital romántica', description: 'Invitación digital de estilo romántico: flores suaves, tipografía manuscrita y movimiento delicado. Ideal para casamientos y compromisos.' },
