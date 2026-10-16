@@ -27,7 +27,7 @@
 .names em { color: var(--secondary); font-family: var(--f-script); font-style: normal; text-transform: none; }
 
 /* ——— Sobre con sello de lacre ——— */
-.envelope { position: relative; width: min(440px, 86cqw); aspect-ratio: 1.48; filter: drop-shadow(0 26px 30px color-mix(in srgb, var(--ink) 22%, transparent)); animation: floatY 5.5s ease-in-out infinite; transition: scale .4s cubic-bezier(.2,.8,.2,1); }
+.envelope { position: relative; width: min(440px, 86cqw, 70cqh); aspect-ratio: 1.48; filter: drop-shadow(0 26px 30px color-mix(in srgb, var(--ink) 22%, transparent)); animation: floatY 5.5s ease-in-out infinite; transition: scale .4s cubic-bezier(.2,.8,.2,1); }
 .envelope:hover:not(:disabled) { scale: 1.025; }
 .envelope > span { position: absolute; inset: 0; border-radius: 6px; }
 .envInside { background: linear-gradient(color-mix(in srgb, var(--accent) 34%, var(--paper)), color-mix(in srgb, var(--accent) 20%, var(--paper))); }
@@ -61,11 +61,13 @@
 .seal::after { content: ''; position: absolute; inset: -7px; border: 1px solid var(--accent); border-radius: 50%; animation: ripple 2.8s ease-out infinite; }
 .seal > span { width: 72%; aspect-ratio: 1; display: grid; place-items: center; border: 1px solid color-mix(in srgb, white 35%, transparent); border-radius: 50%; color: color-mix(in srgb, var(--paper) 86%, var(--accent)); font: 400 clamp(1rem, 4.6cqw, 1.35rem)/1 var(--f-names); letter-spacing: var(--names-track, 0); text-transform: var(--names-case, none); text-shadow: 0 -1px 0 #00000059, 0 1px 0 #ffffff33; }
 
-.stage[data-opening=envelope][data-leaving] .envelope { animation: envZoom 1s cubic-bezier(.6,0,.3,1) 1.45s both; }
+/* La hoja sube detrás del frente mientras el sobre baja; recién cuando salió entera pasa adelante, así el cambio de capa no se ve. */
+.stage[data-opening=envelope][data-leaving] .envelope { animation: floatY 5.5s ease-in-out infinite paused, envSettle .65s cubic-bezier(.45,0,.3,1) .85s both; }
 .stage[data-opening=envelope][data-leaving] .seal { animation: sealOff .5s cubic-bezier(.5,0,.75,0) both; }
 .stage[data-opening=envelope][data-leaving] .seal::after { animation: none; opacity: 0; }
-.stage[data-opening=envelope][data-leaving] .envFlap { animation: flapUp .75s cubic-bezier(.45,0,.25,1) .3s both; }
-.stage[data-opening=envelope][data-leaving] .letter { animation: letterOut 1.05s cubic-bezier(.3,.7,.2,1) .85s both; }
+.stage[data-opening=envelope][data-leaving] .envFlap { animation: flapUp .75s cubic-bezier(.45,0,.25,1) .3s both, pocketDrop .9s cubic-bezier(.4,0,.6,1) .9s both; }
+.stage[data-opening=envelope][data-leaving] :is(.envInside, .envFront) { animation: pocketDrop .9s cubic-bezier(.4,0,.6,1) .9s both; }
+.stage[data-opening=envelope][data-leaving] .letter { animation: letterOut 1.55s .85s both; }
 
 /* ——— Telón de gala ——— */
 .stage[data-opening=curtain] { --velvet: color-mix(in srgb, var(--accent) 16%, #7c0f27); background: #12070a; }
@@ -244,8 +246,14 @@
 @keyframes sealBreath { 50% { transform: scale(1.06); } }
 @keyframes sealOff { 35% { transform: scale(1.18) rotate(-6deg); } 100% { transform: scale(.3) rotate(28deg); opacity: 0; } }
 @keyframes flapUp { 0% { transform: perspective(800px) rotateX(0); z-index: 4; } 49% { z-index: 4; } 51% { z-index: 1; } 100% { transform: perspective(800px) rotateX(180deg); z-index: 1; } }
-@keyframes letterOut { 0% { transform: translateY(0); z-index: 2; } 52% { transform: translateY(-58%); z-index: 2; } 54% { z-index: 6; } 100% { transform: translateY(-14%) scale(1.04); z-index: 6; } }
-@keyframes envZoom { 0% { transform: none; } 100% { transform: translateY(10%) scale(2.8); opacity: 0; } }
+@keyframes letterOut {
+  0% { transform: translateY(0); z-index: 2; animation-timing-function: cubic-bezier(.45,0,.3,1); }
+  40% { transform: translateY(-78%); z-index: 2; animation-timing-function: linear; }
+  40.1% { transform: translateY(-78%); z-index: 6; animation-timing-function: cubic-bezier(.35,0,.2,1); }
+  100% { transform: translateY(-12%) scale(1.12); z-index: 6; }
+}
+@keyframes envSettle { to { transform: translateY(12%); } }
+@keyframes pocketDrop { 60% { opacity: 1; } 100% { translate: 0 40%; opacity: 0; } }
 @keyframes sway { 50% { transform: skewX(.6deg); } }
 @keyframes drapeOpen { 0% { transform: scaleX(1); } 100% { transform: scaleX(.12); filter: brightness(.7); } }
 @keyframes valanceUp { to { transform: translateY(-110%); } }

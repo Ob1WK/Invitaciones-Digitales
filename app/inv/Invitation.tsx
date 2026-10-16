@@ -7,6 +7,7 @@ import Opening, { OPENING_TIMING, scatter } from './Opening'
 import Gallery from './Gallery'
 import Link from 'next/link'
 import { invitationFonts } from './fonts'
+import { useFitText } from './fitText'
 import { track } from '@/lib/analytics'
 import s from './invitation.module.css'
 
@@ -254,6 +255,7 @@ export default function Invitation({ event, guest = null, preview = false, embed
   const monogram = names.length === 2 ? `${initial(names[0])}&${initial(names[1])}` : initial(names[0])
   const showGifts = Boolean(c.bank_alias || c.bank_cbu || event.plan_id === 'full')
   const headline = c.headline || 'Estás invitado'
+  useFitText(invitationRef, [phase, theme.id, event.event_name, headline, openingStyle])
   let sectionIndex = 0
   const next = () => ++sectionIndex
 
@@ -280,7 +282,7 @@ export default function Invitation({ event, guest = null, preview = false, embed
         {theme.id === 'editorial' && <p className={s.masthead}><span>Nº 01</span><span>Edición especial</span><span>{dateOf({ month: 'long', year: 'numeric' }) || 'Próximamente'}</span></p>}
         <HeroCrest theme={theme.id} monogram={monogram} />
         <p className={s.eyebrow}>{headline}</p>
-        <h1 className={s.names} data-pair={names.length === 2 || undefined}>
+        <h1 className={s.names} data-pair={names.length === 2 || undefined} data-fit>
           {names.length === 2 ? <><span>{names[0]}</span><span className={s.amp}>&</span><span>{names[1]}</span></> : <span>{names[0]}</span>}
         </h1>
         {target > 0 ? <div className={s.dateBlock}>

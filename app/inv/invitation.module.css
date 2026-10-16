@@ -78,7 +78,7 @@
   color: var(--accent);
   font: 400 clamp(3.4rem, 15cqw, 7.4rem)/1 var(--f-names);
   letter-spacing: var(--names-track); text-transform: var(--names-case);
-  overflow-wrap: anywhere; hyphens: auto; text-wrap: balance;
+  overflow-wrap: anywhere; text-wrap: balance;
 }
 .names > span { display: block; max-width: 100%; padding-block: .05em; }
 .amp { color: var(--secondary); font-family: var(--f-script); font-size: .5em; line-height: .9; letter-spacing: 0; text-transform: none; }

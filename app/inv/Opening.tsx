@@ -23,7 +23,7 @@ type Props = {
 }
 
 function Names({ names }: { names: string[] }) {
-  return <strong className={o.names}>{names.length === 2 ? <>{names[0]}<em> & </em>{names[1]}</> : names[0]}</strong>
+  return <strong className={o.names} data-fit>{names.length === 2 ? <>{names[0]}<em> & </em>{names[1]}</> : names[0]}</strong>
 }
 
 export default function Opening({ style, names, monogram, headline, date, photo, leaving, onOpen, eventName, guestName }: Props) {
@@ -35,7 +35,7 @@ export default function Opening({ style, names, monogram, headline, date, photo,
     <p className={o.kicker}>{guestName ? `Una invitación para ${guestName}` : 'Una invitación para vos'}</p>
     <button type="button" className={o.envelope} onClick={onOpen} disabled={leaving} aria-label={label}>
       <span className={o.envInside} />
-      <span className={o.letter}><small>{headline}</small><Names names={names} /><span>{date}</span></span>
+      <span className={o.letter} data-fit-box=".6"><small>{headline}</small><Names names={names} /><span>{date}</span></span>
       <span className={o.envFront} />
       <span className={o.envFlap} />
       <span className={o.seal}><span>{monogram}</span></span>
@@ -67,7 +67,7 @@ export default function Opening({ style, names, monogram, headline, date, photo,
     <span className={o.starfield}>{STARS.map(([x, y, size, delay], i) => <i key={i} style={{ left: `${x * 100}%`, top: `${y * 100}%`, '--s': `${1 + size * 2.4}px`, '--d': `${delay * -4}s` } as CSSProperties} />)}</span>
     <span className={o.moon} />
     <span className={o.shooting} /><span className={o.shooting} />
-    <button type="button" className={o.orb} onClick={onOpen} disabled={leaving} aria-label={label}>
+    <button type="button" className={o.orb} data-fit-box=".82" onClick={onOpen} disabled={leaving} aria-label={label}>
       <span className={o.ring} /><span className={o.orbMark}>{monogram}</span><Names names={names} /><span>{date}</span>{hint('Tocá para abrir')}
     </button>
     <span className={o.flash} />
@@ -76,7 +76,7 @@ export default function Opening({ style, names, monogram, headline, date, photo,
   else if (style === 'petals') scene = <>
     <span className={o.bloom}>{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--k': i } as CSSProperties} />)}</span>
     <span className={o.rain}>{PETALS.map(([x, y, turn, delay], i) => <i key={i} style={{ left: `${x * 100}%`, '--a': `${Math.round(x * 360 + y * 360)}deg`, '--r': `${Math.round(turn * 540)}deg`, '--d': `${delay * -9}s`, '--t': `${7 + y * 5}s` } as CSSProperties} />)}</span>
-    <button type="button" className={o.bud} onClick={onOpen} disabled={leaving} aria-label={label}>
+    <button type="button" className={o.bud} data-fit-box=".82" onClick={onOpen} disabled={leaving} aria-label={label}>
       <span className={o.orbMark}>{monogram}</span><Names names={names} /><span>{date}</span>{hint('Tocá para abrir')}
     </button>
     <span className={o.flash} />
