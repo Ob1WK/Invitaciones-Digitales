@@ -4,7 +4,7 @@ import o from './opening.module.css'
 // Duración total de cada apertura y momento (fracción) en que la portada empieza a verse debajo.
 // La invitación se monta al empezar la animación y la escena se retira al terminar.
 export const OPENING_TIMING: Record<string, { ms: number; reveal: number }> = {
-  envelope: { ms: 2400, reveal: .45 }, curtain: { ms: 2000, reveal: .12 }, doors: { ms: 2200, reveal: .6 },
+  envelope: { ms: 3600, reveal: .78 }, curtain: { ms: 2000, reveal: .12 }, doors: { ms: 2200, reveal: .6 },
   stars: { ms: 2100, reveal: .55 }, petals: { ms: 2000, reveal: .55 }, polaroid: { ms: 2300, reveal: .62 },
 }
 
