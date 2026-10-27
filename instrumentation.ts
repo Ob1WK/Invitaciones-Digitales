@@ -9,6 +9,8 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
     route: context.routePath, kind: context.routeType, digest: err.digest, message: err.message, stack: err.stack?.split('\n').slice(0, 6).join('\n'),
   }))
   if (process.env.NEXT_RUNTIME !== 'nodejs') return
+  // Escáneres que mandan POST con cabeceras de Next a rutas inexistentes (p. ej. /index): queda en el log, pero no vale un aviso.
+  if (request.method === 'POST' && err.message?.startsWith('Expected RSC response')) return
   const to = process.env.ADMIN_EMAIL
   if (!process.env.NTFY_TOPIC && (!to || !process.env.RESEND_API_KEY)) return
   try {
