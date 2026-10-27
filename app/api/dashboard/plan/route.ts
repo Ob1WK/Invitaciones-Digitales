@@ -5,6 +5,7 @@ import { PLANS, money } from '@/lib/catalog'
 import { emails } from '@/lib/email'
 import { notifyAdmin } from '@/lib/notify'
 import { allow, TOO_MANY } from '@/lib/rate-limit'
+import { discountFor, lockCoupon, releaseCoupon } from '@/lib/coupons'
 
 const RANK: Record<string, number> = { whatsapp: 1, panel: 2, full: 3 }
 const eventType = (plan: string) => plan === 'full' ? 'both' : 'invitation'
@@ -22,23 +23,37 @@ export async function POST(req: Request) {
 
   try {
     const result = await db.begin(async sql => {
-      const [account] = await sql<{ payment_status: string; plan_id: string | null; quoted_price: string | null; payment_reported_at: string | null }[]>`
-        SELECT payment_status, plan_id, quoted_price, payment_reported_at FROM accounts WHERE id = ${auth.session.userId} FOR UPDATE`
+      const [account] = await sql<{ payment_status: string; plan_id: string | null; quoted_price: string | null; payment_reported_at: string | null; payment_origin: string | null; coupon_id: string | null }[]>`
+        SELECT payment_status, plan_id, quoted_price, payment_reported_at, payment_origin, coupon_id FROM accounts WHERE id = ${auth.session.userId} FOR UPDATE`
       const [target] = await sql<{ price: string | null }[]>`SELECT price FROM plans WHERE id = ${plan} FOR SHARE`
       if (!target?.price) throw new Error('Todavía estamos preparando los precios. Probá más tarde.')
       if (account.plan_id === plan) throw new Error('Ya tenés ese plan.')
 
       if (account.payment_status === 'pending') {
         if (account.payment_reported_at) throw new Error('Ya avisaste tu pago. Para cambiar de plan escribinos y lo resolvemos.')
-        await sql`UPDATE accounts SET plan_id = ${plan}, quoted_price = ${target.price} WHERE id = ${auth.session.userId}`
+        // El cupón acompaña el cambio de plan mientras siga descontando menos que el precio; si no, se devuelve el uso.
+        let price = Number(target.price)
+        let discount: number | null = null
+        if (account.coupon_id) {
+          const [row] = await sql<{ code: string }[]>`SELECT code FROM coupons WHERE id = ${account.coupon_id}`
+          const coupon = row ? await lockCoupon(sql, row.code) : undefined
+          const amount = coupon ? discountFor(coupon, price) : 0
+          if (coupon && amount < price) { discount = amount; price -= amount }
+          else {
+            await releaseCoupon(sql, account.coupon_id, { sandbox: !!auth.session.adminId })
+            await sql`UPDATE accounts SET coupon_id = NULL, coupon_code = NULL, discount_amount = NULL WHERE id = ${auth.session.userId}`
+          }
+        }
+        await sql`UPDATE accounts SET plan_id = ${plan}, list_price = ${target.price}, quoted_price = ${price}, discount_amount = ${discount} WHERE id = ${auth.session.userId}`
         await sql`UPDATE events SET event_type = ${eventType(plan)} WHERE client_id = ${auth.session.userId}`
-        return { kind: 'changed' as const, price: target.price }
+        return { kind: 'changed' as const, price: String(price) }
       }
 
       if (account.payment_status === 'approved') {
         if ((RANK[plan] ?? 0) <= (RANK[account.plan_id ?? ''] ?? 0)) throw new Error('Solo se puede pasar a un plan superior. Si necesitás otro cambio, escribinos.')
         const [current] = await sql<{ price: string | null }[]>`SELECT price FROM plans WHERE id = ${account.plan_id} FOR SHARE`
-        const paid = Number(account.quoted_price ?? current?.price ?? 0)
+        // Un plan regalado no tiene importe pagado: la diferencia se calcula sobre el precio del plan actual.
+        const paid = account.payment_origin === 'gift' ? Number(current?.price ?? 0) : Number(account.quoted_price ?? current?.price ?? 0)
         const difference = Number(target.price) - paid
         if (!(difference > 0)) throw new Error('No pudimos calcular la diferencia. Escribinos y lo resolvemos.')
         await sql`UPDATE accounts SET upgrade_plan_id = ${plan}, upgrade_price = ${difference}, upgrade_requested_at = now(),
@@ -67,6 +82,8 @@ export async function PATCH(req: Request) {
   if (!rows.length) return Response.json({ error: 'No hay una mejora de plan pendiente.' }, { status: 409 })
   const adminEmail = process.env.ADMIN_EMAIL
   const row = rows[0]
+  // En el sandbox no se avisa al administrador: es una prueba.
+  if (auth.session.adminId) return Response.json({ ok: true })
   after(async () => {
     try {
       const who = row.full_name || auth.session.email

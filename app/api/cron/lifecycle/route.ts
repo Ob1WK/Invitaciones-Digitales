@@ -45,7 +45,8 @@ export async function GET(req: Request) {
       // Invitados, regalos y archivos se eliminan en cascada con el evento.
       await sql`DELETE FROM events WHERE id = ${row.id}`
       await sql`UPDATE accounts SET payment_status = 'draft', plan_id = NULL, quoted_price = NULL, payment_reference = NULL,
-        payment_reported_at = NULL, approved_at = NULL, approved_by = NULL
+        payment_reported_at = NULL, approved_at = NULL, approved_by = NULL,
+        list_price = NULL, payment_origin = NULL, coupon_id = NULL, coupon_code = NULL, discount_amount = NULL
         WHERE id = ${row.client_id} AND role = 'client'
           AND NOT EXISTS (SELECT 1 FROM events WHERE client_id = ${row.client_id})`
     })

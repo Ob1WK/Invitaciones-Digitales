@@ -4,6 +4,7 @@ import { emails } from '@/lib/email'
 import { notifyAdmin } from '@/lib/notify'
 import { requireClient } from '@/lib/auth/client'
 import { OPENINGS, PLANS, THEMES, money } from '@/lib/catalog'
+import { normalizeCode, redeemCoupon } from '@/lib/coupons'
 export async function POST(req: Request) {
   const auth = await requireClient('checkout')
   if (auth.response) return auth.response
@@ -11,6 +12,8 @@ export async function POST(req: Request) {
   // El diseño y la apertura se eligen en el editor; si llegan acá (flujo anterior) se validan y se aplican.
   const hasDesign = body?.theme !== undefined || body?.opening !== undefined
   if (!PLANS.some(p => p.id === body?.plan) || (hasDesign && (!THEMES.some(t => t.id === body?.theme) || !OPENINGS.some(item => item.id === body?.opening)))) return Response.json({ error: 'Elegí un plan válido.' }, { status: 400 })
+  const couponCode = normalizeCode(body?.coupon)
+  const sandbox = !!auth.session.adminId
   try {
     let quoted = ''
     await db.begin(async sql => {
@@ -19,8 +22,12 @@ export async function POST(req: Request) {
       const [plan] = await sql`SELECT price FROM plans WHERE id = ${body.plan} FOR SHARE`
       const [bank] = await sql`SELECT holder, alias, cbu FROM business_settings WHERE id = true FOR SHARE`
       if (!plan?.price || !bank?.holder || !(bank.alias || bank.cbu)) throw new Error('Todavía estamos preparando los precios y los datos de transferencia.')
-      await sql`UPDATE accounts SET plan_id = ${body.plan}, quoted_price = ${plan.price}, payment_status = 'pending' WHERE id = ${auth.session.userId}`
-      quoted = String(plan.price)
+      // Con cupón, el importe a transferir es el precio de lista menos el descuento; el uso se consume junto con el pedido.
+      const deal = couponCode ? await redeemCoupon(sql, couponCode, Number(plan.price), { sandbox }) : null
+      quoted = String(deal ? deal.final : plan.price)
+      await sql`UPDATE accounts SET plan_id = ${body.plan}, list_price = ${plan.price}, quoted_price = ${quoted}, payment_status = 'pending',
+        coupon_id = ${deal?.coupon.id ?? null}, coupon_code = ${deal?.coupon.code ?? null}, discount_amount = ${deal?.discount ?? null}
+        WHERE id = ${auth.session.userId}`
       const [event] = await sql`SELECT id FROM events WHERE client_id = ${auth.session.userId} LIMIT 1`
       if (event) {
         await sql`UPDATE events SET event_type = ${body.plan === 'full' ? 'both' : 'invitation'} WHERE id = ${event.id}`
@@ -46,6 +53,8 @@ export async function PATCH(req: Request) {
   const rows = await db`UPDATE accounts SET payment_reference = ${reference}, payment_reported_at = now()
     WHERE id = ${auth.session.userId} AND payment_status = 'pending' RETURNING id`
   if (!rows.length) return Response.json({ error: 'No hay un pago pendiente.' }, { status: 409 })
+  // En el sandbox no se avisa al administrador: es una prueba.
+  if (auth.session.adminId) return Response.json({ ok: true })
   // Aviso al administrador para que no dependa de revisar el panel.
   const adminEmail = process.env.ADMIN_EMAIL
   after(async () => {

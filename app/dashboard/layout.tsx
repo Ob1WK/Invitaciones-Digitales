@@ -6,6 +6,7 @@ import { hasFeature } from '@/lib/catalog'
 import { getContactWhatsapp } from '@/lib/checkout'
 import { whatsappLink } from '@/lib/site'
 import PanelShell, { type NavItem } from '@/components/panel/PanelShell'
+import SandboxBar from './SandboxBar'
 
 export const metadata: Metadata = { title: { default: 'Mi panel', template: '%s · Mi panel' }, robots: { index: false } }
 
@@ -27,6 +28,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <PanelShell area="Mi celebración" context={approved ? event?.event_name : null} items={items} secondary={secondary} email={user.email}>
+      {user.adminId && <SandboxBar status={user.payment_status} hasPlan={!!user.plan_id} />}
       {children}
     </PanelShell>
   )

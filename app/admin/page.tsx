@@ -13,10 +13,10 @@ async function loadActivity() {
   try {
     const [row] = await db<{ registrations: number; ordered: number; reported: number; approved: number; opened: number; responses: number }[]>`
       SELECT
-        (SELECT count(*) FROM accounts WHERE role = 'client' AND created_at > now() - interval '30 days')::int AS registrations,
-        (SELECT count(*) FROM accounts WHERE role = 'client' AND created_at > now() - interval '30 days' AND payment_status <> 'draft')::int AS ordered,
-        (SELECT count(*) FROM accounts WHERE role = 'client' AND created_at > now() - interval '30 days' AND payment_reported_at IS NOT NULL)::int AS reported,
-        (SELECT count(*) FROM accounts WHERE role = 'client' AND created_at > now() - interval '30 days' AND payment_status = 'approved')::int AS approved,
+        (SELECT count(*) FROM accounts WHERE role = 'client' AND NOT is_sandbox AND created_at > now() - interval '30 days')::int AS registrations,
+        (SELECT count(*) FROM accounts WHERE role = 'client' AND NOT is_sandbox AND created_at > now() - interval '30 days' AND payment_status <> 'draft')::int AS ordered,
+        (SELECT count(*) FROM accounts WHERE role = 'client' AND NOT is_sandbox AND created_at > now() - interval '30 days' AND payment_reported_at IS NOT NULL)::int AS reported,
+        (SELECT count(*) FROM accounts WHERE role = 'client' AND NOT is_sandbox AND created_at > now() - interval '30 days' AND payment_status = 'approved')::int AS approved,
         (SELECT count(*) FROM guests WHERE last_viewed_at > now() - interval '7 days')::int AS opened,
         (SELECT count(*) FROM guests WHERE responded_at > now() - interval '7 days')::int AS responses`
     return row
@@ -32,12 +32,12 @@ async function loadOrigins() {
       db<OriginRow[]>`
         SELECT COALESCE(signup_source || COALESCE(' · ' || signup_campaign, ''), signup_referrer, 'Directo o sin dato') AS label,
           count(*)::int AS registrations, count(*) FILTER (WHERE payment_status = 'approved')::int AS paid
-        FROM accounts WHERE role = 'client' AND created_at > now() - interval '30 days'
+        FROM accounts WHERE role = 'client' AND NOT is_sandbox AND created_at > now() - interval '30 days'
         GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 12`,
       db<OriginRow[]>`
         SELECT COALESCE(signup_heard, '') AS label,
           count(*)::int AS registrations, count(*) FILTER (WHERE payment_status = 'approved')::int AS paid
-        FROM accounts WHERE role = 'client' AND created_at > now() - interval '30 days'
+        FROM accounts WHERE role = 'client' AND NOT is_sandbox AND created_at > now() - interval '30 days'
         GROUP BY 1 ORDER BY 2 DESC, 1`,
     ])
     return { channels: [...channels], heard: heard.map(row => ({ ...row, label: heardLabel(row.label) ?? 'No respondió' })) }

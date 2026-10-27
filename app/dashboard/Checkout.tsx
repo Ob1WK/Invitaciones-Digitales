@@ -10,6 +10,8 @@ import { toast } from '@/lib/toast'
 import { track } from '@/lib/analytics'
 import Icon from '@/components/ui/Icon'
 import ChangePlan from './ChangePlan'
+import CouponBox, { type FoundCoupon } from './CouponBox'
+import { couponLabel, discountFor } from '@/lib/coupons'
 import s from '@/components/panel/panel.module.css'
 
 type Catalog = Awaited<ReturnType<typeof getCatalog>>
@@ -30,6 +32,7 @@ export default function Checkout({ account, catalog, design }: { account: Client
   const [refreshing, startRefresh] = useTransition()
   const [error, setError] = useState('')
   const [reference, setReference] = useState(account.payment_reference ?? '')
+  const [coupon, setCoupon] = useState<FoundCoupon | null>(null)
 
   async function send(method: string, body: object, success: string) {
     setBusy(true); setError('')
@@ -78,6 +81,10 @@ export default function Checkout({ account, catalog, design }: { account: Client
             <span className={s.statusIcon} data-tone={suspended ? 'red' : reported ? 'green' : undefined}><Icon name={suspended ? 'lock' : reported ? 'clock' : 'card'} size={24} /></span>
             <div><h2 className={s.cardTitle}>{selected?.name ?? 'Plan'} · {account.quoted_price ? money(account.quoted_price) : '—'}</h2><p className={s.cardDesc}>{selected?.detail}</p></div>
           </div>
+          {account.coupon_code && account.discount_amount && account.list_price && <dl className={s.summaryList} style={{ marginBottom: 18 }}>
+            <div><dt>Precio del plan</dt><dd>{money(account.list_price)}</dd></div>
+            <div><dt>Cupón {account.coupon_code}</dt><dd>−{money(account.discount_amount)}</dd></div>
+          </dl>}
           {!suspended && <>
             <h3 className={s.label} style={{ marginBottom: 6 }}>Datos para transferir</h3>
             <dl className={s.bankList}>
@@ -103,6 +110,7 @@ export default function Checkout({ account, catalog, design }: { account: Client
             </div>
             <button className={`${s.btnPrimary} ${s.block}`} disabled={busy}>{busy ? <><span className={s.spinner} />Enviando…</> : 'Avisar mi pago'}</button>
           </form>}
+          {!suspended && !reported && <CouponBox persisted applied={account.coupon_code ? { code: account.coupon_code } : null} discount={Number(account.discount_amount ?? 0)} />}
           {!suspended && !reported && account.plan_id && <ChangePlan current={account.plan_id} prices={Object.fromEntries(catalog.plans.map(item => [item.id, item.price === null ? null : Number(item.price)]))} />}
           {error && <p role="alert" className={s.formError}><Icon name="alert" size={16} />{error}</p>}
           <button type="button" className={`${s.btnGhost} ${s.block}`} onClick={() => startRefresh(() => router.refresh())} disabled={refreshing}>
@@ -113,6 +121,10 @@ export default function Checkout({ account, catalog, design }: { account: Client
     </div>
   }
 
+  const listPrice = priceOf(plan) ? Number(priceOf(plan)) : null
+  const discount = coupon && listPrice ? discountFor(coupon, listPrice) : 0
+  // Un cupón de monto fijo puede descontar más que un plan más barato: en ese caso no se puede pedir con él.
+  const couponFits = !coupon || (listPrice !== null && discount < listPrice)
   const planInfo = PLANS.find(p => p.id === plan)!
   const themeInfo = THEMES.find(t => t.id === theme)!
   const openingInfo = OPENINGS.find(o => o.id === opening)!
@@ -133,7 +145,7 @@ export default function Checkout({ account, catalog, design }: { account: Client
       <li className={s.step}>Editar y compartir</li>
     </ol>
 
-    <form className={s.checkoutLayout} onSubmit={e => { e.preventDefault(); void send('POST', { plan }, '¡Listo! Te mostramos los datos para transferir.') }}>
+    <form className={s.checkoutLayout} onSubmit={e => { e.preventDefault(); void send('POST', { plan, ...(coupon ? { coupon: coupon.code } : {}) }, '¡Listo! Te mostramos los datos para transferir.') }}>
       <div className={s.form} style={{ gap: 32 }}>
         <fieldset className={s.field} style={{ border: 0, gap: 14 }}>
           <legend className={s.cardTitle} style={{ marginBottom: 14 }}>1 · Plan</legend>
@@ -171,10 +183,16 @@ export default function Checkout({ account, catalog, design }: { account: Client
           <div><dt>Apertura</dt><dd>{openingInfo.name}</dd></div>
         </dl>
         <a className={s.choiceLink} href={`/temas/${theme}?apertura=${opening}`} target="_blank" rel="noreferrer">Probar esta combinación<Icon name="external" size={13} /></a>
-        <div className={s.summaryTotal}><span>Pago único</span><strong>{priceOf(plan) ? money(priceOf(plan)!) : '—'}</strong></div>
+        <CouponBox plan={plan} persisted={false} applied={coupon ? { code: coupon.code, label: couponLabel(coupon) } : null} discount={discount} onApplied={setCoupon} onRemoved={() => setCoupon(null)} />
+        {coupon && discount > 0 && listPrice && <dl className={s.summaryList}>
+          <div><dt>Precio del plan</dt><dd>{money(listPrice)}</dd></div>
+          <div><dt>Cupón {coupon.code}</dt><dd>−{money(discount)}</dd></div>
+        </dl>}
+        <div className={s.summaryTotal}><span>Pago único</span><strong>{listPrice ? money(couponFits ? listPrice - discount : listPrice) : '—'}</strong></div>
+        {!couponFits && <p className={s.formError} role="alert"><Icon name="alert" size={16} />El cupón {coupon!.code} descuenta más que el valor de este plan. Elegí otro plan o quitalo.</p>}
         {!canOrder && <p className={s.formNotice}><Icon name="info" />Estamos preparando los precios y datos de transferencia. Tu cuenta ya está creada: volvé en un rato para hacer tu pedido.</p>}
         {error && <p className={s.formError} role="alert"><Icon name="alert" size={16} />{error}</p>}
-        <button className={`${s.btnPrimary} ${s.block}`} disabled={busy || !canOrder}>{busy ? <><span className={s.spinner} />Guardando…</> : <>Continuar al pago<Icon name="arrowRight" size={16} /></>}</button>
+        <button className={`${s.btnPrimary} ${s.block}`} disabled={busy || !canOrder || !couponFits}>{busy ? <><span className={s.spinner} />Guardando…</> : <>Continuar al pago<Icon name="arrowRight" size={16} /></>}</button>
         <p className={s.hint}>El editor se habilita cuando confirmemos tu transferencia.</p>
         <p className={s.formNotice}><Icon name="info" />La invitación queda publicada hasta 30 días después de la fecha de tu evento. Luego se elimina junto con la lista de invitados y los regalos: exportá lo que quieras conservar antes de esa fecha.</p>
       </aside>

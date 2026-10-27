@@ -506,3 +506,9 @@ a.checkItem:hover > svg { color: var(--gold-ink); transform: translateX(3px); }
 .galleryPreview[data-layout=polaroid] i:nth-child(1) { rotate: -5deg; }
 .galleryPreview[data-layout=polaroid] i:nth-child(2) { rotate: 4deg; }
 .galleryPreview[data-layout=polaroid] i:nth-child(n + 3) { display: none; }
+
+/* Barra del sandbox: avisa que el administrador está probando como cliente y da atajos para la prueba. */
+.sandboxBar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 20px; padding: 12px 16px; border: 1px dashed var(--gold-dark); border-radius: 12px; background: rgba(200, 166, 109, .14); font-size: .86rem; line-height: 1.4; }
+.sandboxBar strong { color: var(--text); }
+.sandboxBar > span { flex: 1 1 220px; color: var(--text-mid); }
+.sandboxActions { display: flex; flex-wrap: wrap; gap: 8px; }

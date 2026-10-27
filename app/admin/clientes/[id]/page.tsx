@@ -3,12 +3,14 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getClient } from '@/lib/data'
 import { db } from '@/lib/db'
+import { getPlanPrices } from '@/lib/checkout'
 import { OPENINGS, PLANS, THEMES, money, paymentState } from '@/lib/catalog'
 import { heardLabel } from '@/lib/origin'
 import Icon from '@/components/ui/Icon'
 import s from '@/components/panel/panel.module.css'
 import ClientActions from '../ClientActions'
 import UpgradeActions from './UpgradeActions'
+import ManualEnable from './ManualEnable'
 
 export const metadata: Metadata = { title: 'Ficha de cliente' }
 
@@ -33,18 +35,25 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
   const opening = OPENINGS.find(o => o.id === event?.content?.opening_style)
   const state = paymentState(client)
   const published = client.payment_status === 'approved' && event?.slug
+  const prices = client.payment_status === 'approved' ? null : await getPlanPrices()
 
   return (
     <div className={s.page}>
       <Link href="/admin/clientes" className={s.backLink}><Icon name="arrowLeft" size={15} />Clientes</Link>
       <header className={s.pageHeader}>
         <div>
-          <span className={s.badge} data-tone={state.tone} style={{ width: 'fit-content' }}>{state.label}</span>
+          <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <span className={s.badge} data-tone={state.tone} style={{ width: 'fit-content' }}>{state.label}</span>
+            {client.payment_status === 'approved' && client.payment_origin === 'gift' && <span className={s.badge} data-tone="gold" style={{ width: 'fit-content' }}>Regalo</span>}
+            {client.is_sandbox && <span className={s.badge} style={{ width: 'fit-content' }}>Sandbox</span>}
+          </span>
           <h1 className={s.pageTitle}>{client.full_name || client.email}</h1>
           <p className={s.pageSubtitle}>{client.email} · cliente desde el {formatDate(client.created_at)}</p>
         </div>
         <ClientActions client={client} afterDelete="/admin/clientes" />
       </header>
+
+      {prices && <ManualEnable clientId={client.id} label={client.full_name || client.email} planId={client.plan_id} quotedPrice={client.quoted_price} prices={prices} />}
 
       {client.upgrade_plan_id && <section className={`${s.card} ${s.highlight}`} aria-labelledby="upgrade-title">
         <div className={s.cardHeader}><div><h2 id="upgrade-title" className={s.cardTitle}>Mejora de plan pendiente</h2>
@@ -68,7 +77,9 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
           <dl className={s.infoList}>
             <div><dt>Plan</dt><dd>{plan ? `${plan.name}` : 'Todavía no eligió'}</dd></div>
             <div><dt>Incluye</dt><dd>{plan?.detail ?? '—'}</dd></div>
-            <div><dt>Importe</dt><dd>{client.quoted_price ? money(client.quoted_price) : '—'}</dd></div>
+            {client.coupon_code && client.list_price && <div><dt>Precio del plan</dt><dd>{money(client.list_price)}</dd></div>}
+            {client.coupon_code && <div><dt>Cupón</dt><dd>{client.coupon_code}{client.discount_amount ? ` · −${money(client.discount_amount)}` : ''}</dd></div>}
+            <div><dt>Importe</dt><dd>{client.quoted_price ? money(client.quoted_price) : '—'}{client.payment_status === 'approved' && client.payment_origin === 'gift' ? ' · regalo, sin cobro' : ''}</dd></div>
             <div><dt>Referencia</dt><dd>{client.payment_reference || 'Sin aviso de pago'}</dd></div>
             <div><dt>Aviso de pago</dt><dd>{formatDate(client.payment_reported_at, true)}</dd></div>
           </dl>

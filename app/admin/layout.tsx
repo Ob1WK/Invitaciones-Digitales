@@ -11,12 +11,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!user || user.role !== 'admin') redirect('/login')
   const [{ reported }] = await db<{ reported: number }[]>`
     SELECT count(*)::int AS reported FROM accounts
-    WHERE role = 'client' AND payment_status = 'pending' AND payment_reported_at IS NOT NULL`
+    WHERE role = 'client' AND NOT is_sandbox AND payment_status = 'pending' AND payment_reported_at IS NOT NULL`
 
   const items: NavItem[] = [
     { href: '/admin', label: 'Resumen', icon: 'chart', exact: true },
     { href: '/admin/clientes', label: 'Clientes', icon: 'users', badge: reported || undefined },
+    { href: '/admin/cupones', label: 'Cupones', icon: 'sparkle' },
     { href: '/admin/configuracion', label: 'Precios y cobros', icon: 'settings' },
+    { href: '/admin/sandbox', label: 'Sandbox', icon: 'monitor' },
   ]
   const secondary: NavItem[] = [
     { href: '/admin/clientes/nuevo', label: 'Nuevo cliente', icon: 'plus' },

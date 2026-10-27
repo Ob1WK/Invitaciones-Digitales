@@ -2,6 +2,8 @@ export type Session = {
   userId: string
   email: string
   role: 'admin' | 'client'
+  // Solo en el sandbox: el administrador que está probando como cliente y al que se vuelve.
+  adminId?: string
   exp: number
   iat?: number
 }

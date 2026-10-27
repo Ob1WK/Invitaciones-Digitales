@@ -8,6 +8,8 @@ const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;'
 type Message = { to: string; subject: string; html: string; text: string; urgent?: boolean }
 
 export async function sendEmail(message: Message) {
+  // Las cuentas de prueba (sandbox) usan un dominio inexistente: no se les escribe.
+  if (message.to.toLowerCase().endsWith('.invalid')) return false
   const key = process.env.RESEND_API_KEY
   const from = process.env.EMAIL_FROM
   if (!key || !from) {
@@ -83,11 +85,11 @@ export const emails = {
     ],
     button: { label: 'Ir a mi panel', href: absoluteUrl('/dashboard') },
   }),
-  paymentApproved: (to: string, name: string) => mail(to, '¡Tu invitación está habilitada!', {
+  paymentApproved: (to: string, name: string, gift = false) => mail(to, '¡Tu invitación está habilitada!', {
     preheader: 'Ya podés editarla y compartirla.',
     title: `¡Listo${name ? `, ${name.split(' ')[0]}` : ''}! Tu invitación está habilitada`,
     paragraphs: [
-      'Verificamos tu pago. Ya podés completar los datos de tu evento, ver la vista previa y compartir el enlace con tus invitados.',
+      `${gift ? 'Te habilitamos la invitación como un regalo nuestro.' : 'Verificamos tu pago.'} Ya podés completar los datos de tu evento, ver la vista previa y compartir el enlace con tus invitados.`,
       'Tené en cuenta que la invitación se mantiene publicada hasta 30 días después de la fecha del evento y luego se elimina junto con la lista de invitados. Antes de eso te avisamos por este medio.',
     ],
     button: { label: 'Editar mi invitación', href: absoluteUrl('/dashboard/editar') },

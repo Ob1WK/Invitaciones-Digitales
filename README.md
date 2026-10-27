@@ -6,7 +6,7 @@ Aplicación Next.js 16 con PostgreSQL propio. Registro de clientes, elección de
 
 1. Instalar dependencias con `npm ci`.
 2. Copiar `.env.example` a `.env.local` y completar credenciales de una base de desarrollo y un secreto de sesión aleatorio.
-3. Aplicar con el rol de la aplicación, en este orden: `database/schema.sql`, `002-checkout.sql`, `003-guest-invitations.sql`, `004-crecimiento.sql`, `005-planes-y-terminos.sql` y `006-origen-y-contacto.sql`. Crear el administrador con el ejemplo comentado del esquema usando una contraseña privada.
+3. Aplicar con el rol de la aplicación, en este orden: `database/schema.sql`, `002-checkout.sql`, `003-guest-invitations.sql`, `004-crecimiento.sql`, `005-planes-y-terminos.sql`, `006-origen-y-contacto.sql` y `007-sandbox-y-cupones.sql`. Crear el administrador con el ejemplo comentado del esquema usando una contraseña privada.
 4. Ejecutar `npm run dev`.
 
 Usar TLS con certificado verificado al conectar por Internet. `DATABASE_SSL=false` se reserva para una conexión local o un túnel SSH. Nunca agregar secretos al repositorio.
