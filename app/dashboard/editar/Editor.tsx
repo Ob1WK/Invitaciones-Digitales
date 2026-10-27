@@ -11,6 +11,7 @@ import Invitation from '@/app/inv/Invitation'
 import Icon, { type IconName } from '@/components/ui/Icon'
 import MediaUpload from '@/components/panel/MediaUpload'
 import GalleryEditor from '@/components/panel/GalleryEditor'
+import HeroBackgroundEditor from '@/components/panel/HeroBackgroundEditor'
 import s from '@/components/panel/panel.module.css'
 
 type Form = Omit<EventRecord, 'event_date' | 'venue' | 'primary_color' | 'secondary_color' | 'max_capacity'> & {
@@ -20,7 +21,7 @@ type ContentField = { key: string; label: string; type?: 'text' | 'textarea' | '
 
 const SECTIONS: { id: string; title: string; summary: string; icon: IconName }[] = [
   { id: 'basico', title: 'Datos principales', summary: 'Nombres, fecha, hora y lugar', icon: 'calendar' },
-  { id: 'diseno', title: 'Diseño', summary: 'Estilo, apertura y colores', icon: 'palette' },
+  { id: 'diseno', title: 'Diseño', summary: 'Estilo, apertura, fondo y colores', icon: 'palette' },
   { id: 'contenido', title: 'Contenido', summary: 'Mensaje, itinerario y vestimenta', icon: 'edit' },
   { id: 'confirmaciones', title: 'Confirmaciones', summary: 'Cómo responden tus invitados', icon: 'users' },
   { id: 'regalos', title: 'Mesa de regalos', summary: 'Datos para transferencias', icon: 'gift' },
@@ -282,6 +283,7 @@ export default function Editor({ event, plan, status, preset = {} }: { event: Ev
           </label>
           {form.content.opening_style === 'polaroid' && <MediaUpload kind="photo" label="Foto de la polaroid" optional value={form.content.opening_photo_url ?? ''} onChange={url => setContent('opening_photo_url', url)}
             hint="Es la foto que se revela en la apertura. Si no subís una, se usa la foto de portada." />}
+          <HeroBackgroundEditor content={form.content} onChange={setContent} />
           <div className={s.fieldRow}>
             <label className={s.field}><span className={s.label}>Color principal</span>
               <span className={s.colorField}><input type="color" value={form.primary_color} onChange={e => set('primary_color', e.target.value)} /><code>{form.primary_color}</code></span>

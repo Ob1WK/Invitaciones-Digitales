@@ -1,4 +1,4 @@
-import { GALLERY_MAX, GALLERY_STYLES, OPENINGS, THEMES, httpUrl } from './catalog'
+import { GALLERY_MAX, GALLERY_STYLES, HERO_BG_MODES, HERO_BG_POSITIONS, HERO_BG_VEILS, OPENINGS, THEMES, httpUrl } from './catalog'
 export const FIELDS = [
   ['headline', 'Título de la celebración', 'text'],
   ['message', 'Mensaje de bienvenida', 'textarea'],
@@ -14,6 +14,10 @@ export const FIELDS = [
   ['bank_name', 'Banco para regalos', 'text'],
   ['photo_url', 'URL de foto de portada', 'url'],
   ['opening_photo_url', 'Foto de la apertura Polaroid', 'url'],
+  ['hero_bg_url', 'Foto de fondo de la portada', 'url'],
+  ['hero_bg_mode', 'Estilo del fondo de la portada', 'text'],
+  ['hero_bg_veil', 'Velo del fondo de la portada', 'text'],
+  ['hero_bg_pos', 'Encuadre del fondo de la portada', 'text'],
   ['music_url', 'URL de la música (MP3 o M4A)', 'url'],
   ['album_url', 'Enlace al álbum compartido', 'url'],
   ['album_message', 'Indicaciones para subir fotos', 'textarea'],
@@ -47,6 +51,10 @@ export function parseInvitation(body: Record<string, unknown>) {
   content.gallery = photos.join('\n')
   if (content.gallery_style && !GALLERY_STYLES.some(item => item.id === content.gallery_style)) throw new Error('Elegí un estilo de galería válido.')
   if (content.gallery_title.length > 80) throw new Error('El título de la galería admite hasta 80 caracteres.')
+  // Fondo de la portada: cada opción tiene que ser una de las conocidas (vacío = la predeterminada).
+  for (const [key, options] of [['hero_bg_mode', HERO_BG_MODES], ['hero_bg_veil', HERO_BG_VEILS], ['hero_bg_pos', HERO_BG_POSITIONS]] as const) {
+    if (content[key] && !options.some(item => item.id === content[key])) throw new Error('Revisá las opciones del fondo de la portada.')
+  }
   const opening = body.content && typeof body.content === 'object' ? (body.content as Record<string,unknown>).opening_style : undefined
   if (opening !== undefined && (typeof opening !== 'string' || !OPENINGS.some(item => item.id === opening))) throw new Error('Elegí una apertura válida.')
   content.opening_style = typeof opening === 'string' ? opening : 'envelope'

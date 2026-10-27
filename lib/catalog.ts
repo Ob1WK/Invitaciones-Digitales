@@ -30,6 +30,21 @@ export const GALLERY_STYLES = [
   { id: 'grid', name: 'Cuadrícula', detail: 'Cuadrados parejos, simples y prolijos' },
 ] as const
 export const GALLERY_MAX = 12
+// Foto de fondo de la portada: cómo se mezcla con el diseño, cuánto la tapa el velo y qué parte de la foto queda a la vista.
+export const HERO_BG_MODES = [
+  { id: 'veil', name: 'Velo del tema', detail: 'La foto se funde con los colores del diseño: elegante y fácil de leer' },
+  { id: 'full', name: 'Foto a pleno', detail: 'La foto se ve intensa y los textos pasan a blanco' },
+] as const
+export const HERO_BG_VEILS = [
+  { id: 'soft', name: 'Suave', detail: 'Se nota más la foto' },
+  { id: 'medium', name: 'Medio', detail: 'Equilibrado' },
+  { id: 'strong', name: 'Fuerte', detail: 'Se lee mejor el texto' },
+] as const
+export const HERO_BG_POSITIONS = [
+  { id: 'top', name: 'Arriba' },
+  { id: 'center', name: 'Centro' },
+  { id: 'bottom', name: 'Abajo' },
+] as const
 export type PlanId = typeof PLANS[number]['id']
 export type OpeningId = typeof OPENINGS[number]['id']
 export function money(value: number | string, whole = false) {

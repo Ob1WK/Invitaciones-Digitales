@@ -512,3 +512,8 @@ a.checkItem:hover > svg { color: var(--gold-ink); transform: translateX(3px); }
 .sandboxBar strong { color: var(--text); }
 .sandboxBar > span { flex: 1 1 220px; color: var(--text-mid); }
 .sandboxActions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Fotos ya cargadas para elegir como fondo de la portada */
+.photoPicks { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.photoPick { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 1.5px solid var(--border); border-radius: 10px; background: center / cover no-repeat var(--cream-2); cursor: pointer; transition: border-color .2s ease, transform .2s ease; }
+.photoPick:hover { border-color: var(--gold); transform: translateY(-1px); }

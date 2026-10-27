@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { GALLERY_MAX, OPENINGS, THEMES, httpUrl } from '@/lib/catalog'
+import { GALLERY_MAX, HERO_BG_MODES, HERO_BG_POSITIONS, HERO_BG_VEILS, OPENINGS, THEMES, httpUrl } from '@/lib/catalog'
 import type { GuestPass, InvitationData } from '@/lib/invitation'
 import { Divider, HeroCrest, HeroDecor, Icon, type IconName } from './Decor'
 import Opening, { OPENING_TIMING, scatter } from './Opening'
@@ -275,6 +275,11 @@ export default function Invitation({ event, guest = null, preview = false, embed
   const music = httpUrl(c.music_url)
   const galleryPhotos = (c.gallery || '').split('\n').map(line => httpUrl(line.trim())).filter(Boolean).slice(0, GALLERY_MAX)
   const photo = httpUrl(c.photo_url)
+  // Foto de fondo de la portada. Si es la misma que la de portada no se repite adentro.
+  const heroBg = httpUrl(c.hero_bg_url)
+  const heroBgMode = HERO_BG_MODES.some(item => item.id === c.hero_bg_mode) ? c.hero_bg_mode : 'veil'
+  const heroBgVeil = HERO_BG_VEILS.some(item => item.id === c.hero_bg_veil) ? c.hero_bg_veil : 'medium'
+  const heroBgPos = HERO_BG_POSITIONS.some(item => item.id === c.hero_bg_pos) ? c.hero_bg_pos : 'center'
   const names = splitNames(event.event_name)
   const monogram = names.length === 2 ? `${initial(names[0])}&${initial(names[1])}` : initial(names[0])
   const showGifts = Boolean(c.bank_alias || c.bank_cbu || event.plan_id === 'full')
@@ -291,7 +296,7 @@ export default function Invitation({ event, guest = null, preview = false, embed
   </a>
 
   return <article ref={invitationRef} className={`${s.invitation} ${invitationFonts}`} data-theme={theme.id} data-phase={phase} data-preview={embedded || undefined}
-    style={{ '--paper': theme.background, '--ink': theme.ink, '--accent': accent, '--on-accent': textOn(accent, theme.background, theme.ink), '--secondary': event.secondary_color || theme.color, '--hero-delay': `${heroDelay}ms` } as CSSProperties}>
+    style={{ '--paper': theme.background, '--ink': theme.ink, '--accent': accent, '--accent-raw': accent, '--on-accent': textOn(accent, theme.background, theme.ink), '--secondary': event.secondary_color || theme.color, '--secondary-raw': event.secondary_color || theme.color, '--hero-delay': `${heroDelay}ms` } as CSSProperties}>
     {music && <><audio ref={audio} src={music} loop preload="none" /><button type="button" className={s.music} data-playing={playing || undefined} onClick={toggleMusic} aria-label={playing ? 'Pausar música' : 'Reproducir música'} aria-pressed={playing}><span className={s.bars} aria-hidden="true"><i /><i /><i /></span>{playing ? 'Pausar' : 'Música'}</button></>}
     {phase !== 'open' && <Opening guestName={guest?.name} style={openingStyle} names={names} monogram={monogram} headline={headline} date={shortDate || date} photo={httpUrl(c.opening_photo_url) || photo} leaving={phase === 'opening'} onOpen={openInvitation} eventName={event.event_name} />}
     {storyVisible && <div className={s.story}>
@@ -302,8 +307,11 @@ export default function Invitation({ event, guest = null, preview = false, embed
         <button type="button" className={s.replay} onClick={replayOpening} aria-label="Ver la apertura otra vez"><span aria-hidden="true">↻ Ver apertura</span></button>
       </div>}
 
-      <header id="celebracion" className={s.hero}>
-        <div className={s.heroDecor} aria-hidden="true"><HeroDecor theme={theme.id} /></div>
+      <header id="celebracion" className={s.hero} data-bg={heroBg ? heroBgMode : undefined} data-veil={heroBg ? heroBgVeil : undefined}>
+        <div className={s.heroDecor} aria-hidden="true">
+          {heroBg && <div className={s.heroPhoto} data-pos={heroBgPos}><img src={heroBg} alt="" fetchPriority="high" decoding="async" /></div>}
+          {!(heroBg && heroBgMode === 'full') && <HeroDecor theme={theme.id} />}
+        </div>
         {theme.id === 'editorial' && <p className={s.masthead}><span>Nº 01</span><span>Edición especial</span><span>{dateOf({ month: 'long', year: 'numeric' }) || 'Próximamente'}</span></p>}
         <HeroCrest theme={theme.id} monogram={monogram} />
         <p className={s.eyebrow}>{headline}</p>
@@ -321,7 +329,7 @@ export default function Invitation({ event, guest = null, preview = false, embed
           <strong>{guest.name}</strong>
           {guest.invited && <em>Válida para {guest.invited} {guest.invited === 1 ? 'persona' : 'personas'}</em>}
         </aside>}
-        {photo && <figure className={s.cover}><img src={photo} alt={event.event_name} fetchPriority="high" /></figure>}
+        {photo && photo !== heroBg && <figure className={s.cover}><img src={photo} alt={event.event_name} fetchPriority="high" /></figure>}
         {c.message && <p className={s.lead} data-long={c.message.length > 140 || undefined}>{c.message}</p>}
         {target > 0 && <Countdown target={target} />}
         {calendarUrl && <div className={s.calendarActions}>

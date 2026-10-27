@@ -35,7 +35,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     ? new Date(event.event_date.slice(0, 10) + 'T12:00:00-03:00').toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: 'numeric', month: 'long', year: 'numeric' })
     : ''
   const where = event?.venue?.trim() ?? ''
-  const photo = await loadPhoto(event?.content?.photo_url)
+  const photo = await loadPhoto(event?.content?.photo_url || event?.content?.hero_bg_url)
   const ink = photo ? '#ffffff' : theme.ink
 
   return new ImageResponse((

@@ -517,3 +517,25 @@
 .madeWith strong { color: var(--ink); font-weight: 600; }
 .madeWith em { color: var(--accent); font: 600 10.5px/1.4 var(--f-ui); font-style: normal; letter-spacing: .2em; text-transform: uppercase; text-underline-offset: 4px; }
 .madeWith:hover em { text-decoration: underline; }
+
+/* Foto de fondo de la portada: va dentro de .heroDecor, detrás de los textos y de los adornos del tema. */
+.heroPhoto { position: absolute; inset: 0; }
+.heroPhoto img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+.heroPhoto[data-pos=top] img { object-position: 50% 0; }
+.heroPhoto[data-pos=bottom] img { object-position: 50% 100%; }
+.heroPhoto::after { content: ''; position: absolute; inset: 0; }
+/* Velo del tema: la foto se tiñe con el color de fondo del diseño y se funde con el resto de la invitación; los colores del tema no cambian. */
+.hero[data-bg=veil] { --veil-a: 62%; --veil-b: 80%; text-shadow: 0 0 22px color-mix(in srgb, var(--paper) 60%, transparent); }
+.hero[data-bg=veil][data-veil=soft] { --veil-a: 42%; --veil-b: 68%; }
+.hero[data-bg=veil][data-veil=strong] { --veil-a: 80%; --veil-b: 92%; }
+.hero[data-bg=veil] .heroPhoto::after { background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) var(--veil-a), transparent), color-mix(in srgb, var(--paper) var(--veil-b), transparent) 72%, var(--paper)); }
+/* Foto a pleno: oscurecida para que lo escrito en blanco se lea sobre cualquier foto. */
+.hero[data-bg=full] {
+  --ink: #fff; --muted: rgb(255 255 255 / .82); --line: rgb(255 255 255 / .3); --card: rgb(12 12 16 / .5);
+  --accent: color-mix(in srgb, var(--accent-raw) 28%, #fff); --secondary: color-mix(in srgb, var(--secondary-raw) 40%, #fff); --on-accent: #1c1917;
+  color: #fff; text-shadow: 0 1px 18px rgb(0 0 0 / .4);
+}
+.hero[data-bg=full] .heroPhoto::after { background: linear-gradient(to bottom, rgb(12 12 16 / .42), rgb(12 12 16 / .5) 55%, rgb(12 12 16 / .72)); }
+.hero[data-bg] :is(.button, .pass > em) { text-shadow: none; }
+.invitation[data-theme=moderno] .hero[data-bg=full] .heroDecor::after { display: none; }
+.invitation[data-theme=artdeco] .hero[data-bg] .heroPhoto { inset: 8px; }
