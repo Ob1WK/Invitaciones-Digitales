@@ -4,7 +4,8 @@ import { emails } from '@/lib/email'
 import { notifyAdmin } from '@/lib/notify'
 import { requireClient } from '@/lib/auth/client'
 import { OPENINGS, PLANS, THEMES, money } from '@/lib/catalog'
-import { normalizeCode, redeemCoupon } from '@/lib/coupons'
+import { approveFree, normalizeCode, redeemCoupon } from '@/lib/coupons'
+import { refreshInvitation } from '@/lib/invitation-cache'
 export async function POST(req: Request) {
   const auth = await requireClient('checkout')
   if (auth.response) return auth.response
@@ -16,14 +17,19 @@ export async function POST(req: Request) {
   const sandbox = !!auth.session.adminId
   try {
     let quoted = ''
+    let free = false
+    let slugs: string[] = []
     await db.begin(async sql => {
       const [account] = await sql`SELECT payment_status FROM accounts WHERE id = ${auth.session.userId} FOR UPDATE`
       if (account.payment_status !== 'draft') throw new Error('Ya tenés un pedido en curso.')
       const [plan] = await sql`SELECT price FROM plans WHERE id = ${body.plan} FOR SHARE`
       const [bank] = await sql`SELECT holder, alias, cbu FROM business_settings WHERE id = true FOR SHARE`
-      if (!plan?.price || !bank?.holder || !(bank.alias || bank.cbu)) throw new Error('Todavía estamos preparando los precios y los datos de transferencia.')
+      if (!plan?.price) throw new Error('Todavía estamos preparando los precios y los datos de transferencia.')
       // Con cupón, el importe a transferir es el precio de lista menos el descuento; el uso se consume junto con el pedido.
       const deal = couponCode ? await redeemCoupon(sql, couponCode, Number(plan.price), { sandbox }) : null
+      // Si el cupón cubre todo, no hay transferencia y no hacen falta los datos bancarios.
+      free = !!deal && deal.final <= 0
+      if (!free && (!bank?.holder || !(bank.alias || bank.cbu))) throw new Error('Todavía estamos preparando los precios y los datos de transferencia.')
       quoted = String(deal ? deal.final : plan.price)
       await sql`UPDATE accounts SET plan_id = ${body.plan}, list_price = ${plan.price}, quoted_price = ${quoted}, payment_status = 'pending',
         coupon_id = ${deal?.coupon.id ?? null}, coupon_code = ${deal?.coupon.code ?? null}, discount_amount = ${deal?.discount ?? null}
@@ -36,12 +42,17 @@ export async function POST(req: Request) {
         await sql`INSERT INTO events(client_id, slug, event_name, event_type, template_id, content)
           VALUES (${auth.session.userId}, ${'evento-' + crypto.randomUUID().replace(/-/g, '').slice(0, 10)}, 'Nuestra celebración', ${body.plan === 'full' ? 'both' : 'invitation'}, ${hasDesign ? body.theme : 'boho'}, ${sql.json({ opening_style: hasDesign ? body.opening : 'envelope' })})`
       }
+      if (free) slugs = await approveFree(sql, auth.session.userId)
     })
+    refreshInvitation(...slugs)
     after(async () => {
-      try { await emails.orderReceived(auth.session.email, PLANS.find(p => p.id === body.plan)?.name ?? '', money(quoted)) }
+      try {
+        if (free) await emails.paymentApproved(auth.session.email, '', 'coupon')
+        else await emails.orderReceived(auth.session.email, PLANS.find(p => p.id === body.plan)?.name ?? '', money(quoted))
+      }
       catch (error) { console.error('No se pudo enviar el pedido por email', error) }
     })
-    return Response.json({ ok: true })
+    return Response.json({ ok: true, free })
   } catch (err) { return Response.json({ error: err instanceof Error ? err.message : 'No pudimos guardar tu elección.' }, { status: 409 }) }
 }
 export async function PATCH(req: Request) {

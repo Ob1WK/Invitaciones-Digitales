@@ -30,7 +30,7 @@ export type ClientRecord = {
   list_price: string | null
   discount_amount: string | null
   coupon_code: string | null
-  payment_origin: 'transfer' | 'gift' | null
+  payment_origin: 'transfer' | 'gift' | 'coupon' | null
   is_sandbox: boolean
   payment_reference: string | null
   payment_reported_at: string | null

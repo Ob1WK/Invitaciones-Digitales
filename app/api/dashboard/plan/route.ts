@@ -5,7 +5,8 @@ import { PLANS, money } from '@/lib/catalog'
 import { emails } from '@/lib/email'
 import { notifyAdmin } from '@/lib/notify'
 import { allow, TOO_MANY } from '@/lib/rate-limit'
-import { discountFor, lockCoupon, releaseCoupon } from '@/lib/coupons'
+import { approveFree, discountFor, lockCoupon, releaseCoupon } from '@/lib/coupons'
+import { refreshInvitation } from '@/lib/invitation-cache'
 
 const RANK: Record<string, number> = { whatsapp: 1, panel: 2, full: 3 }
 const eventType = (plan: string) => plan === 'full' ? 'both' : 'invitation'
@@ -31,14 +32,13 @@ export async function POST(req: Request) {
 
       if (account.payment_status === 'pending') {
         if (account.payment_reported_at) throw new Error('Ya avisaste tu pago. Para cambiar de plan escribinos y lo resolvemos.')
-        // El cupón acompaña el cambio de plan mientras siga descontando menos que el precio; si no, se devuelve el uso.
+        // El cupón acompaña el cambio de plan; si ya no existe, se devuelve el uso.
         let price = Number(target.price)
         let discount: number | null = null
         if (account.coupon_id) {
           const [row] = await sql<{ code: string }[]>`SELECT code FROM coupons WHERE id = ${account.coupon_id}`
           const coupon = row ? await lockCoupon(sql, row.code) : undefined
-          const amount = coupon ? discountFor(coupon, price) : 0
-          if (coupon && amount < price) { discount = amount; price -= amount }
+          if (coupon) { discount = discountFor(coupon, price); price -= discount }
           else {
             await releaseCoupon(sql, account.coupon_id, { sandbox: !!auth.session.adminId })
             await sql`UPDATE accounts SET coupon_id = NULL, coupon_code = NULL, discount_amount = NULL WHERE id = ${auth.session.userId}`
@@ -46,23 +46,26 @@ export async function POST(req: Request) {
         }
         await sql`UPDATE accounts SET plan_id = ${plan}, list_price = ${target.price}, quoted_price = ${price}, discount_amount = ${discount} WHERE id = ${auth.session.userId}`
         await sql`UPDATE events SET event_type = ${eventType(plan)} WHERE client_id = ${auth.session.userId}`
-        return { kind: 'changed' as const, price: String(price) }
+        // Con el nuevo plan el cupón puede cubrirlo entero: se habilita en el acto.
+        const slugs = account.coupon_id && price <= 0 ? await approveFree(sql, auth.session.userId) : []
+        return { kind: 'changed' as const, price: String(price), free: price <= 0, slugs }
       }
 
       if (account.payment_status === 'approved') {
         if ((RANK[plan] ?? 0) <= (RANK[account.plan_id ?? ''] ?? 0)) throw new Error('Solo se puede pasar a un plan superior. Si necesitás otro cambio, escribinos.')
         const [current] = await sql<{ price: string | null }[]>`SELECT price FROM plans WHERE id = ${account.plan_id} FOR SHARE`
         // Un plan regalado no tiene importe pagado: la diferencia se calcula sobre el precio del plan actual.
-        const paid = account.payment_origin === 'gift' ? Number(current?.price ?? 0) : Number(account.quoted_price ?? current?.price ?? 0)
+        const paid = account.payment_origin === 'gift' || account.payment_origin === 'coupon' ? Number(current?.price ?? 0) : Number(account.quoted_price ?? current?.price ?? 0)
         const difference = Number(target.price) - paid
         if (!(difference > 0)) throw new Error('No pudimos calcular la diferencia. Escribinos y lo resolvemos.')
         await sql`UPDATE accounts SET upgrade_plan_id = ${plan}, upgrade_price = ${difference}, upgrade_requested_at = now(),
           upgrade_reference = NULL, upgrade_reported_at = NULL WHERE id = ${auth.session.userId}`
-        return { kind: 'upgrade' as const, price: String(difference) }
+        return { kind: 'upgrade' as const, price: String(difference), free: false, slugs: [] as string[] }
       }
       throw new Error('Primero elegí tu plan y diseño para hacer el pedido.')
     })
-    return Response.json({ ok: true, ...result })
+    refreshInvitation(...result.slugs)
+    return Response.json({ ok: true, kind: result.kind, price: result.price, free: result.free })
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : 'No pudimos cambiar el plan.' }, { status: 409 })
   }

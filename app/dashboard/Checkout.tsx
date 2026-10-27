@@ -37,9 +37,9 @@ export default function Checkout({ account, catalog, design }: { account: Client
   async function send(method: string, body: object, success: string) {
     setBusy(true); setError('')
     try {
-      await sendJson('/api/checkout', method, body)
+      const data = await sendJson<{ free?: boolean }>('/api/checkout', method, body)
       track(method === 'POST' ? 'Pedido' : 'Pago avisado')
-      toast(success, 'success')
+      toast(data.free ? '¡Tu cupón cubrió todo! Tu invitación ya está habilitada.' : success, 'success')
       router.refresh()
     } catch (err) { setError(err instanceof Error ? err.message : 'No pudimos conectar. Intentá nuevamente.') }
     finally { setBusy(false) }
@@ -47,7 +47,9 @@ export default function Checkout({ account, catalog, design }: { account: Client
 
   const priceOf = (id: string) => catalog.plans.find(item => item.id === id)?.price
   const bankReady = !!catalog.bank?.holder && !!(catalog.bank.alias || catalog.bank.cbu)
-  const canOrder = !!priceOf(plan) && bankReady
+  // Con un cupón que cubre todo no hace falta que estén cargados los datos de transferencia.
+  const coversAll = !!coupon && !!priceOf(plan) && discountFor(coupon, Number(priceOf(plan))) >= Number(priceOf(plan))
+  const canOrder = !!priceOf(plan) && (bankReady || coversAll)
   const firstName = account.full_name?.trim().split(' ')[0]
 
   if (account.payment_status !== 'draft') {
@@ -123,8 +125,8 @@ export default function Checkout({ account, catalog, design }: { account: Client
 
   const listPrice = priceOf(plan) ? Number(priceOf(plan)) : null
   const discount = coupon && listPrice ? discountFor(coupon, listPrice) : 0
-  // Un cupón de monto fijo puede descontar más que un plan más barato: en ese caso no se puede pedir con él.
-  const couponFits = !coupon || (listPrice !== null && discount < listPrice)
+  const total = listPrice === null ? null : listPrice - discount
+  const free = coupon !== null && total !== null && total <= 0
   const planInfo = PLANS.find(p => p.id === plan)!
   const themeInfo = THEMES.find(t => t.id === theme)!
   const openingInfo = OPENINGS.find(o => o.id === opening)!
@@ -188,11 +190,10 @@ export default function Checkout({ account, catalog, design }: { account: Client
           <div><dt>Precio del plan</dt><dd>{money(listPrice)}</dd></div>
           <div><dt>Cupón {coupon.code}</dt><dd>−{money(discount)}</dd></div>
         </dl>}
-        <div className={s.summaryTotal}><span>Pago único</span><strong>{listPrice ? money(couponFits ? listPrice - discount : listPrice) : '—'}</strong></div>
-        {!couponFits && <p className={s.formError} role="alert"><Icon name="alert" size={16} />El cupón {coupon!.code} descuenta más que el valor de este plan. Elegí otro plan o quitalo.</p>}
+        <div className={s.summaryTotal}><span>Pago único</span><strong>{total === null ? '—' : free ? 'Gratis' : money(total)}</strong></div>
         {!canOrder && <p className={s.formNotice}><Icon name="info" />Estamos preparando los precios y datos de transferencia. Tu cuenta ya está creada: volvé en un rato para hacer tu pedido.</p>}
         {error && <p className={s.formError} role="alert"><Icon name="alert" size={16} />{error}</p>}
-        <button className={`${s.btnPrimary} ${s.block}`} disabled={busy || !canOrder || !couponFits}>{busy ? <><span className={s.spinner} />Guardando…</> : <>Continuar al pago<Icon name="arrowRight" size={16} /></>}</button>
+        <button className={`${s.btnPrimary} ${s.block}`} disabled={busy || !canOrder}>{busy ? <><span className={s.spinner} />Guardando…</> : free ? <>Habilitar mi invitación gratis<Icon name="check" size={16} /></> : <>Continuar al pago<Icon name="arrowRight" size={16} /></>}</button>
         <p className={s.hint}>El editor se habilita cuando confirmemos tu transferencia.</p>
         <p className={s.formNotice}><Icon name="info" />La invitación queda publicada hasta 30 días después de la fecha de tu evento. Luego se elimina junto con la lista de invitados y los regalos: exportá lo que quieras conservar antes de esa fecha.</p>
       </aside>

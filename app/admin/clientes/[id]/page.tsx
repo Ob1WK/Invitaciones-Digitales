@@ -45,6 +45,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
           <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <span className={s.badge} data-tone={state.tone} style={{ width: 'fit-content' }}>{state.label}</span>
             {client.payment_status === 'approved' && client.payment_origin === 'gift' && <span className={s.badge} data-tone="gold" style={{ width: 'fit-content' }}>Regalo</span>}
+            {client.payment_status === 'approved' && client.payment_origin === 'coupon' && <span className={s.badge} data-tone="gold" style={{ width: 'fit-content' }}>Gratis con cupón</span>}
             {client.is_sandbox && <span className={s.badge} style={{ width: 'fit-content' }}>Sandbox</span>}
           </span>
           <h1 className={s.pageTitle}>{client.full_name || client.email}</h1>
@@ -79,7 +80,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
             <div><dt>Incluye</dt><dd>{plan?.detail ?? '—'}</dd></div>
             {client.coupon_code && client.list_price && <div><dt>Precio del plan</dt><dd>{money(client.list_price)}</dd></div>}
             {client.coupon_code && <div><dt>Cupón</dt><dd>{client.coupon_code}{client.discount_amount ? ` · −${money(client.discount_amount)}` : ''}</dd></div>}
-            <div><dt>Importe</dt><dd>{client.quoted_price ? money(client.quoted_price) : '—'}{client.payment_status === 'approved' && client.payment_origin === 'gift' ? ' · regalo, sin cobro' : ''}</dd></div>
+            <div><dt>Importe</dt><dd>{client.quoted_price ? money(client.quoted_price) : '—'}{client.payment_status === 'approved' && client.payment_origin === 'gift' ? ' · regalo, sin cobro' : client.payment_status === 'approved' && client.payment_origin === 'coupon' ? ' · gratis con cupón' : ''}</dd></div>
             <div><dt>Referencia</dt><dd>{client.payment_reference || 'Sin aviso de pago'}</dd></div>
             <div><dt>Aviso de pago</dt><dd>{formatDate(client.payment_reported_at, true)}</dd></div>
           </dl>

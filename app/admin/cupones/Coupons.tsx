@@ -74,7 +74,8 @@ export default function Coupons({ coupons }: { coupons: CouponRow[] }) {
         </div>
         <div className={s.fieldRow}>
           <label className={s.field}><span className={s.label}>{percent ? 'Porcentaje' : 'Monto a descontar'}</span>
-            <input className={s.input} required type="number" inputMode="decimal" min="0.01" max={percent ? 99.99 : undefined} step={percent ? '0.01' : '1'} value={form.value} onChange={set('value')} placeholder={percent ? '10' : '5000'} />
+            <input className={s.input} required type="number" inputMode="decimal" min="0.01" max={percent ? 100 : undefined} step={percent ? '0.01' : '1'} value={form.value} onChange={set('value')} placeholder={percent ? '10' : '5000'} />
+            <span className={s.hint}>{percent ? 'Con 100 la invitación sale gratis: se habilita sola, sin transferencia.' : 'Si el monto alcanza o supera el precio del plan, la invitación sale gratis y se habilita sola.'}</span>
           </label>
           <label className={s.field}><span className={s.label}>Usos máximos <em>· vacío: ilimitado</em></span>
             <input className={s.input} type="number" inputMode="numeric" min="1" step="1" value={form.max_uses} onChange={set('max_uses')} placeholder="Ilimitado" />

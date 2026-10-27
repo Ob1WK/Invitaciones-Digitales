@@ -64,7 +64,7 @@ export default function ClientsTable({ clients }: { clients: ClientRecord[] }) {
                   </td>
                   <td data-optional>{event?.event_name || '—'}</td>
                   <td>{PLANS.find(p => p.id === client.plan_id)?.name || '—'}{client.quoted_price && <span className={s.cellSub}>{money(client.quoted_price)}{client.coupon_code ? ` · cupón ${client.coupon_code}` : ''}</span>}</td>
-                  <td style={{ maxWidth: 220 }} data-optional>{client.payment_status === 'approved' && client.payment_origin === 'gift' ? <span className={s.cellSub}>Regalo, sin cobro</span> : client.payment_reference ? <span title={client.payment_reference}>{client.payment_reference.length > 40 ? client.payment_reference.slice(0, 40) + '…' : client.payment_reference}</span> : <span className={s.cellSub}>Sin aviso</span>}</td>
+                  <td style={{ maxWidth: 220 }} data-optional>{client.payment_status === 'approved' && client.payment_origin === 'gift' ? <span className={s.cellSub}>Regalo, sin cobro</span> : client.payment_status === 'approved' && client.payment_origin === 'coupon' ? <span className={s.cellSub}>Gratis con cupón</span> : client.payment_reference ? <span title={client.payment_reference}>{client.payment_reference.length > 40 ? client.payment_reference.slice(0, 40) + '…' : client.payment_reference}</span> : <span className={s.cellSub}>Sin aviso</span>}</td>
                   <td><span className={s.badge} data-tone={state.tone}>{state.label}</span></td>
                   <td><div className={s.cellActions}>
                     <ClientActions client={client} compact onChange={update(client.id)} />

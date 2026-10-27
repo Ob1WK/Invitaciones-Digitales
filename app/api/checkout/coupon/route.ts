@@ -1,7 +1,10 @@
+import { after } from 'next/server'
 import { db } from '@/lib/db'
+import { emails } from '@/lib/email'
 import { requireClient } from '@/lib/auth/client'
 import { PLANS } from '@/lib/catalog'
-import { CODE_PATTERN, couponProblem, discountFor, lockCoupon, normalizeCode, redeemCoupon, releaseCoupon } from '@/lib/coupons'
+import { approveFree, CODE_PATTERN, couponProblem, discountFor, lockCoupon, normalizeCode, redeemCoupon, releaseCoupon } from '@/lib/coupons'
+import { refreshInvitation } from '@/lib/invitation-cache'
 import { allow, TOO_MANY } from '@/lib/rate-limit'
 
 // Aplicar un cupón:
@@ -28,10 +31,10 @@ export async function POST(req: Request) {
         const [row] = await sql<{ price: string | null }[]>`SELECT price FROM plans WHERE id = ${plan}`
         if (!row?.price) throw new Error('Todavía estamos preparando los precios.')
         const coupon = await lockCoupon(sql, code)
-        const problem = couponProblem(coupon, Number(row.price))
+        const problem = couponProblem(coupon)
         if (problem) throw new Error(problem)
         const discount = discountFor(coupon, Number(row.price))
-        return { code: coupon.code, kind: coupon.kind, value: Number(coupon.value), discount, final: Number(row.price) - discount, applied: false }
+        return { code: coupon.code, kind: coupon.kind, value: Number(coupon.value), discount, final: Number(row.price) - discount, applied: false, slugs: [] as string[] }
       }
 
       if (account.payment_status !== 'pending' || account.payment_reported_at) throw new Error('El cupón se aplica antes de avisar el pago.')
@@ -42,9 +45,18 @@ export async function POST(req: Request) {
       const { coupon, discount, final } = await redeemCoupon(sql, code, Number(listPrice), { sandbox })
       await sql`UPDATE accounts SET coupon_id = ${coupon.id}, coupon_code = ${coupon.code}, discount_amount = ${discount}, list_price = ${listPrice}, quoted_price = ${final}
         WHERE id = ${auth.session.userId}`
-      return { code: coupon.code, kind: coupon.kind, value: Number(coupon.value), discount, final, applied: true }
+      // Un cupón que cubre todo el importe habilita la invitación en el acto: no queda nada para transferir.
+      const slugs = final <= 0 ? await approveFree(sql, auth.session.userId) : []
+      return { code: coupon.code, kind: coupon.kind, value: Number(coupon.value), discount, final, applied: true, slugs }
     })
-    return Response.json({ ok: true, ...result })
+    refreshInvitation(...result.slugs)
+    if (result.applied && result.final <= 0) {
+      after(async () => {
+        try { await emails.paymentApproved(auth.session.email, '', 'coupon') }
+        catch (error) { console.error('No se pudo avisar la habilitación', error) }
+      })
+    }
+    return Response.json({ ok: true, code: result.code, kind: result.kind, value: result.value, discount: result.discount, final: result.final, applied: result.applied })
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : 'No pudimos aplicar el cupón.' }, { status: 409 })
   }

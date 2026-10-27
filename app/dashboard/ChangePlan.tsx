@@ -18,8 +18,8 @@ export default function ChangePlan({ current, prices }: { current: string; price
     if (plan === current) return
     setBusy(true)
     try {
-      await sendJson('/api/dashboard/plan', 'POST', { plan })
-      toast('Plan actualizado. Revisá el importe a transferir.', 'success')
+      const data = await sendJson<{ free?: boolean }>('/api/dashboard/plan', 'POST', { plan })
+      toast(data.free ? 'Plan actualizado. Tu cupón cubre todo: la invitación ya está habilitada.' : 'Plan actualizado. Revisá el importe a transferir.', 'success')
       refresh(() => router.refresh())
     } catch (error) { toast(error instanceof Error ? error.message : 'No pudimos cambiar el plan.', 'error') }
     finally { setBusy(false) }

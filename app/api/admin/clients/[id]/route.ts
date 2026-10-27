@@ -47,7 +47,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         if (!planId) throw new Refused('Elegí el plan que se le habilita al cliente.')
         // Pedido nuevo o cambio de plan: se toma el precio vigente y se deja de lado el cupón del pedido anterior.
         const changed = account.payment_status === 'draft' || planId !== account.plan_id
-        const finalOrigin = origin ?? (account.payment_origin === 'gift' ? 'gift' : 'transfer')
+        const finalOrigin = origin ?? (account.payment_origin === 'gift' || account.payment_origin === 'coupon' ? account.payment_origin : 'transfer')
         let listPrice: number | null = null
         if (changed) {
           const [plan] = await sql<{ price: string | null }[]>`SELECT price FROM plans WHERE id = ${planId}`
@@ -80,7 +80,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     refreshInvitation(...result.slugs)
     after(async () => {
       try {
-        if (body.payment_status === 'approved') await emails.paymentApproved(result.account.email, result.account.full_name ?? '', result.account.payment_origin === 'gift')
+        if (body.payment_status === 'approved') await emails.paymentApproved(result.account.email, result.account.full_name ?? '', result.account.payment_origin === 'gift' ? 'gift' : result.account.payment_origin === 'coupon' ? 'coupon' : 'paid')
         else await emails.paymentSuspended(result.account.email)
       } catch (error) { console.error('No se pudo avisar al cliente', error) }
     })

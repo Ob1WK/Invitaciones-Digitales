@@ -57,4 +57,4 @@ export function paymentState(client: { payment_status: string; payment_reported_
   return PAYMENT_STATUS[client.payment_status === 'pending' && client.payment_reported_at ? 'reported' : client.payment_status] ?? PAYMENT_STATUS.draft
 }
 // Cómo se abonó una invitación habilitada.
-export const PAYMENT_ORIGIN: Record<string, string> = { transfer: 'Pagó', gift: 'Regalo' }
+export const PAYMENT_ORIGIN: Record<string, string> = { transfer: 'Pagó', gift: 'Regalo', coupon: 'Gratis con cupón' }

@@ -85,11 +85,11 @@ export const emails = {
     ],
     button: { label: 'Ir a mi panel', href: absoluteUrl('/dashboard') },
   }),
-  paymentApproved: (to: string, name: string, gift = false) => mail(to, '¡Tu invitación está habilitada!', {
+  paymentApproved: (to: string, name: string, how: 'paid' | 'gift' | 'coupon' = 'paid') => mail(to, '¡Tu invitación está habilitada!', {
     preheader: 'Ya podés editarla y compartirla.',
     title: `¡Listo${name ? `, ${name.split(' ')[0]}` : ''}! Tu invitación está habilitada`,
     paragraphs: [
-      `${gift ? 'Te habilitamos la invitación como un regalo nuestro.' : 'Verificamos tu pago.'} Ya podés completar los datos de tu evento, ver la vista previa y compartir el enlace con tus invitados.`,
+      `${how === 'gift' ? 'Te habilitamos la invitación como un regalo nuestro.' : how === 'coupon' ? 'Tu cupón cubrió el total, así que no hay nada para transferir.' : 'Verificamos tu pago.'} Ya podés completar los datos de tu evento, ver la vista previa y compartir el enlace con tus invitados.`,
       'Tené en cuenta que la invitación se mantiene publicada hasta 30 días después de la fecha del evento y luego se elimina junto con la lista de invitados. Antes de eso te avisamos por este medio.',
     ],
     button: { label: 'Editar mi invitación', href: absoluteUrl('/dashboard/editar') },

@@ -29,9 +29,12 @@ export default function CouponBox({ plan, applied, discount, persisted, onApplie
   async function apply() {
     setBusy(true); setError('')
     try {
-      const res = await sendJson<FoundCoupon>('/api/checkout/coupon', 'POST', { code, plan })
+      const res = await sendJson<FoundCoupon & { final: number }>('/api/checkout/coupon', 'POST', { code, plan })
       setCode('')
-      if (persisted) { toast('Cupón aplicado. Revisá el nuevo importe a transferir.', 'success'); refresh(() => router.refresh()) }
+      if (persisted) {
+        toast(res.final <= 0 ? '¡Tu cupón cubrió todo! Tu invitación ya está habilitada.' : 'Cupón aplicado. Revisá el nuevo importe a transferir.', 'success')
+        refresh(() => router.refresh())
+      }
       else onApplied?.({ code: res.code, kind: res.kind, value: res.value })
     } catch (err) { setError(err instanceof Error ? err.message : 'No pudimos aplicar el cupón.') }
     finally { setBusy(false) }
