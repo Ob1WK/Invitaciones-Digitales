@@ -52,7 +52,7 @@ export default function MediaUpload({ kind, label, value, onChange, hint, option
 
   return <div className={s.field}>
     <span className={s.label}>{label}{optional && <em> · opcional</em>}</span>
-    {url && !isAudio && <div role="img" aria-label={`Vista de: ${label}`} style={{ height: kind === 'gift' ? 120 : 160, borderRadius: 12, background: `center / cover no-repeat url(${JSON.stringify(url)}), var(--cream-2)` }} />}
+    {url && !isAudio && <div role="img" aria-label={`Vista de: ${label}`} style={{ height: kind === 'gift' ? 120 : 160, borderRadius: 12, background: `center / cover no-repeat url(${JSON.stringify(url)}), var(--paper-2)` }} />}
     {url && isAudio && <audio controls preload="none" src={url} style={{ width: '100%' }} />}
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
       <button type="button" className={`${s.btnSoft} ${s.sm}`} disabled={busy} onClick={() => input.current?.click()}>

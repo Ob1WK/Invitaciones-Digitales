@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 
-const LINKS = [['#plantillas', 'Diseños'], ['#experiencia', 'Experiencia'], ['#planes', 'Planes'], ['#como-funciona', 'Cómo funciona'], ['#preguntas', 'Preguntas']] as const
+const LINKS = [['#plantillas', 'Diseños'], ['#experiencia', 'Experiencia'], ['#planes', 'Planes'], ['#preguntas', 'Preguntas']] as const
 
 export default function LandingNav() {
   const [menuOpen, setMenuOpen] = useState(false)

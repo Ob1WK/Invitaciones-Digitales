@@ -269,7 +269,7 @@ export default function GuestsClient({ initialGuests, eventId, slug, eventName, 
         </div>
 
         {showForm && (
-          <form onSubmit={addGuest} className={s.formNotice} style={{ marginBottom: 16, alignItems: 'end', flexWrap: 'wrap', background: 'var(--cream)' }}>
+          <form onSubmit={addGuest} className={s.formNotice} style={{ marginBottom: 16, alignItems: 'end', flexWrap: 'wrap', background: 'var(--paper)' }}>
             <label className={s.field} style={{ flex: '2 1 220px' }}><span className={s.label}>Nombre</span>
               <input ref={nameRef} required minLength={1} maxLength={120} className={s.input} placeholder="Nombre y apellido o familia" value={newName} onChange={e => setNewName(e.target.value)} />
             </label>
@@ -287,7 +287,7 @@ export default function GuestsClient({ initialGuests, eventId, slug, eventName, 
         )}
 
         {showPaste && (
-          <form onSubmit={importPasted} className={s.formNotice} style={{ marginBottom: 16, display: 'grid', gap: 12, background: 'var(--cream)' }}>
+          <form onSubmit={importPasted} className={s.formNotice} style={{ marginBottom: 16, display: 'grid', gap: 12, background: 'var(--paper)' }}>
             <label className={s.field}><span className={s.label}>Lista de invitados <em>· un invitado por línea</em></span>
               <textarea className={s.input} rows={8} value={pasteText} onChange={e => setPasteText(e.target.value)} placeholder={'Nazarena y Gabriel, 2\nFamilia Gómez, 4\nTía Marta'} style={{ resize: 'vertical', minHeight: 140 }} />
               <span className={s.hint}>Después del nombre podés indicar cuántas personas incluye la invitación (“, 2”, “x2” o “(2)”) y un teléfono. Si no lo indicás, la invitación queda abierta, sin límite de personas.</span>

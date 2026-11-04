@@ -60,18 +60,6 @@ const FAQ = [
   ['¿Se ve bien en el celular?', 'Sí. Las invitaciones están pensadas primero para el celular, que es donde tus invitados las van a abrir, y también se adaptan a tablets y computadoras.'],
 ] as const
 
-const STEPS = [
-  ['01', 'Elegís tu experiencia', 'Creás tu cuenta y combinás plan, estilo y apertura. Podés probar cada opción antes de decidir.'],
-  ['02', 'Confirmamos tu pago', 'Transferís y avisás desde el panel. Cuando verificamos el pago, habilitamos tu invitación.'],
-  ['03', 'Editás y compartís', 'Personalizás cada detalle, publicás tu enlace y seguís las respuestas sin depender de nadie.'],
-]
-
-const METRICS = [
-  ['06', 'estilos con identidad'],
-  ['06', 'aperturas animadas'],
-  ['100%', 'editable por vos'],
-  ['24/7', 'tu invitación online'],
-]
 
 export default async function LandingPage() {
   const [prices, whatsapp] = await Promise.all([loadPrices(), loadWhatsapp()])
@@ -136,7 +124,6 @@ export default async function LandingPage() {
       <section className="hero" id="inicio">
         <div className="hero-aura" aria-hidden="true" />
         <div className="hero-content">
-          <p className="hero-eyebrow"><span>✦</span> Tu evento empieza acá</p>
           <h1 className="hero-title">
             Invitaciones digitales que se sienten <em>tan únicas como tu historia.</em>
           </h1>
@@ -179,18 +166,14 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <section className="metrics" aria-label="Características de la plataforma">
-        {METRICS.map(([value, label], index) => (
-          <div className="metric" key={label} data-reveal style={{ '--delay': `${index * 70}ms` } as CSSProperties}>
-            <strong>{value}</strong><span>{label}</span>
-          </div>
-        ))}
+      <section className="statement" aria-label="Características de la plataforma">
+        <p data-reveal>Seis estilos, seis aperturas animadas, todo editable por vos y online las 24 horas.</p>
       </section>
 
       <section className="section templates-section" id="plantillas">
         <div className="section-inner">
           <div className="section-heading" data-reveal>
-            <div><p className="section-eyebrow">COLECCIÓN DE DISEÑOS</p><h2 className="section-title">Encontrá el estilo que <em>habla de ustedes.</em></h2></div>
+            <h2 className="section-title">Encontrá el estilo que <em>habla de ustedes.</em></h2>
             <p className="section-desc">Cada tema cambia su tipografía, composición, colores y movimiento. Todos se adaptan a cualquier pantalla.</p>
           </div>
           <div className="templates-grid">
@@ -200,7 +183,7 @@ export default async function LandingPage() {
                 target="_blank"
                 rel="noreferrer"
                 key={theme.id}
-                className="tpl-card"
+                className={`tpl-card${index === 0 ? ' tpl-card--feature' : ''}`}
                 data-reveal
                 data-theme-card={theme.id}
                 style={{ '--tpl-bg': theme.background, '--tpl-accent': theme.color, '--tpl-text': theme.ink, '--delay': `${(index % 3) * 80}ms` } as CSSProperties}
@@ -224,25 +207,25 @@ export default async function LandingPage() {
       <section className="section occasions-section" id="ocasiones">
         <div className="section-inner">
           <div className="center-heading" data-reveal>
-            <p className="section-eyebrow">PARA CADA CELEBRACIÓN</p>
             <h2 className="section-title">Invitaciones digitales para <em>cada ocasión.</em></h2>
             <p className="section-desc">Un estilo para cada momento: elegí el que mejor acompaña tu evento y personalizalo con tus datos, tus colores y tu música.</p>
           </div>
-          <div className="occasions-grid">
+          <ul className="occasions-list">
             {OCCASIONS.map(([occasion, theme, title, description], index) => (
-              <Link href={`/temas/${theme}?ocasion=${occasion}`} className="occasion" data-reveal key={title} style={{ '--delay': `${(index % 3) * 80}ms` } as CSSProperties}>
-                <h3>{title}</h3><p>{description}</p>
-                <span>Ver el diseño <b aria-hidden="true">→</b></span>
-              </Link>
+              <li key={title} data-reveal style={{ '--delay': `${index * 50}ms` } as CSSProperties}>
+                <Link href={`/temas/${theme}?ocasion=${occasion}`} className="occasion">
+                  <h3>{title}</h3><p>{description}</p>
+                  <span>Ver el diseño <b aria-hidden="true">→</b></span>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
 
       <section className="section experience-section" id="experiencia">
         <div className="section-inner experience-grid">
           <div className="experience-copy" data-reveal>
-            <p className="section-eyebrow">TODO BAJO CONTROL</p>
             <h2 className="section-title">Una experiencia hermosa para tus invitados. <em>Simple para vos.</em></h2>
             <p className="section-desc">El panel te acompaña desde la elección del diseño hasta el último “sí, voy”. Cambiá textos, revisá respuestas y organizá regalos sin mensajes perdidos.</p>
             <ul className="experience-list">
@@ -271,7 +254,6 @@ export default async function LandingPage() {
       <section className="section plans-section" id="planes">
         <div className="section-inner">
           <div className="center-heading" data-reveal>
-            <p className="section-eyebrow">UNA OPCIÓN PARA CADA EVENTO</p>
             <h2 className="section-title">Elegí cuánto querés <em>simplificar.</em></h2>
             <p className="section-desc">Pagás una sola vez por transferencia bancaria y tu invitación queda habilitada para editar y compartir.</p>
           </div>
@@ -295,27 +277,9 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <section className="section steps-section" id="como-funciona">
-        <div className="section-inner">
-          <div className="center-heading" data-reveal>
-            <p className="section-eyebrow">DE LA IDEA AL ENLACE</p>
-            <h2 className="section-title">Tres pasos. <em>Cero complicaciones.</em></h2>
-          </div>
-          <div className="steps-grid">
-            {STEPS.map(([number, title, description], index) => (
-              <article className="step" data-reveal key={number} style={{ '--delay': `${index * 100}ms` } as CSSProperties}>
-                <span className="step-number">{number}</span><span className="step-line" aria-hidden="true" />
-                <h3>{title}</h3><p>{description}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section className="section faq-section" id="preguntas">
         <div className="section-inner faq-inner">
           <div className="center-heading" data-reveal>
-            <p className="section-eyebrow">PREGUNTAS FRECUENTES</p>
             <h2 className="section-title">Todo lo que querés saber <em>antes de empezar.</em></h2>
           </div>
           <div className="faq-list">
@@ -334,7 +298,6 @@ export default async function LandingPage() {
         <div className="cta-glow" aria-hidden="true" />
         <div className="cta-inner" data-reveal>
           <span className="cta-ornament">✦</span>
-          <p className="cta-eyebrow">TU EVENTO MERECE ALGO ESPECIAL</p>
           <h2 className="cta-title">Creá una invitación que tus invitados <em>quieran volver a abrir.</em></h2>
           <p className="cta-desc">Abrí tu cuenta gratis, explorá todos los diseños y elegí la experiencia ideal para tu evento.</p>
           <div className="cta-buttons"><Link href="/registro" className="btn-primary btn-lg">Crear mi invitación <span>→</span></Link><Link href="/login" className="btn-ghost-gold btn-lg">Ya tengo cuenta</Link></div>
